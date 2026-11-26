@@ -59,8 +59,9 @@ FROM public.dim_member;
 |---|---|---|---|
 | 1 | `sql/postgres/00_grants_for_dba.sql` | superuser | Role `hp_engine` + hak minimum. Ganti `<<DITETAPKAN_DBA>>` |
 | 2 | `sql/postgres/01_dim_member.sql` | `dwh_owner` / superuser | Desain ulang `dim_member` (tabel lama kosong, tanpa dependent), staging, `fn_norm_phone`, `sp_refresh_dim_member` |
-| 3 | `sql/postgres/02_engine_tables.sql` | `hp_engine` | Tabel & procedure mesin di `ml_stg` (prefix `hp_`) |
+| 3 | `sql/postgres/02_engine_tables.sql` | superuser atau `hp_engine` | Tabel & procedure mesin di `ml_stg` (prefix `hp_`); owner otomatis diset ke `hp_engine` |
 | 4 | (sudah termasuk di script #1 dan #3) | — | Hak baca hasil mesin untuk `sdd_pepito`, `analis_ro` |
+| 5 | `sql/postgres/03_fix_engine_ownership.sql` | superuser | **Hanya untuk instalasi 26 Nov 2026**: script #3 versi awal dijalankan sebagai `postgres`, sehingga `hp_engine` tidak bisa menulis ke tabel mesin. Script ini memindahkan owner ke `hp_engine` dan memberi hak baca |
 
 ## Jadwal harian (server mesin)
 
