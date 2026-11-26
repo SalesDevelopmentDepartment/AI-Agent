@@ -1,0 +1,104 @@
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+
+from hp.domain.customer import features
+from hp.domain.experiment.randomization import pseudonymize
+from hp.domain.sales.transactions import account_window_sum
+from hp.domain.shared.calendar import overlaps_ramadan
+from hp.domain.targeting import policy
+
+
+def offer_skus(ds: dict, cfg: dict) -> list[str]:
+    o = cfg["offer"]
+    if o.get("skus"):
+        return list(o["skus"])
+    return ds["products"].loc[ds["products"]["category"] == o["category"], "sku"].tolist()
+
+
+def derive_post_days(cat_feats: pd.DataFrame, eligible_ids, w: dict) -> int:
+    if w.get("post_days"):
+        return int(w["post_days"])
+    iv = cat_feats.loc[cat_feats["account_id"].isin(set(eligible_ids)), "interval_shrunk"].dropna()
+    d = float(iv.quantile(w.get("post_quantile", 0.75))) if len(iv) else 28.0
+    d = min(max(d, w.get("post_min_days", 14)), w.get("post_max_days", 56))
+    return int(math.ceil(d / 7) * 7)
+
+
+_ACCT_CACHE: dict = {}
+
+
+def _account_features_cached(lines: pd.DataFrame, as_of) -> pd.DataFrame:
+    key = (id(lines), len(lines), str(pd.Timestamp(as_of)))
+    if key not in _ACCT_CACHE:
+        if len(_ACCT_CACHE) > 16:
+            _ACCT_CACHE.clear()
+        _ACCT_CACHE[key] = features.account_features(lines, as_of)
+    return _ACCT_CACHE[key]
+
+
+def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: bytes) -> tuple[pd.DataFrame, dict]:
+    acct = _account_features_cached(lines, as_of)
+    t = cfg["targeting"]
+    catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
+                                             t["affinity_lookback_days"])
+    elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+    scored = policy.score_and_select(elig, catf, t, secret, cfg["experiment_id"])
+    post = derive_post_days(catf, scored.loc[scored["eligible"], "account_id"], cfg["windows"])
+    meta = {"as_of": str(pd.Timestamp(as_of).date()), "policy_version": policy.policy_version(t),
+            "category_prior_interval_days": prior, "n_eligible": int(scored["eligible"].sum()),
+            "n_selected_s1": scored.attrs["n_selected"], "n_target_s1": scored.attrs["n_target"],
+            "derived_post_days": post}
+    return scored, meta
+
+
+def outcome_window(cfg: dict, t0, post_days: int) -> tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]:
+    t0 = pd.Timestamp(t0)
+    w = cfg["windows"]
+    return t0 - pd.Timedelta(days=w["pre_days"]), t0, t0 + pd.Timedelta(days=w["treatment_days"] + post_days)
+
+
+def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
+    t0 = pd.Timestamp(t0)
+    scored0, meta0 = build_targeting(ds, lines, cfg, t0, secret)
+    out_days = cfg["windows"]["treatment_days"] + meta0["derived_post_days"]
+    th = t0 - pd.Timedelta(days=out_days)
+    scored, meta = build_targeting(ds, lines, cfg, th, secret)
+    e = scored[scored["eligible"]]
+    pre_start, start, end = outcome_window(cfg, th, meta0["derived_post_days"])
+    cat_lines = lines[lines["category"] == cfg["offer"]["category"]]
+    hist = pd.DataFrame({
+        "account_id": e["account_id"].to_numpy(), "s_flag": e["s_flag"].to_numpy(),
+        "x": account_window_sum(lines, e["account_id"], pre_start, start).to_numpy(),
+        "y": account_window_sum(lines, e["account_id"], start, end).to_numpy(),
+        "y_cat": account_window_sum(cat_lines, e["account_id"], start, end).to_numpy(),
+    })
+    meta.update({"hist_window": [str(start.date()), str(end.date())],
+                 "hist_window_overlaps_ramadan": overlaps_ramadan(start, end)})
+    return hist, meta, scored0, meta0
+
+
+def historical_frame(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes) -> tuple[pd.DataFrame, dict]:
+    hist, meta, _, meta0 = historical_frame_full(ds, lines, cfg, t0, secret)
+    meta["n_eligible_t0"] = meta0["n_eligible"]
+    return hist, meta
+
+
+def build_outcomes(lines: pd.DataFrame, assign_df: pd.DataFrame, cfg: dict, t0, post_days: int,
+                   secret: bytes) -> pd.DataFrame:
+    pre_start, start, end = outcome_window(cfg, t0, post_days)
+    ids = lines.loc[lines["account_id"].notna(), "account_id"].unique()
+    pid_map = pd.Series(pseudonymize(ids, secret), index=ids)
+    lp = lines.loc[lines["account_id"].notna(), ["account_id", "ts", "contribution"]].copy()
+    lp["account_pid"] = lp["account_id"].map(pid_map)
+    pids = assign_df["account_pid"]
+    y = account_window_sum(lp, pids, start, end, id_col="account_pid")
+    x = account_window_sum(lp, pids, pre_start, start, id_col="account_pid")
+    cost = cfg["offer"].get("variable_cost_per_assigned_account") or 0.0
+    out = assign_df.copy()
+    out["y"] = out["account_pid"].map(y).to_numpy()
+    out["x"] = out["account_pid"].map(x).to_numpy()
+    out["k"] = out["z_offer"] * float(cost)
+    return out

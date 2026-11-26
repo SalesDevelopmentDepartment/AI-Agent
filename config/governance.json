@@ -1,0 +1,24 @@
+{
+  "allowed_discount_pct": [
+    5,
+    10,
+    15
+  ],
+  "min_margin_after_discount": 0.05,
+  "max_units_per_voucher": 2,
+  "max_discount_liability_per_cycle_rp": null,
+  "required_net_return_per_account_rp": 0,
+  "variable_cost_per_assigned_account_rp": 0,
+  "min_identity_coverage_sales": 0.3,
+  "max_cogs_imputed_share": 0.1,
+  "min_plausible_effect_to_mde": 1.0,
+  "precision_tolerance": 1.25,
+  "global_holdout_share": 0.1,
+  "exclude_ramadan_windows": true,
+  "max_underpowered_retries": 1,
+  "guardrails": {
+    "max_stockout_day_share_test_skus": 0.05,
+    "max_opt_out_rate_diff": 0.01,
+    "max_complaint_rate_diff": 0.005
+  }
+}

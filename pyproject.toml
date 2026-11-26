@@ -1,0 +1,13 @@
+[project]
+name = "pepito-hyper-personalization"
+version = "0.1.0"
+description = "Toolkit pilot hyper-personalization PEPITO (Phase 0, targeting, eksperimen, evaluasi)"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pandas>=2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

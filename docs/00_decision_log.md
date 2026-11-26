@@ -1,0 +1,75 @@
+# Decision Log — PEPITO Hyper-Personalization
+
+Status: dikunci 26 November 2026. Dokumen ini menggantikan bagian yang bertentangan di
+*Hyper_Personalization_Retail_Strategy_ML_AI_PEPITO_Internal_Development.docx* (v1.1).
+Perubahan atas keputusan di bawah wajib dicatat di bagian Riwayat beserta alasannya.
+
+## Model operasi: mesin memutuskan, tim mengeksekusi
+
+| Siapa | Peran |
+|---|---|
+| **Mesin** (`python -m hp run`, terjadwal harian) | Memilih kategori, diskon, penerima, desain eksperimen, ukuran sampel, jendela waktu, kapan evaluasi, dan keputusan scale/redesign/stop; menjalankan rollout produksi dan memilih eksperimen berikutnya |
+| **Tim** | Mengeksekusi paket tindakan yang ditulis mesin: App (tayangkan offer & Buy It Again, catat exposure), POS/IT (validasi voucher), Store Ops (stok), Finance (catat eksposur), Marketing/CRM (jangan kontaminasi kanal lain) |
+| **Governance** (`config/governance.json`, ditetapkan sekali) | Batas yang tidak boleh dilampaui mesin: diskon yang diizinkan, margin floor, plafon liability, unit per voucher, holdout global, guardrail. Semua punya default; mesin tidak berhenti karena menunggu orang |
+
+Batas kebijakan sengaja tidak diputuskan mesin. Mesin yang menetapkan batas untuk dirinya
+sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan tercatat
+(`engine_state.json` + laporan per siklus).
+
+## Prinsip
+
+| # | Prinsip | Arti operasional |
+|---|---|---|
+| P1 | Internal development only | Tidak ada SaaS berbayar, subscription, outsourcing, atau pembelian hardware. Open-source self-hosted boleh untuk infrastruktur generik |
+| P2 | Data first | Gate data otomatis (coverage identitas, imputasi COGS) sebelum mesin boleh meluncurkan apa pun |
+| P3 | Experiment first | Policy baru masuk produksi hanya setelah eksperimen terkontrol membuktikan efek |
+| P4 | Baseline first | Model kompleks wajib mengalahkan baseline; berlaku juga untuk infrastruktur |
+| P5 | Customer-centric | Relevansi minimum tidak dikalahkan pendanaan supplier; harga dasar tidak dipersonalisasi |
+| P6 | Profitability with evidence | Keputusan berbasis incremental net contribution, bukan akurasi atau redemption |
+| P7 | Capacity-constrained | Jika kapasitas tidak cukup, scope diturunkan eksplisit |
+
+## Bagaimana mesin menurunkan parameter (tidak ada input manual)
+
+| Parameter | Diturunkan dari |
+|---|---|
+| Kategori offer | Rasio detektabilitas tertinggi: contribution kategori per account S=1 dalam satu window ÷ MDE theta_H. Kategori dengan rasio < batas governance tidak diuji |
+| Diskon | Level terkecil yang diizinkan governance dan menjaga margin ≥ floor; level lain dicoba jika hasilnya REDESIGN |
+| Desain | MDE theta_H terkecil dalam plafon liability; jika selisih ≤ 5%, presisi delta_HL terbaik |
+| Hurdle | `required_net_return_per_account_rp` (default 0 = break-even, karena Y sudah net diskon & biaya) |
+| Efek minimum yang berarti (MEI) | MDE theta_H rencana |
+| Target lebar CI | SE rencana × z_final × precision_tolerance |
+| Post window | P75 interval pembelian kategori, dibulatkan ke minggu, 14–56 hari |
+| Winsor cap (sensitivity) | P99 outcome historis, dikunci saat perencanaan |
+| Jadwal | Ditunda otomatis jika outcome window beririsan dengan Ramadan |
+
+## Metodologi eksperimen (terkunci)
+
+| Komponen | Keputusan |
+|---|---|
+| Primary estimand | theta_H_net = tau_H − E[K \| Z=1, S=1], ITT, Y = contribution seluruh basket |
+| Key secondary | delta_HL = tau_H − tau_L dengan gatekeeping hierarkis |
+| Sequential | 2 cohort: cohort 1 = interim (z 2,797), cohort 2 diluncurkan hanya jika belum konklusif, final gabungan (z 1,977) |
+| Varians | CUPED per strata; winsorizing hanya sensitivity |
+| Targeting | Score & S dihitung untuk semua eligible sebelum randomisasi, dibekukan |
+| Voucher | Terikat account, sekali pakai, maksimal 2 unit |
+| Produksi | Setelah SCALE_UP: rollout tiap 14 hari ke S=1 dengan global holdout 10% permanen |
+
+## Aturan keputusan mesin
+
+| Kondisi CI 95% theta_H_net | Keputusan | Tindakan mesin berikutnya |
+|---|---|---|
+| Guardrail dilanggar | SUSPEND_GUARDRAIL | Kategori dikeluarkan |
+| Batas bawah > 0 dan estimasi ≥ hurdle | SCALE_UP_CONTROLLED | Masuk produksi + holdout; uji kategori lain |
+| Batas bawah > 0 dan estimasi < hurdle | REDESIGN_BELOW_HURDLE | Kombinasi kategori/diskon dikeluarkan; coba level lain |
+| Batas atas < 0 | STOP_NEGATIVE | Kategori dikeluarkan |
+| Mencakup 0 dan batas atas < hurdle + MEI | STOP_NEGLIGIBLE | Kategori dikeluarkan |
+| Mencakup 0 dan batas atas ≥ hurdle + MEI | UNDERPOWERED | Eksperimen baru terpisah (maks 1 kali), lalu dikeluarkan |
+
+## Riwayat
+
+- 2026-11-26: Model operasi diubah dari alat bantu analis menjadi decision engine otonom
+  (koreksi dari pemilik project). Parameter yang sebelumnya menunggu Finance/Phase 0 kini
+  diturunkan mesin; manusia hanya menetapkan batas governance.
+- 2026-11-26: Kriteria STOP_NEGLIGIBLE dikoreksi. Sebelumnya: "CI mencakup 0 dan cukup sempit".
+  Cacatnya terlihat di simulasi: CI [−4,6rb; 23,5rb] dinilai "nol", padahal efek 17,6rb (MDE)
+  belum tersingkir. Sekarang: batas atas CI harus < hurdle + MEI.

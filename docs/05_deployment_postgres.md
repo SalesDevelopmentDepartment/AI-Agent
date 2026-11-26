@@ -1,0 +1,102 @@
+# Deployment PostgreSQL (PEPI_AI) — Runbook untuk DBA
+
+## Arsitektur data
+
+```
+DBWH_8555 (SQL Server)                     PEPI_AI (PostgreSQL)
+  RXL_LOYALID_CUSTOMER_MST ── hp sync-member ──> ml_stg.hp_stg_member_src
+                                                   └─ CALL public.sp_refresh_dim_member() ─> public.dim_member
+                                         (sudah ada, direplikasi tim) core.fact_sales / dim_item / dim_store / fact_inventory_daily
+                                                   ├─ ml_stg.sp_hp_refresh_identity_map()   ─> ml_stg.hp_identity_map
+                                                   ├─ ml_stg.sp_hp_refresh_member_profile()  ─> ml_stg.hp_member_profile
+                                                   └─ ml_stg.sp_hp_refresh_member_division_quarter() ─> ml_stg.hp_member_division_quarter
+                                          decision engine ─> ml_stg.hp_experiment_* , hp_offer_exposure, hp_engine_run
+```
+
+Hanya master member yang ditarik dari SQL Server. Transaksi, produk, toko, dan stok dibaca dari
+`core.*` yang sudah ada di PEPI_AI, sehingga DBWH tidak di-scan setiap hari.
+
+## Langkah untuk Adi (pertama kali)
+
+**A. Siapkan komputer/server** yang bisa mengakses 192.168.85.55 (SQL Server) dan 192.168.86.51 (PostgreSQL):
+
+1. Salin folder project ini (atau clone repo-nya).
+2. Pastikan tersedia **Python 3.10+** dan **ODBC Driver 18 for SQL Server**.
+3. Dari folder project: `pip install -r requirements.txt`
+
+**B. Jalankan script SQL** (tabel di bawah, urutan 1 → 3). Di script #1 ganti `<<PASS>>` dengan
+password `hp_engine` yang baru, lalu simpan password itu di vault (jangan di-commit).
+
+**C. Isi dim_member:**
+
+```powershell
+cd <folder project>
+powershell -ExecutionPolicy Bypass -File scripts\sync_member.ps1
+```
+
+Script akan meminta password RO (SQL Server) dan hp_engine (PostgreSQL), menjalankan dry-run,
+meminta konfirmasi, lalu sinkronisasi. Output yang diharapkan pada run pertama:
+
+```
+NOTICE:  dim_member: source=258900, inserted=258900, updated=0, deactivated=0
+```
+
+**D. Verifikasi** (bisa dengan user apa saja yang punya SELECT):
+
+```sql
+SELECT count(*) AS total, count(*) FILTER (WHERE mobile_app_activated) AS app_aktif,
+       count(*) FILTER (WHERE mobile_no_norm IS NULL) AS tanpa_hp, max(updated_at) AS terakhir
+FROM public.dim_member;
+-- referensi uji 26 Nov 2026: total 258.900 | app_aktif 25.931 | tanpa_hp 899
+```
+
+**E. Jadwalkan harian** (Task Scheduler), setelah env var `HP_*` di-set sebagai variabel sistem di server:
+`powershell -ExecutionPolicy Bypass -File <folder project>\scripts\sync_member.ps1 -Yes`
+
+## Urutan pemasangan (sekali)
+
+| # | Script | Dijalankan sebagai | Isi |
+|---|---|---|---|
+| 1 | `sql/postgres/00_grants_for_dba.sql` | superuser | Role `hp_engine` + hak minimum. Ganti `<<DITETAPKAN_DBA>>` |
+| 2 | `sql/postgres/01_dim_member.sql` | `dwh_owner` / superuser | Desain ulang `dim_member` (tabel lama kosong, tanpa dependent), staging, `fn_norm_phone`, `sp_refresh_dim_member` |
+| 3 | `sql/postgres/02_engine_tables.sql` | `hp_engine` | Tabel & procedure mesin di `ml_stg` (prefix `hp_`) |
+| 4 | (sudah termasuk di script #1 dan #3) | — | Hak baca hasil mesin untuk `sdd_pepito`, `analis_ro` |
+
+## Jadwal harian (server mesin)
+
+Environment variable: `HP_MSSQL_HOST/DB/USER/PASS`, `HP_PG_HOST/DB/USER/PASS` (user `hp_engine`).
+
+| Urutan | Perintah | Estimasi |
+|---|---|---|
+| 1 | `python -m hp sync-member` | ±1 menit (258,9 ribu member) |
+| 2 | `CALL ml_stg.sp_hp_refresh_identity_map(<kemarin-7 hari>, <kemarin>)` | detik (window 7 hari) |
+| 3 | `CALL ml_stg.sp_hp_refresh_member_profile(<hari ini>)` | ±2 menit |
+| 4 | `CALL ml_stg.sp_hp_refresh_member_division_quarter(<kuartal berjalan>)` | ±30 detik |
+| 5 | `python -m hp run --as-of <hari ini>` (decision engine) | — |
+
+Backfill awal identity map: `CALL ml_stg.sp_hp_refresh_identity_map(20250101, <kemarin>)`.
+
+## Hasil uji end-to-end (26 Nov 2026, schema `pg_temp`, data nyata, PII dikosongkan)
+
+| Uji | Hasil |
+|---|---|
+| DDL & procedure | ✅ Terpasang di PostgreSQL 18.3 |
+| Sync member #1 | ✅ 258.900 inserted (25.931 app aktif) |
+| Sync member #2 (idempotensi) | ✅ 0 inserted, 0 updated |
+| `fn_norm_phone` | ✅ `0812-…`, `+62 812 …`, `812…` → `62812…`; teks → NULL |
+| Identity map 12 bulan (28 detik) | card 162.506 · **phone 110.789** · unresolved 3.070 |
+| Sales member terpetakan | Feb 2026: 32,6% dari 32,9% sales berkartu (99%); Nov 2026: 34,7% dari 34,7% |
+| Profil member (114 detik) | 192.862 member aktif 12 bulan; 72.380 ≥ 4 trip & aktif 60 hari; **16.823 di antaranya app aktif** |
+| Agregat divisi × kuartal 2026Q3 (29 detik) | 6 divisi; FOOD Rp111,6 M, FRESH Rp71,0 M, NON FOOD Rp14,8 M |
+
+Konsistensi: 16.823 member app yang terjangkau di PostgreSQL vs 16.808 di audit SQL Server.
+Selisih 0,1% karena perbedaan batas hari.
+
+## Catatan
+
+- **40% kode kartu di transaksi adalah nomor HP**, bukan hanya di Februari 2026. Tanpa identity map,
+  ±110 ribu identitas transaksi tidak terhubung ke member.
+- 256.331 nomor HP unik dari 258.900 member: ±2.500 nomor dipakai lebih dari satu kartu (indikasi
+  household). Pencocokan HP memilih kartu aktif dengan update terbaru, dan kasus ini dipantau.
+- Procedure tidak memakai temp table (local buffer sesi default 8 MB tidak cukup).
+- `first_txn_date` dihitung dari data PEPI_AI (sejak 2025-01); histori lebih lama ada di DBWH.

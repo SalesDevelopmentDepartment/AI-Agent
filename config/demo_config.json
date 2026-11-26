@@ -1,0 +1,112 @@
+{
+  "experiment_id": "DEMO-PROMO-01",
+  "randomization_unit": "account_id",
+  "offer": {
+    "category": "coffee",
+    "skus": null,
+    "discount_pct": 10,
+    "max_units_per_voucher": 2,
+    "single_use": true,
+    "funding_source": "retailer",
+    "variable_cost_per_assigned_account": 1000
+  },
+  "windows": {
+    "pre_days": 56,
+    "treatment_days": 14,
+    "post_days": null,
+    "post_quantile": 0.75,
+    "post_min_days": 14,
+    "post_max_days": 56
+  },
+  "eligibility": {
+    "require_marketing_consent": true,
+    "require_app_active": true,
+    "require_push_reachable": false,
+    "min_trips_365": 4,
+    "active_recency_days": 60
+  },
+  "targeting": {
+    "policy_name": "TP-v1",
+    "top_share": 0.2,
+    "min_affinity": 0.02,
+    "interval_shrinkage_k": 3,
+    "affinity_lookback_days": 365,
+    "overdue_gain": {
+      "ramp_start": 0.8,
+      "full_from": 2.0,
+      "full_to": 4.0,
+      "decay_scale": 4.0
+    }
+  },
+  "design": {
+    "selected": {
+      "type": "stratified",
+      "p_treat_s1": 0.5,
+      "p_treat_s0": 0.2
+    },
+    "voucher_budget": 2000,
+    "candidates": {
+      "three_arm": {
+        "type": "three_arm",
+        "shares": {
+          "A": 0.3333,
+          "B": 0.3333,
+          "C": 0.3334
+        },
+        "q": 0.2
+      },
+      "stratified_50_20": {
+        "type": "stratified",
+        "p_treat_s1": 0.5,
+        "p_treat_s0": 0.2
+      },
+      "hybrid_c15": {
+        "type": "hybrid",
+        "share_c": 0.15,
+        "p_treat_s1": 0.5,
+        "p_treat_s0": 0.2
+      }
+    }
+  },
+  "analysis": {
+    "alpha": 0.05,
+    "power": 0.8,
+    "n_stages": 2,
+    "hurdle_per_account": 2000,
+    "target_ci_halfwidth": 3000,
+    "winsor_quantile": 0.99,
+    "winsor_cap": null,
+    "n_bootstrap": 500
+  },
+  "phase0_thresholds": {
+    "min_history_months": 24,
+    "min_ramadan_periods": 2,
+    "min_identity_coverage_sales": 0.5,
+    "min_cogs_coverage_sales": 0.9,
+    "max_duplicate_line_share": 0.005,
+    "min_reachable_eligible_accounts": 5000
+  },
+  "guardrails": {
+    "max_stockout_day_share_test_skus": 0.05,
+    "max_opt_out_rate_diff": 0.01,
+    "max_complaint_rate_diff": 0.005
+  },
+  "demo": {
+    "seed": 11,
+    "n_accounts": 4000,
+    "t0": "2026-09-01",
+    "project_N": [
+      15000,
+      30000
+    ],
+    "mc_scenario": {
+      "tau_h": 8000,
+      "tau_l": 2000,
+      "n_sims": 200
+    },
+    "injected_effect": {
+      "tau_h": 15000,
+      "tau_l": 3000
+    }
+  }
+}

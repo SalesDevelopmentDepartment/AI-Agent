@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import pandas as pd
+
+from hp.domain.offer.payloads import offer_payload, store_stock_plan
+from hp.domain.recommendation.buy_it_again import recommend
+
+SUMMARY = "management__summary.md"
+
+
+def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFrame, experiment_accounts: pd.DataFrame,
+                 accounts: pd.DataFrame, lines: pd.DataFrame, t0, eval_date, face_value_max: float, rationale: str,
+                 design_row: dict) -> dict:
+    t0 = pd.Timestamp(t0)
+    offer, w = cfg["offer"], cfg["windows"]
+    pay = offer_payload(recipients, offer, exp_id, t0, w["treatment_days"], cohort)
+    bia = recommend(lines, t0, k=10)
+    bia = bia[bia["account_id"].isin(set(experiment_accounts["account_id"]))]
+    stock = store_stock_plan(recipients, accounts, lines, offer["category"], t0, w["treatment_days"],
+                             offer["max_units_per_voucher"])
+    liability = len(pay) * face_value_max
+    fin = {"experiment_id": exp_id, "cohort": cohort, "vouchers": len(pay),
+           "max_discount_liability_rp": round(liability), "funding_source": offer.get("funding_source", "retailer"),
+           "voucher_valid": [pay["valid_from"].min() if len(pay) else None, pay["valid_to"].max() if len(pay) else None],
+           "evaluation_date": str(pd.Timestamp(eval_date).date())}
+    tight = stock[stock["required_cover_vs_baseline"] > 1.5]["store_id"].tolist()
+    md = [f"# Keputusan mesin: LAUNCH {exp_id} cohort {cohort}", "",
+          f"**Alasan:** {rationale}", "",
+          f"- Kategori: {offer['category']} | diskon {offer['discount_pct']}% | maks {offer['max_units_per_voucher']} unit, sekali pakai",
+          f"- Desain: {design_row['design']} | MDE theta_H Rp{design_row['MDE_theta_H']:,.0f} | MDE delta_HL Rp{design_row['MDE_delta_HL']:,.0f}",
+          f"- Account dalam cohort: {len(experiment_accounts):,} | penerima voucher: {len(pay):,}",
+          f"- Evaluasi otomatis: {fin['evaluation_date']}", "",
+          "## Tindakan per tim", "",
+          f"- **App team**: tayangkan `app_team__offer_payload_RESTRICTED.csv` ({len(pay):,} voucher) mulai {t0:%Y-%m-%d}; "
+          "Buy It Again dari `app_team__buy_it_again_RESTRICTED.csv` untuk semua account (semua kelompok sama). "
+          "Catat assigned/delivered/viewed/redeemed ke `offer_exposure`.",
+          "- **POS / IT**: validasi voucher terikat account, sekali pakai, maks 2 unit.",
+          "- **Store Ops**: siapkan stok sesuai `store_ops__stock_plan.csv`"
+          + (f"; toko dengan kebutuhan > 1,5x baseline: {', '.join(tight)}" if tight else "") + ".",
+          f"- **Finance**: catat eksposur maksimum Rp{liability:,.0f} (`finance__exposure.json`).",
+          "- **Marketing/CRM**: jangan mengirim promo kategori ini lewat kanal lain ke account dalam eksperimen."]
+    return {"app_team__offer_payload_RESTRICTED.csv": pay, "app_team__buy_it_again_RESTRICTED.csv": bia,
+            "store_ops__stock_plan.csv": stock, "finance__exposure.json": fin, SUMMARY: "\n".join(md) + "\n"}
+
+
+def decision_files(*, exp_id: str, code: str, explanation: str, report_md: str, next_actions: list[str],
+                   warning: str | None = None) -> dict:
+    md = [f"# Keputusan mesin: {code} ({exp_id})", "", explanation, ""]
+    if warning:
+        md += [f"> {warning}", ""]
+    md += ["## Tindakan berikutnya", ""] + [f"- {a}" for a in next_actions]
+    return {SUMMARY: "\n".join(md) + "\n", "data_science__evaluation_report.md": report_md}
+
+
+def status_files(title: str, lines_md: list[str]) -> dict:
+    return {SUMMARY: "\n".join([f"# {title}", ""] + lines_md) + "\n"}
