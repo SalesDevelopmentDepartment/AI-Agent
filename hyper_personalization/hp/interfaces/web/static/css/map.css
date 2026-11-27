@@ -113,3 +113,14 @@ a.act:hover { box-shadow: 0 0 0 1px var(--c-moss); }
 .team-kv > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .team-kv span { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-4); font-weight: 600; }
 .team-kv code { font: 12px var(--mono); overflow-wrap: anywhere; }
+.side .item .code.own-1, .own-f.own-1, .av.own-1 { background: var(--own-1); color: var(--own-ink); }
+.side .item .code.own-2, .own-f.own-2, .av.own-2 { background: var(--own-2); color: var(--own-ink); }
+.side .item .code.own-3, .own-f.own-3, .av.own-3 { background: var(--own-3); color: var(--own-ink); }
+.side .item.active .code.own-1, .side .item.active .code.own-2, .side .item.active .code.own-3 { color: var(--own-ink); }
+.own-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 10px; }
+.own-f { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px; font: 600 11.5px var(--font); background: rgba(255, 255, 255, .07); color: var(--side-ink); opacity: .8; }
+.own-f b { font: 600 10px var(--mono); }
+.own-f:hover { opacity: .85; }
+.own-f.on { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+.side-empty { padding: 6px 12px; font-size: 12px; color: var(--side-faint); }
+.mtile.is-live .av.own-1, .mtile.is-live .av.own-2, .mtile.is-live .av.own-3 { color: var(--own-ink); }

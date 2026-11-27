@@ -41,9 +41,11 @@ def _classify(subject: str, by_code: dict, by_branch: dict) -> tuple[dict | None
 
 
 def build(catalog: list[dict], snap: dict, team: dict) -> tuple[dict, list[dict]]:
+    order = {mem.get("name"): i + 1 for i, mem in enumerate(team["members"])}
     by_code = {m["code"]: m for m in catalog}
     by_branch = {branch_name(m): m for m in catalog}
-    progress = {m["id"]: {"branch": branch_name(m), "owner": team["assignments"].get(m["id"], ""), "ahead": 0,
+    progress = {m["id"]: {"branch": branch_name(m), "owner": team["assignments"].get(m["id"], ""),
+                          "owner_no": order.get(team["assignments"].get(m["id"]), 0), "ahead": 0,
                           "active": False, "authors": [], "last": None, "history": []} for m in catalog}
     feed = []
     for c in snap.get("main", []):

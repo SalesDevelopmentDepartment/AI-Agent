@@ -11,7 +11,7 @@ export function tileBadge(e) {
   const pr = e.progress;
   if (!pr) return "";
   const who = people(pr);
-  const av = who.map((n) => `<span class="av" title="${esc(n)}">${esc(initials(n))}</span>`).join("");
+  const av = who.map((n) => `<span class="av ${n === pr.owner && pr.owner_no ? `own-${pr.owner_no}` : ""}" title="${esc(n)}">${esc(initials(n))}</span>`).join("");
   return pr.active || who.length ? `<div class="mt-t">${pr.active ? `<span class="wip">Dikerjakan · ${pr.ahead} commit</span>` : "<span></span>"}<span class="avs">${av}</span></div>` : "";
 }
 

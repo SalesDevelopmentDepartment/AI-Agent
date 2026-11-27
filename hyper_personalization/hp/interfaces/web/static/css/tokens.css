@@ -1,5 +1,6 @@
 :root {
   --c-deep: #0d140e; --c-forest: #213021; --c-moss: #45593d; --c-moss-dark: #354731; --c-sage: #99ad8b; --c-sage-light: #cddcc2; --c-slate: #56697a; --c-mist: #d4dde2;
+  --own-1: #cddcc2; --own-2: #b9cfe3; --own-3: #e5d3b3; --own-ink: #0d140e;
   --base: #ffffff; --surface: #ffffff; --canvas: #eef2f3; --canvas-2: #eef2f3; --line: #d9e0e3; --line-2: #c6d0d4;
   --neu-light: #ffffff; --neu-dark: #cdd6da;
   --raise: 0 0 0 1px var(--line);
