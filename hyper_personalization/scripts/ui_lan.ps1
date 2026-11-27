@@ -58,4 +58,4 @@ Write-Host "  http://$($env:COMPUTERNAME.ToLower()):$Port`n"
 
 $editorArgs = @()
 foreach ($e in $Editor) { $editorArgs += @("--editor", $e) }
-python -m hp ui --source pg --assume-app-consent --state outputs/shadow --host 0.0.0.0 --port $Port @editorArgs
+python -m hp ui --source pg --assume-app-consent --state outputs/shadow --host 0.0.0.0 --port $Port --auto-pull @editorArgs

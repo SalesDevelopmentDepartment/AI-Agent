@@ -11,13 +11,14 @@ FIELDS = "%h%x1f%an%x1f%aI%x1f%s"
 
 class GitActivity:
     def __init__(self, repo: str | Path, remote: str = "origin", main: str = "main", prefix: str = "modul/",
-                 fetch_every: int = 300, ttl: int = 30):
+                 fetch_every: int = 120, ttl: int = 30, auto_pull: bool = False):
         self.repo = Path(repo)
         self.remote, self.main, self.prefix = remote, main, prefix
-        self.fetch_every, self.ttl = fetch_every, ttl
+        self.fetch_every, self.ttl, self.auto_pull = fetch_every, ttl, auto_pull
         self._lock = threading.Lock()
         self._fetched = 0.0
         self._cached: tuple[float, dict] | None = None
+        self.last_sync: dict = {"at": None, "pulled": False, "note": ""}
 
     def _git(self, *args: str, timeout: int = 20) -> str:
         try:
@@ -31,8 +32,31 @@ class GitActivity:
         if time.time() - self._fetched < self.fetch_every:
             return
         self._fetched = time.time()
-        threading.Thread(target=self._git, args=("fetch", "--quiet", "--prune", self.remote), kwargs={"timeout": 60},
-                         daemon=True).start()
+        threading.Thread(target=self.sync, daemon=True).start()
+
+    def sync(self) -> dict:
+        self._git("fetch", "--quiet", "--prune", self.remote, timeout=60)
+        result = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "pulled": False, "note": "hanya membaca remote"}
+        if self.auto_pull:
+            result.update(self._fast_forward())
+        self.last_sync = result
+        self._cached = None
+        return result
+
+    def _fast_forward(self) -> dict:
+        target = f"{self.remote}/{self.main}"
+        if self._git("rev-parse", "--abbrev-ref", "HEAD").strip() != self.main:
+            return {"note": f"server tidak berada di {self.main}"}
+        if self._git("status", "--porcelain", "--untracked-files=no").strip():
+            return {"note": "ada perubahan lokal di server"}
+        head, remote = self._git("rev-parse", "HEAD").strip(), self._git("rev-parse", target).strip()
+        if not remote or head == remote:
+            return {"note": "sudah terbaru"}
+        if self._git("merge-base", "HEAD", target).strip() != head:
+            return {"note": "riwayat server menyimpang dari remote"}
+        self._git("merge", "--ff-only", "--quiet", target, timeout=60)
+        pulled = self._git("rev-parse", "HEAD").strip() == self._git("rev-parse", target).strip()
+        return {"pulled": pulled, "note": "diperbarui dari remote" if pulled else "gagal memperbarui"}
 
     def _commits(self, *rev: str, limit: int = 300) -> list[dict]:
         out = self._git("log", f"-n{limit}", f"--format={FIELDS}", *rev)

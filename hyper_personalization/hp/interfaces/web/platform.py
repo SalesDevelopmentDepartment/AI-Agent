@@ -29,7 +29,8 @@ class Platform:
             items.append({**meta, "live": app is not None, "runtime": app.summary() if app else None,
                           "progress": progress[meta["id"]]})
         return {"name": PLATFORM_NAME, "engines": items, "layers": data["layers"], "phases": data["phases"],
-                "statuses": data["statuses"], "team": {"members": members, "git": snap["available"], "feed": feed},
+                "statuses": data["statuses"], "team": {"members": members, "git": snap["available"], "feed": feed,
+                         "sync": getattr(self.activity, "last_sync", None)},
                 "catalog_error": data.get("reload_error")}
 
     def doc(self, parts: list[str]) -> dict:

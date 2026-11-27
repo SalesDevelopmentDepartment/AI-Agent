@@ -29,7 +29,7 @@ export function activityCard(p) {
   const wip = active.length ? active.map((e) => `<a class="mlink st-${e.status}" href="#/engine/${e.id}"><span class="code">${esc(e.code)}</span>${esc(e.name)}</a>`).join("")
     : `<p class="muted small" style="margin:0">Belum ada branch modul dengan commit baru.</p>`;
   return `<div class="card"><div class="card-h"><h3>Aktivitas tim</h3>${tip("Dibaca langsung dari repo git: branch modul yang memiliki commit di luar main, commit berkode modul, dan pull request yang digabung.")}
-    <span class="sub">${active.length} modul sedang dikerjakan</span></div>
+    <span class="sub">${active.length} modul sedang dikerjakan${t.sync?.at ? ` · sinkron GitHub ${esc(t.sync.at.slice(11, 16))} (${esc(t.sync.note)})` : ""}</span></div>
     <div class="mlinks">${wip}</div>
     <div class="acts mt">${feed || `<p class="muted small" style="margin:0">${empty}</p>`}</div></div>`;
 }

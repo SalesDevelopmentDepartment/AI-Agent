@@ -1,5 +1,6 @@
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -83,3 +84,62 @@ def test_every_module_has_an_owner():
     names = {m["name"] for m in team["members"]}
     assert set(team["assignments"]) == {m["id"] for m in ENGINE_CATALOG}
     assert set(team["assignments"].values()) <= names
+
+
+HOOK = Path(__file__).resolve().parents[2] / ".githooks" / "commit-msg"
+
+
+def _hook(tmp_path, branch, message):
+    try:
+        _run(tmp_path, "init", "-q", "-b", branch)
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("git tidak tersedia")
+    msg = tmp_path / "MSG"
+    msg.write_text(message + "\n", encoding="utf-8")
+    try:
+        return subprocess.run(["sh", str(HOOK), str(msg)], cwd=tmp_path, capture_output=True, text=True).returncode
+    except OSError:
+        pytest.skip("sh tidak tersedia")
+
+
+@pytest.mark.parametrize("branch,message,ok", [
+    ("modul/hld-holdout", "[HLD] Evaluasi holdout", True),
+    ("modul/hld-holdout", "Evaluasi holdout", False),
+    ("modul/hld-holdout", "[EXL] Salah kode", False),
+    ("modul/c36-c360", "[C36] Pemetaan consent", True),
+    ("modul/hld-holdout", "Merge remote-tracking branch 'origin/main'", True),
+    ("main", "Perbaikan README", True),
+])
+def test_commit_msg_hook_requires_module_code_on_module_branches(tmp_path, branch, message, ok):
+    assert HOOK.is_file()
+    assert (_hook(tmp_path, branch, message) == 0) is ok
+
+
+def test_auto_pull_fast_forwards_clean_main_only(tmp_path):
+    remote, server, dev = tmp_path / "remote.git", tmp_path / "server", tmp_path / "dev"
+    try:
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("git tidak tersedia")
+    for repo in (server, dev):
+        subprocess.run(["git", "clone", "-q", str(remote), str(repo)], check=True, capture_output=True)
+        for k, v in {"user.name": "A", "user.email": "a@example.com", "commit.gpgsign": "false", "core.hooksPath": "nohooks"}.items():
+            _run(repo, "config", k, v)
+    (dev / "f.txt").write_text("1", encoding="utf-8")
+    _run(dev, "add", "f.txt")
+    _run(dev, "commit", "-q", "-m", "[HLD] Awal")
+    _run(dev, "push", "-q", "origin", "HEAD:main")
+    _run(server, "fetch", "-q", "origin")
+    _run(server, "checkout", "-q", "-B", "main", "origin/main")
+    (dev / "f.txt").write_text("2", encoding="utf-8")
+    _run(dev, "commit", "-q", "-am", "[HLD] Lanjut")
+    _run(dev, "push", "-q", "origin", "HEAD:main")
+    assert GitActivity(server).sync()["pulled"] is False
+    result = GitActivity(server, auto_pull=True).sync()
+    assert result["pulled"] is True and (server / "f.txt").read_text(encoding="utf-8") == "2"
+    (dev / "f.txt").write_text("3", encoding="utf-8")
+    _run(dev, "commit", "-q", "-am", "[HLD] Lagi")
+    _run(dev, "push", "-q", "origin", "HEAD:main")
+    (server / "f.txt").write_text("lokal", encoding="utf-8")
+    result = GitActivity(server, auto_pull=True).sync()
+    assert result["pulled"] is False and "perubahan lokal" in result["note"]

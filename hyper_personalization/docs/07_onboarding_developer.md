@@ -23,9 +23,12 @@ dijalankan dari folder tersebut.
 ```
 git clone https://github.com/SalesDevelopmentDepartment/AI-Agent.git
 cd AI-Agent/hyper_personalization
+git config core.hooksPath .githooks
 python -m pip install -r requirements.txt pytest
 python -m pytest -q
 ```
+
+Aturan pesan commit: [08_aturan_commit.md](08_aturan_commit.md).
 
 Python 3.10 atau lebih baru. Untuk modul yang membaca SQL Server, pasang juga ODBC Driver for SQL Server.
 

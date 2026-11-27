@@ -22,3 +22,20 @@ jobs:
           python-version: "3.12"
       - run: pip install numpy pandas pytest
       - run: python -m pytest -q
+
+  commit-rules:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'modul/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pesan commit diawali kode modul
+        run: |
+          code=$(printf '%s' "${GITHUB_HEAD_REF#modul/}" | cut -d- -f1 | tr '[:lower:]' '[:upper:]')
+          bad=$(git log --format=%s "origin/${GITHUB_BASE_REF}..HEAD" | grep -v -e "^\[$code\] ." -e "^Merge" || true)
+          if [ -n "$bad" ]; then
+            echo "Commit berikut tidak diawali [$code]:"
+            echo "$bad"
+            exit 1
+          fi

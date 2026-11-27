@@ -24,7 +24,8 @@ git branch -r --list "origin/modul/*"
    git switch modul/hld-holdout
    git merge origin/main
    ```
-2. Awali setiap pesan commit dengan kode modul dalam kurung siku:
+2. Awali setiap pesan commit dengan kode modul dalam kurung siku. Aturan lengkapnya di
+   [08_aturan_commit.md](08_aturan_commit.md).
    ```
    git commit -m "[HLD] Evaluasi berkala produksi vs holdout"
    ```
@@ -54,14 +55,15 @@ Kunci `assignments` adalah `id` modul. Kontributor yang melakukan commit di bran
 
 | Yang berubah | Kapan terlihat di UI |
 |---|---|
-| Commit di branch modul yang sudah di-push | Maksimal sekitar 5 menit (server mengambil dari remote secara berkala) |
+| Commit di branch modul yang sudah di-push | Sekitar 2 menit (server mengambil dari remote secara berkala) |
+| Pull request yang digabung ke `main` | Sekitar 2 menit (server memperbarui salinannya dari `main`) |
 | Katalog modul (`catalog/*.py`) di komputer server | Refresh berikutnya, tanpa restart |
 | `config/team.json` | Refresh berikutnya |
 | Kode mesin atau server lainnya | Setelah server di-restart |
 | Hasil mesin (audiens, rekomendasi) | Setelah job harian berjalan |
 
-Katalog yang dibaca UI adalah salinan di komputer server. Agar status di UI mengikuti `main`, komputer server
-menjalankan `git pull` secara berkala atau sebelum server dinyalakan.
+Katalog yang dibaca UI adalah salinan di komputer server. UI yang dijalankan dengan `scripts/ui_lan.ps1`
+memperbarui salinan itu dari `main` setiap 2 menit, selama salinan server berada di `main` tanpa perubahan lokal.
 
 ## Aturan repo
 

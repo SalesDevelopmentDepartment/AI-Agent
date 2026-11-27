@@ -1,0 +1,15 @@
+#!/bin/sh
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+case "$branch" in
+  modul/*) ;;
+  *) exit 0 ;;
+esac
+code=$(printf '%s' "${branch#modul/}" | cut -d- -f1 | tr '[:lower:]' '[:upper:]')
+subject=$(sed -n '1p' "$1")
+case "$subject" in
+  "[$code] "?*) exit 0 ;;
+  Merge*) exit 0 ;;
+esac
+echo "Commit ditolak: pesan commit di branch $branch harus diawali [$code]." >&2
+echo "Contoh: git commit -m \"[$code] Uraian singkat perubahan\"" >&2
+exit 1

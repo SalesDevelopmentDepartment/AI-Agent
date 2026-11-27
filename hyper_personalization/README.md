@@ -84,7 +84,7 @@ terdaftar sebagai anggota tim di `config/team.json` (lihat onboarding developer)
 Mode tanpa database: `python -m hp ui --source synthetic`.
 Alur kerja tim, branch per modul, dan cara UI ter-update: [docs/06_alur_kerja_tim.md](docs/06_alur_kerja_tim.md).
 Ruang lingkup program, roadmap, dan pembagian kerja: [docs/program/README.md](docs/program/README.md).
-Developer baru: [docs/07_onboarding_developer.md](docs/07_onboarding_developer.md).
+Developer baru: [docs/07_onboarding_developer.md](docs/07_onboarding_developer.md). Aturan commit: [docs/08_aturan_commit.md](docs/08_aturan_commit.md).
 
 ## Yang ditulis mesin (per tanggal di folder state)
 

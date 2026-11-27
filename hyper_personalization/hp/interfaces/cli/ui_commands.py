@@ -11,7 +11,7 @@ from hp.interfaces.web.server import serve
 def cmd_ui(a):
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent)
-    activity = None if a.no_git else GitActivity(a.repo)
+    activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
     serve(Platform({promotion.engine_id: promotion}, activity, a.team), a.host, a.port, frozenset(a.editor))
 
 
@@ -28,5 +28,7 @@ def register(sub) -> None:
     s.add_argument("--team", default="config/team.json", help="penanggung jawab modul")
     s.add_argument("--repo", default=".", help="repo git untuk membaca progres tim")
     s.add_argument("--editor", action="append", default=[], help="IP lain yang boleh menyimpan perubahan governance")
+    s.add_argument("--auto-pull", action="store_true", help="perbarui salinan server dari main secara otomatis (fast-forward)")
+    s.add_argument("--sync-every", type=int, default=120, help="detik antar sinkronisasi dengan remote")
     s.add_argument("--no-git", action="store_true", help="matikan pembacaan progres dari git")
     s.set_defaults(f=cmd_ui)
