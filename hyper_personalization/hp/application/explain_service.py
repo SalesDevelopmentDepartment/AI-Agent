@@ -16,6 +16,7 @@ REASON_LABELS = {
     "too_few_trips_365": "Kurang dari minimum trip 12 bulan",
     "inactive_recently": "Tidak bertransaksi dalam batas hari terakhir",
     "home_store_lacks_offer_sku": "Toko utama tidak menjual SKU offer",
+    "global_holdout": "Global holdout (tidak pernah menerima offer personal)",
 }
 
 

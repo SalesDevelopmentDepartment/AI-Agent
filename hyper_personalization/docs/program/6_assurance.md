@@ -137,11 +137,15 @@ Sekelompok pelanggan yang tidak pernah menerima offer personal, sebagai pembandi
 
 **Sudah dibangun**
 
-- Holdout 10% ditetapkan dan dicatat saat rollout
+- Satu undian global per member untuk semua kebijakan, dicatat setiap rollout
+- Holdout dikeluarkan dari eksperimen sehingga tidak pernah menerima offer personal
+- Evaluasi otomatis setiap 28 hari: kontribusi total, kontribusi kategori, dan pembelian harga penuh
+- Indikator menunggu diskon dan penghentian otomatis kebijakan produksi yang terbukti negatif
 
 **Yang harus dikerjakan**
 
-- [ ] Evaluasi berkala produksi vs holdout
+- [ ] Ringkasan lintas kebijakan untuk Customer Economics (EXE)
+- [ ] Tampilan hasil evaluasi holdout di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

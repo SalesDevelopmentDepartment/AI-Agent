@@ -36,8 +36,11 @@ MODULES = [
         outputs=["Efek kumulatif dan perilaku menunggu diskon"],
         flow=[("Sisihkan", "10% dari populasi produksi."), ("Ikuti", "Outcome berkala."), ("Bandingkan", "Produksi vs holdout.")],
         source=["Kesepakatan: holdout jangka panjang sesuai temuan studi Alibaba"],
-        built=["Holdout 10% ditetapkan dan dicatat saat rollout"],
-        pending=["Evaluasi berkala produksi vs holdout"],
+        built=["Satu undian global per member untuk semua kebijakan, dicatat setiap rollout",
+               "Holdout dikeluarkan dari eksperimen sehingga tidak pernah menerima offer personal",
+               "Evaluasi otomatis setiap 28 hari: kontribusi total, kontribusi kategori, dan pembelian harga penuh",
+               "Indikator menunggu diskon dan penghentian otomatis kebijakan produksi yang terbukti negatif"],
+        pending=["Ringkasan lintas kebijakan untuk Customer Economics (EXE)", "Tampilan hasil evaluasi holdout di UI"],
         deps=["experiment"],
     ),
     module(

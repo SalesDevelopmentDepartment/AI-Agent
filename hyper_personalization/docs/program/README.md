@@ -149,7 +149,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | FAI Fairness Monitor | Direncanakan | Belum dimulai: bangun alur Agregasi → Bandingkan → Laporkan |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
 | 1 | GRD Guardrail | Sebagian dibangun | Terhubung ke siklus harian |
-| 1 | HLD Global Holdout | Sebagian dibangun | Evaluasi berkala produksi vs holdout |
+| 1 | HLD Global Holdout | Sebagian dibangun | Ringkasan lintas kebijakan untuk Customer Economics (EXE) |
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Model card otomatis |
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
 | 3 | BIA Buy It Again | Sebagian dibangun | Backtest hit rate vs popularitas |

@@ -73,3 +73,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-11-26: Kriteria STOP_NEGLIGIBLE dikoreksi. Sebelumnya: "CI mencakup 0 dan cukup sempit".
   Cacatnya terlihat di simulasi: CI [−4,6rb; 23,5rb] dinilai "nol", padahal efek 17,6rb (MDE)
   belum tersingkir. Sekarang: batas atas CI harus < hurdle + MEI.
+- 2026-11-27: Global holdout dibuat benar-benar global. Sebelumnya undian holdout memakai salt per eksperimen,
+  sehingga member bisa menjadi holdout untuk satu kategori tetapi menerima offer kategori lain, dan holdout
+  tidak dikeluarkan dari eksperimen. Sekarang satu undian per member (`global_holdout_share`) berlaku untuk
+  semua rollout produksi dan eksperimen. Pada data nyata 27 Nov 2026, rencana tetap Fruit 5% dan tidak ada
+  member holdout di antara 15.045 account eksperimen. Evaluasi produksi vs holdout berjalan setiap 28 hari;
+  kebijakan dengan CI 95% kontribusi bersih total di bawah nol dihentikan otomatis.
