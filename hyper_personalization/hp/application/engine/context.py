@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import pandas as pd
+
+from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
+from hp.domain.engine.state import new_state
+
+ASSIGNMENT_FILE = "experiment_assignment.csv"
+MAPPING_FILE = "id_mapping_RESTRICTED.csv"
+
+
+@dataclass
+class EngineContext:
+    storage: EngineStorage
+    base_cfg: dict
+    gov: dict
+    secret: bytes
+    inventory: InventorySource | None = None
+    feedback: FeedbackSource | None = None
+    state: dict = field(default_factory=new_state)
+
+    def log(self, as_of, event: str, **kw) -> None:
+        self.state["history"].append({"date": str(pd.Timestamp(as_of).date()), "event": event, **kw})
+
+    @property
+    def active(self) -> dict | None:
+        return self.state["active"]
+
+    def assignment(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        run = self.active["plan_dir"]
+        asg = self.storage.read_frame(run, ASSIGNMENT_FILE)
+        mp = self.storage.read_frame(run, MAPPING_FILE, dtype={"account_id": "string"})
+        return asg, mp

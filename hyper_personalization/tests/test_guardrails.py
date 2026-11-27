@@ -7,6 +7,7 @@ import pytest
 
 from hp.application.dataset_service import offer_skus
 from hp.application.decision_engine import DecisionEngine
+from hp.application.engine import launch
 from hp.application.guardrail_service import monitor
 from hp.domain.guardrails.rules import rate_diff, store_stockout_change
 from hp.domain.sales.transactions import prepare_lines
@@ -45,7 +46,7 @@ def _launched(world, tmp_path, **sources):
 
 
 def _accounts(eng):
-    asg, mp = eng._assignment()
+    asg, mp = eng.ctx.assignment()
     return asg.merge(mp, on="account_pid")
 
 
@@ -88,7 +89,7 @@ def test_stockout_spike_blocks_store_from_new_offers_but_keeps_itt(world, tmp_pa
     block_dirs = list(tmp_path.glob("*guardrail*"))
     assert block_dirs and (block_dirs[0] / "app_team__blocked_stores.csv").exists()
     run = eng.storage.new_run(pd.Timestamp("2026-04-20"), "cohort2_check")
-    eng._launch_cohort(ds, world[1], 2, pd.Timestamp("2026-04-20"), pd.Timestamp("2026-05-20"), run)
+    launch.launch_cohort(eng.ctx, ds, world[1], 2, pd.Timestamp("2026-04-20"), pd.Timestamp("2026-05-20"), run)
     pay = pd.read_csv(Path(run) / "app_team__offer_payload_RESTRICTED.csv", dtype={"account_id": str})
     home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
     assert len(pay) and not pay["account_id"].map(home).eq(stores[0]).any()

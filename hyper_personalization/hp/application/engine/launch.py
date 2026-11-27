@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from hp.application import action_pack_service as packs
+from hp.application import planning_service
+from hp.application.dataset_service import build_targeting
+from hp.application.engine import fairness_check
+from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
+from hp.domain.experiment.randomization import assign, hmac_uniform
+from hp.domain.planning.rules import data_gates, next_non_ramadan_start
+from hp.domain.shared.calendar import overlaps_ramadan
+
+
+def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
+    ident = prep_info.get("identity_share_sales")
+    if ident is not None:
+        return ident
+    pos = lines["net_sales"] > 0
+    return float(lines.loc[lines["identified"] & pos, "net_sales"].sum() / lines.loc[pos, "net_sales"].sum())
+
+
+def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
+    fails = data_gates(prep_info, _identity_share(lines, prep_info), ctx.gov)
+    plan = planning_service.plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret,
+                                       ctx.state["excluded"], fails)
+    run = ctx.storage.new_run(as_of, "plan")
+    cand = plan["candidates"]
+    if isinstance(cand, pd.DataFrame) and len(cand):
+        ctx.storage.write(run, {"data_science__category_candidates.csv": cand})
+    if plan["status"] != "GO":
+        nxt = plan.get("next_start") or str((as_of + pd.Timedelta(days=28)).date())
+        ctx.state["next_check"] = nxt
+        ctx.storage.write(run, packs.status_files(
+            f"Keputusan mesin: {plan['status']}",
+            [f"- {r}" for r in plan["reasons"]]
+            + [f"- Mesin memeriksa ulang pada {nxt}.",
+               "- Lihat `data_science__category_candidates.csv` untuk alasan per kategori."]))
+        ctx.log(as_of, plan["status"], reasons=plan["reasons"], next_check=nxt)
+        return {"action": plan["status"], "reasons": plan["reasons"], "next_check": nxt, "dir": run}
+
+    ctx.state["cycle"] += 1
+    cfg = plan["cfg"]
+    exp_id = f"{cfg['experiment_id']}-C{ctx.state['cycle']:02d}-{plan['category'].upper()}"
+    cfg["experiment_id"] = exp_id
+    scored, meta = build_targeting(ds, lines, cfg, as_of, ctx.secret)
+    e = scored[scored["eligible"]].reset_index(drop=True)
+    unit = cfg.get("randomization_unit", "account_id")
+    asg = assign(e, cfg["design"]["selected"], exp_id, ctx.secret, meta["policy_version"],
+                 str(as_of.date()), unit_col=unit)
+    u = hmac_uniform(e[unit].astype(str).to_numpy(), ctx.secret, f"{exp_id}|cohort")
+    asg["cohort"] = np.where(u < 0.5, 1, 2)
+    mapping = pd.DataFrame({"account_id": e["account_id"], "account_pid": asg["account_pid"]})
+    ctx.storage.write(run, {ASSIGNMENT_FILE: asg, MAPPING_FILE: mapping})
+    post = meta["derived_post_days"]
+    c1_end = as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"] + post)
+    ctx.state["active"] = {"experiment_id": exp_id, "category": plan["category"], "cfg": cfg,
+                           "plan_dir": run, "post_days": post, "t0_c1": str(as_of.date()),
+                           "c1_end": str(c1_end.date()), "t0_c2": None, "c2_end": None,
+                           "policy_version": meta["policy_version"], "face_value_max": plan["face_value_max"],
+                           "design_row": plan["design_row"], "rationale": plan["rationale"]}
+    ctx.state["status"] = "RUNNING_STAGE1"
+    ctx.state["next_check"] = None
+    launch_cohort(ctx, ds, lines, 1, as_of, c1_end, run)
+    recipients = asg.loc[asg["z_offer"] == 1, ["account_pid"]].merge(mapping, on="account_pid")["account_id"]
+    ctx.active["fairness"] = fairness_check.check(
+        ctx, ds, lines, as_of, run, e["account_id"], recipients, cfg["offer"]["discount_pct"],
+        plan["face_value_max"], exp_id)
+    ctx.log(as_of, "LAUNCH", experiment_id=exp_id, category=plan["category"],
+            discount_pct=cfg["offer"]["discount_pct"], design=plan["design_row"]["design"],
+            n_accounts=int(len(asg)), evaluate_on=str(c1_end.date()))
+    return {"action": "LAUNCH", "experiment_id": exp_id, "rationale": plan["rationale"], "dir": run}
+
+
+def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run: str) -> None:
+    a = ctx.active
+    asg, mp = ctx.assignment()
+    cg = asg[asg["cohort"] == cohort].merge(mp, on="account_pid")
+    rec = cg[cg["z_offer"] == 1]
+    blocked = set(a.get("blocked_stores", []))
+    if blocked:
+        home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
+        rec = rec[~rec["account_id"].astype(str).map(home).isin(blocked)]
+    ctx.storage.write(run, packs.launch_files(
+        exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
+        accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
+        rationale=a["rationale"], design_row=a["design_row"]))
+
+
+def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:
+    a = ctx.active
+    days = a["cfg"]["windows"]["treatment_days"] + a["post_days"]
+    if ctx.gov.get("exclude_ramadan_windows", True) and overlaps_ramadan(as_of, as_of + pd.Timedelta(days=days)):
+        nxt = next_non_ramadan_start(as_of, days)
+        ctx.state["status"] = "WAIT_COHORT2"
+        if as_of < nxt:
+            return {"action": "WAIT_COHORT2", "until": str(nxt.date())}
+    end = as_of + pd.Timedelta(days=days)
+    a.update({"t0_c2": str(as_of.date()), "c2_end": str(end.date())})
+    run = ctx.storage.new_run(as_of, "launch_cohort2")
+    launch_cohort(ctx, ds, lines, 2, as_of, end, run)
+    ctx.state["status"] = "RUNNING_STAGE2"
+    ctx.log(as_of, "LAUNCH_COHORT2", experiment_id=a["experiment_id"], evaluate_on=str(end.date()))
+    return {"action": "LAUNCH_COHORT2", "evaluate_on": str(end.date()), "dir": run}
