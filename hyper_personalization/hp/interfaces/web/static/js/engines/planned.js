@@ -1,9 +1,30 @@
-import { esc } from "../core/dom.js";
+import { api, esc } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
+import { fairness, funnel, guardrail, production, registry } from "./promotion/assurance_parts.js";
+
+const LIVE = {
+  guardrail: (d) => guardrail(d.active),
+  exposure: (d) => funnel(d.active),
+  fairness: (d) => fairness(d.active?.fairness, d.active?.fairness_table),
+  holdout: (d) => production(d.production),
+  mlops: (d) => registry(d.registry) + production(d.production),
+};
+
+async function liveCard(root, id) {
+  const slot = root.querySelector("#live");
+  if (!slot) return;
+  try {
+    const d = await api("/api/engines/promotion/assurance");
+    slot.innerHTML = card("Hasil mesin terkini", d.available ? LIVE[id](d) + `<div class="mt"><a class="btn" href="#/engine/promotion/pemantauan">Buka tab Pemantauan</a></div>`
+      : `<p class="muted small">Belum ada state mesin.</p>`, { help: "Dibaca langsung dari state mesin promosi yang sedang berjalan.", sub: "Personalized Promotion" });
+  } catch (e) {
+    slot.innerHTML = "";
+  }
+}
 
 const NOTE = {
   built: "Komponen ini sudah dibangun dan dipakai oleh mesin yang aktif. Ia tidak memiliki tampilan operasional sendiri; hasilnya terlihat di halaman mesin yang memakainya.",
@@ -41,6 +62,7 @@ export async function render(root, ctx) {
       ${flowDiagram(m.flow.map((f) => ({ name: f.name, desc: esc(f.desc), tone: STEP_TONE[m.status] || "idle" })), { planned: true })}</div>
     <div class="row cols-2 mt">${card("Data yang dibutuhkan", list(m.inputs, "db"))}${card("Keluaran", list(m.outputs, "send"))}</div>
     ${progress.length ? `<div class="row mt prog">${progress.join("")}</div>` : ""}
+    ${LIVE[m.id] ? `<div class="mt" id="live"></div>` : ""}
     ${progressCard(m)}
     <div class="row cols-2 mt">
       ${card("Bergantung pada", links(m.deps), { help: "Modul yang harus tersedia lebih dulu agar modul ini dapat bekerja." })}
@@ -49,4 +71,5 @@ export async function render(root, ctx) {
       ${card("Dasar", list(m.source, "brief"), { help: "Bagian dokumen strategi dan kesepakatan diskusi yang menjadi dasar modul ini." })}
       ${card("Status pengembangan", `<p class="muted" style="margin:0">${NOTE[m.status] || ""}</p>${phase ? `<div class="formula mt" style="white-space:normal;font-family:var(--font)"><em>Tahap ${phase.no} selesai jika:</em> ${esc(phase.exit)}</div>` : ""}`)}</div>`;
   bindDocs(root);
+  if (LIVE[m.id]) liveCard(root, m.id);
 }

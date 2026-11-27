@@ -2,7 +2,7 @@ import { api, el, esc } from "./dom.js";
 import { icon } from "./icons.js";
 import { errorBox, loader, markdown } from "./ui.js";
 
-export async function openDoc(path, heading) {
+function shell(heading) {
   const bg = el('<div class="modal-bg"></div>');
   const box = el(`<div class="modal" role="dialog" aria-modal="true"><div class="mh"><span class="mh-ic">${icon("info")}</span><h2>${esc(heading)}</h2>
     <button class="btn ghost" data-x title="Tutup">${icon("x")}</button></div><div class="mb">${loader("Membuka penjelasan")}</div></div>`);
@@ -21,6 +21,16 @@ export async function openDoc(path, heading) {
   bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
   box.querySelector("[data-x]").onclick = close;
   box.querySelector("[data-x]").focus();
+  return box;
+}
+
+export function openMarkdown(heading, md) {
+  const box = shell(heading);
+  box.querySelector(".mb").innerHTML = `<div class="md">${markdown(md)}</div>`;
+}
+
+export async function openDoc(path, heading) {
+  const box = shell(heading);
   try {
     const d = await api(`/api/docs/${path}`);
     box.querySelector("h2").textContent = d.title;

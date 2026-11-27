@@ -141,11 +141,11 @@ Sekelompok pelanggan yang tidak pernah menerima offer personal, sebagai pembandi
 - Holdout dikeluarkan dari eksperimen sehingga tidak pernah menerima offer personal
 - Evaluasi otomatis setiap 28 hari: kontribusi total, kontribusi kategori, dan pembelian harga penuh
 - Indikator menunggu diskon dan penghentian otomatis kebijakan produksi yang terbukti negatif
+- Hasil evaluasi holdout di tab Pemantauan dan halaman modul
 
 **Yang harus dikerjakan**
 
 - [ ] Ringkasan lintas kebijakan untuk Customer Economics (EXE)
-- [ ] Tampilan hasil evaluasi holdout di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -195,6 +195,7 @@ Mesin membaca exposure dan menandai eksperimen yang tidak dapat ditafsirkan jika
 - Ditukar dari fact_sales dengan promo_id eksperimen di config/activation.json
 - Deteksi kontaminasi kelompok pembanding dan funnel di laporan evaluasi
 - Langkah tanpa sumber data dilaporkan tidak terpantau
+- Funnel di tab Pemantauan dan halaman modul
 
 **Yang harus dikerjakan**
 
@@ -246,6 +247,7 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 
 - Aturan SUSPEND_GUARDRAIL
 - Pemantauan harian selama eksperimen di siklus mesin
+- Status guardrail di tab Pemantauan dan halaman modul
 - Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari, blokir offer baru per toko
 - Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95%, suspend otomatis
 - Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman
@@ -303,11 +305,11 @@ Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerim
 - Coverage dilaporkan terpisah dari fairness
 - Peringatan ketimpangan dengan aturan 80% dan uji signifikansi, untuk ditinjau pemilik governance
 - Pemeriksaan kedalaman diskon seragam; harga dasar tidak dipersonalisasi
+- Tabel fairness dan coverage di tab Pemantauan dan halaman modul
 
 **Yang harus dikerjakan**
 
 - [ ] Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL)
-- [ ] Tampilan laporan fairness di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -406,11 +408,11 @@ Registry versi policy, model card otomatis, dan pemantauan drift fitur serta sko
 - Registry kebijakan: versi kode, hash konfigurasi dan governance, snapshot data, desain, approval, rollback
 - Model card otomatis saat peluncuran dan diperbarui saat keputusan
 - Drift fitur dan skor dengan PSI pada setiap rollout produksi, peringatan waspada dan alert
+- Registry, model card, dan drift di tab Pemantauan dan halaman modul
 
 **Yang harus dikerjakan**
 
 - [ ] Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5)
-- [ ] Tampilan registry, model card, dan drift di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

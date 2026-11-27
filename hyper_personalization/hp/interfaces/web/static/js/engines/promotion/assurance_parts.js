@@ -1,0 +1,82 @@
+import { esc, fmtDate, num } from "../../core/dom.js";
+import { pill, table } from "../../core/ui.js";
+
+const pct = (v) => (v === null || v === undefined ? "—" : `${num(v * 100, 1)}%`);
+const rp = (v) => (v === null || v === undefined ? "—" : `Rp${num(v, 0)}`);
+const STEP = { delivered: "Terkirim", viewed: "Dilihat", redeemed: "Ditukar" };
+const UNMON = { stockout: "Stockout", opt_out: "Opt-out", complaint: "Komplain", delivered: "Terkirim", viewed: "Dilihat",
+  redeemed: "Ditukar" };
+const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAIL_UNMONITORED: "Guardrail belum terpantau",
+  DECISION: "Keputusan eksperimen", DELIVERY_ALERT: "Pengiriman voucher gagal", CONTAMINATION: "Kontaminasi pembanding",
+  EXPOSURE_UNMONITORED: "Funnel belum terpantau", FAIRNESS_CHECK: "Laporan fairness", POLICY_REGISTERED: "Kebijakan terdaftar",
+  DRIFT_CHECK: "Pemeriksaan drift", DRIFT_ALERT: "Drift melewati batas", HOLDOUT_EVAL: "Evaluasi global holdout",
+  PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan" };
+const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP"]);
+const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
+
+export const chips = (list) => list.length ? `<div class="as-chips">${list.map((x) => `<span class="pill plain idle">${esc(UNMON[x] || x)}</span>`).join("")}</div>` : "";
+
+export function guardrail(a) {
+  if (!a) return `<p class="muted small as-empty">Tidak ada eksperimen yang sedang berjalan.</p>`;
+  const g = a.guardrail;
+  if (!g.checked) return `<p class="muted small as-empty">Pemantauan harian dimulai sehari setelah eksperimen diluncurkan (${esc(fmtDate(a.t0))}).</p>`;
+  const status = g.suspend.length ? pill("SUSPEND", "Suspend") : g.blocked_stores.length ? pill("POSTPONE", "Toko diblokir") : pill("PASS", "Aman");
+  const metrics = Object.entries(g.metrics).map(([k, v]) => `<div class="as-kv"><span>${esc(k.replaceAll("_", " "))}</span><b>${num(v, 4)}</b></div>`).join("");
+  return `<div class="as-row">${status}<span class="small muted">per ${esc(fmtDate(g.as_of))}</span></div>
+    ${metrics ? `<div class="as-kvs">${metrics}</div>` : ""}
+    ${g.blocked_stores.length ? `<p class="small">Toko diblokir dari offer baru: <b>${g.blocked_stores.map(esc).join(", ")}</b></p>` : ""}
+    ${g.suspend.map((s) => `<div class="err">${esc(s)}</div>`).join("")}
+    ${g.unmonitored.length ? `<p class="small muted as-gap">Belum terpantau karena sumber data belum tersedia:</p>${chips(g.unmonitored)}` : ""}`;
+}
+
+export function funnel(a) {
+  const x = a?.exposure;
+  if (!x) return `<p class="muted small as-empty">Funnel dihitung setiap hari setelah eksperimen diluncurkan.</p>`;
+  const f = x.funnel;
+  const bar = (label, n, rate) => `<div class="as-fun"><span>${esc(label)}</span>
+    <div class="as-track">${rate === null || rate === undefined ? `<i class="none"></i>` : `<i style="width:${Math.max(rate * 100, 1)}%"></i>`}</div>
+    <b>${rate === null || rate === undefined ? "tidak terpantau" : `${num(n)} · ${pct(rate)}`}</b></div>`;
+  return bar("Ditetapkan", f.assigned, 1) + Object.entries(STEP).map(([k, l]) => bar(l, f[k], f[`${k}_rate`])).join("")
+    + (x.contamination ? `<div class="err">Kontaminasi: ${num(x.contamination)} member pembanding menukar voucher.</div>` : "")
+    + (x.delivery_failure?.flagged ? `<div class="err">Pengiriman gagal ${pct(x.delivery_failure.rate)}; daftar sinkron ulang sudah dikirim ke App team.</div>` : "");
+}
+
+export function fairness(f, rows) {
+  if (!f) return `<p class="muted small as-empty">Laporan fairness dibuat saat eksperimen diluncurkan dan setiap rollout produksi.</p>`;
+  const head = `<div class="as-row">${f.flags.length ? pill("POSTPONE", `${f.flags.length} peringatan`) : pill("PASS", "Tidak ada ketimpangan")}
+    <span class="small muted">akses keseluruhan ${pct(f.overall_access_rate)} · kedalaman diskon ${f.uniform_discount_depth ? "seragam" : "berbeda"}</span></div>`;
+  const flags = f.flags.map((x) => `<div class="err">${esc(x)}</div>`).join("");
+  return head + flags + (rows?.length ? table(rows, [
+    { label: "Dimensi", key: "dimension" }, { label: "Kelompok", key: "group" },
+    { label: "Coverage", num: true, render: (r) => pct(r.coverage_rate), help: "Porsi member yang memenuhi syarat. Dilaporkan terpisah dan bukan ukuran fairness." },
+    { label: "Eligible", num: true, render: (r) => num(r.n_eligible) },
+    { label: "Akses", num: true, render: (r) => pct(r.access_rate) },
+    { label: "Rasio", num: true, render: (r) => `${r.flagged ? "⚠ " : ""}${num(r.access_ratio, 2)}` }]) : "");
+}
+
+export function registry(list) {
+  if (!list?.length) return `<p class="muted small as-empty">Belum ada kebijakan yang terdaftar.</p>`;
+  return table(list, [
+    { label: "Versi kebijakan", render: (r) => `<code>${esc(r.policy_version)}</code>` },
+    { label: "Kategori", key: "category" }, { label: "Status", render: (r) => esc(r.status) },
+    { label: "Terdaftar", render: (r) => esc(fmtDate(r.registered_at)) },
+    { label: "Versi kode", render: (r) => `<code>${esc(r.code_version)}</code>` },
+    { label: "", render: (r) => `<button class="btn ghost as-card" data-i="${list.indexOf(r)}">Model card</button>` }]);
+}
+
+export function production(list) {
+  if (!list?.length) return `<p class="muted small as-empty">Belum ada kebijakan di produksi. Evaluasi holdout dan drift dimulai setelah keputusan scale-up.</p>`;
+  return list.map((p) => {
+    const h = p.holdout.at(-1);
+    return `<div class="as-prod"><div class="as-row"><b>${esc(p.category)}</b><span class="small muted">produksi sejak ${esc(fmtDate(p.since))} · ${num(p.rollouts)} rollout</span>
+      ${p.drift ? `<span class="pill ${LEVEL[p.drift.level] || "idle"}">Drift ${esc(p.drift.level)}</span>` : ""}</div>
+      <p class="small">${h ? `Holdout ${esc(fmtDate(h.as_of))}: <b>${esc(h.verdict)}</b>, efek ${rp(h.est)} per member (CI ${rp(h.ci?.[0])} s.d. ${rp(h.ci?.[1])})${h.waiting_for_discount ? " · tanda menunggu diskon" : ""}`
+        : "Evaluasi holdout pertama setelah 28 hari produksi."}</p></div>`;
+  }).join("");
+}
+
+export function events(list) {
+  if (!list?.length) return `<p class="muted small as-empty">Belum ada peristiwa.</p>`;
+  return `<div class="as-events">${list.map((e) => `<div class="as-ev ${ALERT.has(e.event) ? "alert" : ""}"><span>${esc(fmtDate(e.date))}</span>
+    <b>${esc(EVENT[e.event] || e.event)}</b><span class="small muted">${esc(e.experiment_id || e.category || e.ref || "")}</span></div>`).join("")}</div>`;
+}
