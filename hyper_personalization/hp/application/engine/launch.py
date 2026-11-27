@@ -6,7 +6,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import planning_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import fairness_check
+from hp.application.engine import fairness_check, model_registry
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
@@ -62,6 +62,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
                            "design_row": plan["design_row"], "rationale": plan["rationale"]}
     ctx.state["status"] = "RUNNING_STAGE1"
     ctx.state["next_check"] = None
+    model_registry.register_launch(ctx, ds, lines, prep_info, as_of, run, scored, plan, cfg, meta["policy_version"])
     launch_cohort(ctx, ds, lines, 1, as_of, c1_end, run)
     recipients = asg.loc[asg["z_offer"] == 1, ["account_pid"]].merge(mapping, on="account_pid")["account_id"]
     ctx.active["fairness"] = fairness_check.check(

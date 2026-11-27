@@ -96,6 +96,13 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   (Fruit, 15.045 eligible) rasio akses semua kelompok 0,96-1,04. Coverage yang timpang dicatat terpisah: kuartil
   belanja terendah 19,7% eligible vs tertinggi 81,2%, dan member < 1 tahun 40,7% vs 1-3 tahun 73,9%, karena
   aturan minimal trip dan recency. `dim_store.store_type` berisi nilai "LOMBOK" untuk 5 toko (nama region).
+- 2026-11-27: Registry kebijakan, model card, dan drift (MLO). Setiap kebijakan yang diluncurkan tercatat dengan
+  versi kode (commit git dan sidik jari paket), hash konfigurasi dan governance, snapshot data, desain uji, profil
+  fitur, approval otomatis dalam batas governance, dan rencana rollback; model card ditulis saat peluncuran dan
+  diperbarui saat keputusan. Drift diukur dengan PSI pada setiap rollout produksi terhadap profil saat kebijakan
+  diuji (waspada >= 0,1, alert >= 0,25). Pada data nyata, PSI populasi Fruit antara 30 Okt dan 27 Nov 2026 adalah
+  0,000-0,003 untuk semua fitur, jauh di bawah batas waspada. Alert drift memberi peringatan; penghentian
+  kebijakan tetap diputuskan oleh evaluasi global holdout yang mengukur dampak sebenarnya.
 - 2026-11-27: Exposure dan funnel (EXL) memakai data yang sudah ada sebelum menunggu App. Terkirim dibaca dari
   `RXL_LOYALTY_SYNC_VOUCHER_LOG` di DBWH dengan `voucher_id` sebagai `VOUCHER_CODE`; ditukar dibaca dari
   `core.fact_sales.promo_id` untuk promo POS khusus eksperimen yang dicatat di `config/activation.json`; dilihat

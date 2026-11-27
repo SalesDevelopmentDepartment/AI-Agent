@@ -20,6 +20,7 @@ class EngineContext:
     secret: bytes
     inventory: InventorySource | None = None
     feedback: FeedbackSource | None = None
+    code_version: str = "tidak diketahui"
     state: dict = field(default_factory=new_state)
     redemption: RedemptionSource | None = None
     delivery: DeliverySource | None = None

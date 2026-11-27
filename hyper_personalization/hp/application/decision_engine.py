@@ -19,10 +19,10 @@ class DecisionEngine:
     def __init__(self, storage: EngineStorage, base_cfg: dict, gov: dict, secret: bytes,
                  inventory: InventorySource | None = None, feedback: FeedbackSource | None = None,
                  redemption: RedemptionSource | None = None, delivery: DeliverySource | None = None,
-                 exposure_events: ExposureEventSource | None = None):
+                 exposure_events: ExposureEventSource | None = None, code_version: str = "tidak diketahui"):
         self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory=inventory, feedback=feedback,
-                                 state=storage.load_state() or new_state(), redemption=redemption,
-                                 delivery=delivery, exposure_events=exposure_events)
+                                 code_version=code_version, state=storage.load_state() or new_state(),
+                                 redemption=redemption, delivery=delivery, exposure_events=exposure_events)
 
     @property
     def state(self) -> dict:
