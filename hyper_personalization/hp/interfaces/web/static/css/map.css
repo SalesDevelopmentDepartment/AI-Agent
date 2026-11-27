@@ -124,3 +124,33 @@ a.act:hover { box-shadow: 0 0 0 1px var(--c-moss); }
 .own-f.on { opacity: 1; box-shadow: 0 0 0 2px #fff; }
 .side-empty { padding: 6px 12px; font-size: 12px; color: var(--side-faint); }
 .mtile.is-live .av.own-1, .mtile.is-live .av.own-2, .mtile.is-live .av.own-3 { color: var(--own-ink); }
+.modal-bg { position: fixed; inset: 0; background: rgba(13, 20, 14, .45); z-index: 80; display: grid; place-items: center; padding: 24px 16px; animation: fade .15s; }
+.modal { background: var(--base); border-radius: 16px; width: min(860px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; }
+.modal .mh { display: flex; align-items: center; gap: 12px; padding: 18px 22px; background: var(--c-forest); color: #fff; }
+.modal .mh h2 { margin: 0; flex: 1; font: 650 17px var(--font-display); }
+.modal .mh-ic { width: 32px; height: 32px; border-radius: 9px; background: var(--c-moss); display: grid; place-items: center; flex-shrink: 0; }
+.modal .mh-ic svg { width: 17px; height: 17px; }
+.modal .mh .btn { color: #fff; background: rgba(255, 255, 255, .1); box-shadow: none; }
+.modal .mb { padding: 20px 24px 28px; overflow-y: auto; }
+body.modal-open { overflow: hidden; }
+.md { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.md h3 { font: 650 15px var(--font-display); color: var(--ink); margin: 22px 0 8px; }
+.md h4 { font: 600 14px var(--font-display); color: var(--ink); margin: 18px 0 6px; }
+.md > :first-child { margin-top: 0; }
+.md p { margin: 0 0 10px; }
+.md ul, .md ol { margin: 0 0 12px; padding-left: 22px; }
+.md li { margin: 3px 0; }
+.md li.todo { list-style: none; margin-left: -22px; padding: 6px 10px; border-radius: 8px; background: var(--gold-soft); margin-bottom: 4px; }
+.md li.todo.done { background: var(--pos-soft); }
+.md .tbl-wrap { margin: 0 0 14px; }
+.md code { font: 12px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 5px; }
+.mtile .mt-h b { flex: 1; }
+.mt-doc { border: 0; background: transparent; color: var(--ink-4); width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; padding: 0; }
+.mt-doc:hover { background: var(--canvas); color: var(--ink); }
+.mt-doc svg { width: 15px; height: 15px; }
+.mtile.is-live .mt-doc { color: #dfe7e2; }
+.mtile.is-live .mt-doc:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+.map-h h3 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.map-h h3 .btn { font: 500 12px var(--font); padding: 5px 10px; }
+.engine-head .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.md .tbl td:first-child { white-space: nowrap; color: var(--ink-3); }

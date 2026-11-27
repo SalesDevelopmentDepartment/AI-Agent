@@ -146,3 +146,13 @@ def test_team_member_ip_grants_edit_rights(monkeypatch, tmp_path):
         assert _get(url + "/api/engines/promotion/governance", {"overrides": {}})[0] == 200
     finally:
         httpd.shutdown()
+
+
+def test_docs_endpoints_return_program_and_module_markdown(base):
+    code, body = _get(base + "/api/docs/program")
+    data = json.loads(body)
+    assert code == 200 and "## Roadmap" in data["markdown"] and "## Pembagian kerja" in data["markdown"]
+    code, body = _get(base + "/api/docs/module/holdout")
+    data = json.loads(body)
+    assert code == 200 and data["title"].startswith("HLD") and "**Pertanyaan bisnis:**" in data["markdown"]
+    assert _get(base + "/api/docs/module/tidak-ada")[0] == 404

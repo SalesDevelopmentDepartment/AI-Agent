@@ -3,6 +3,7 @@ import { tip } from "./core/ui.js";
 import { flowDiagram } from "./core/charts.js";
 import { coverage, filters, layerMap, liveCard, roadmap } from "./home_parts.js";
 import { activityCard } from "./team.js";
+import { bindDocs, docButton } from "./core/modal.js";
 
 const LOOP = [
   { name: "Data", desc: "Transaksi, member, produk, stok dari database internal", help: "Setiap mesin membaca sumber yang sama dan menolak berjalan jika kualitas data di bawah batas governance." },
@@ -37,7 +38,7 @@ export async function renderHome(root, ctx) {
       <div class="mt2">${activityCard(p)}</div>
       <div class="card mt2"><div class="card-h"><h3>Roadmap program</h3>${tip("Tahap berikutnya dimulai saat kriteria tahap sebelumnya terpenuhi, bukan berdasarkan jadwal. Klik satu tahap untuk menyorot modulnya di peta.")}
         <span class="sub">posisi saat ini: Tahap ${now ? now.no : "—"} · ${now ? esc(now.name) : ""}</span></div>${roadmap(p, filter)}</div>
-      <div class="map-h mt2"><div><h3>Peta platform</h3><p class="small muted">Alur dari atas ke bawah: data menjadi intelligence, intelligence menjadi keputusan, keputusan sampai ke pelanggan dan tim, lalu hasilnya diukur dan dijaga.</p></div>${filters(p, filter)}</div>
+      <div class="map-h mt2"><div><h3>Peta platform ${docButton("program", "Program Hyper-Personalization PEPITO", "Penjelasan program")}</h3><p class="small muted">Alur dari atas ke bawah: data menjadi intelligence, intelligence menjadi keputusan, keputusan sampai ke pelanggan dan tim, lalu hasilnya diukur dan dijaga.</p></div>${filters(p, filter)}</div>
       <div class="layers">${layerMap(p, filter)}</div>
       <div class="card mt2"><div class="card-h"><h3>Siklus keputusan yang sama untuk semua mesin aksi</h3>${tip("Prinsip ini yang membuat keputusan mesin bisa dipertanggungjawabkan: tidak ada tindakan yang diteruskan tanpa bukti.")}</div>
         ${flowDiagram(LOOP.map((n) => ({ ...n, tone: "pos" })), { planned: false })}</div>`;
@@ -45,6 +46,7 @@ export async function renderHome(root, ctx) {
       c.addEventListener("click", () => ctx.go(`#/engine/${c.dataset.id}`));
       c.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ctx.go(`#/engine/${c.dataset.id}`); });
     });
+    bindDocs(root);
     root.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
       const v = b.dataset.val;
       filter[b.dataset.kind] = v === "" ? null : b.dataset.kind === "phase" ? Number(v) : v;

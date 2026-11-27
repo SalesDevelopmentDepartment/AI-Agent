@@ -54,6 +54,8 @@ def make_handler(platform: Platform, editors: frozenset = frozenset()):
                 parts = [p for p in path.split("/") if p][1:]
                 if parts == ["platform"]:
                     return self._json({**platform.info(), "viewer": {"can_edit": self._can_edit()}})
+                if parts[:1] == ["docs"] and method == "GET":
+                    return self._json(platform.doc(parts[1:]))
                 if len(parts) >= 3 and parts[0] == "engines":
                     app = platform.engine(parts[1])
                     if method == "POST" and "/".join(parts[2:]) in WRITE_ROUTES and not self._can_edit():

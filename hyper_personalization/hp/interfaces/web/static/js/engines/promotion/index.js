@@ -1,3 +1,4 @@
+import { bindDocs, docButton } from "../../core/modal.js";
 import { api, esc, fmtDate } from "../../core/dom.js";
 import { icon } from "../../core/icons.js";
 import { errorBox, loader, pill } from "../../core/ui.js";
@@ -41,9 +42,10 @@ export async function render(root, ctx) {
   root.innerHTML = `
     <div class="engine-head"><div class="tile">${esc(meta.code)}</div>
       <div><h1>${esc(meta.name)}</h1><p>${esc(meta.question)}</p></div>
-      <div class="right"><button class="btn primary" id="story" ${st.state !== "ready" ? "disabled" : ""}>${icon("play")}Mode presentasi</button></div></div>
+      <div class="right">${docButton(`module/${meta.id}`, `${meta.code} · ${meta.name}`)}<button class="btn primary" id="story" ${st.state !== "ready" ? "disabled" : ""}>${icon("play")}Mode presentasi</button></div></div>
     <div class="tabs">${TABS.map((t) => `<a href="#/engine/${meta.id}/${t[0]}" class="${t === tab ? "active" : ""}">${esc(t[1])}</a>`).join("")}</div>
     <div id="page"></div>`;
+  bindDocs(root);
   const page = root.querySelector("#page");
   if (st.state === "error") { page.innerHTML = errorBox(st.message); return; }
   if (st.state !== "ready") {

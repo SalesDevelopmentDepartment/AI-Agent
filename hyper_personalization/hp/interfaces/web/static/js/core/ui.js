@@ -56,21 +56,33 @@ export const pageHead = (question, heading) => `<div class="page-q">${esc(questi
 
 export function markdown(md) {
   const lines = String(md || "").split("\n");
-  let out = "", list = false, tbl = false;
-  const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
-  const close = () => { if (list) { out += "</ul>"; list = false; } if (tbl) { out += "</table>"; tbl = false; } };
+  let out = "", list = "", tbl = false, head = false;
+  const inl = (t) => esc(t).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+  const close = () => { if (list) { out += `</${list}>`; list = ""; } if (tbl) { out += "</tbody></table></div>"; tbl = false; } };
+  const open = (tag) => { if (list !== tag) { close(); out += `<${tag}>`; list = tag; } };
   for (const l of lines) {
     if (/^\|/.test(l)) {
-      if (/^\|[-\s|]+\|$/.test(l)) continue;
-      if (!tbl) { close(); out += '<table class="tbl">'; tbl = true; }
-      out += "<tr>" + l.split("|").slice(1, -1).map((c) => `<td>${inl(c.trim())}</td>`).join("") + "</tr>";
+      if (/^\|[\s|:]*-[-\s|:]*\|$/.test(l)) continue;
+      const cells = l.split("|").slice(1, -1).map((c) => inl(c.trim()));
+      if (!tbl) { close(); out += '<div class="tbl-wrap"><table class="tbl">'; tbl = true; head = true; }
+      if (head) {
+        head = false;
+        out += cells.some(Boolean) ? `<thead><tr>${cells.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>` : "<tbody>";
+      } else out += `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+    } else if (/^- \[[ x]\] /.test(l)) {
+      open("ul");
+      out += `<li class="todo ${l[3] === "x" ? "done" : ""}">${inl(l.slice(6))}</li>`;
     } else if (/^- /.test(l)) {
-      if (!list) { close(); out += "<ul>"; list = true; }
+      open("ul");
       out += `<li>${inl(l.slice(2))}</li>`;
+    } else if (/^\d+\. /.test(l)) {
+      open("ol");
+      out += `<li>${inl(l.replace(/^\d+\. /, ""))}</li>`;
     } else {
       close();
-      if (/^#{1,3} /.test(l)) out += `<h4>${inl(l.replace(/^#+ /, ""))}</h4>`;
-      else if (/^> /.test(l)) out += `<p class="muted">${inl(l.slice(2))}</p>`;
+      if (/^#{1,2} /.test(l)) out += `<h3>${inl(l.replace(/^#+ /, ""))}</h3>`;
+      else if (/^#{3,} /.test(l)) out += `<h4>${inl(l.replace(/^#+ /, ""))}</h4>`;
+      else if (/^> /.test(l)) out += `<p class="muted small">${inl(l.slice(2))}</p>`;
       else if (l.trim()) out += `<p>${inl(l)}</p>`;
     }
   }

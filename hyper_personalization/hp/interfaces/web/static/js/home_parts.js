@@ -44,7 +44,7 @@ export function coverage(p) {
 function tile(e, filter) {
   const match = (!filter.phase || e.phase_no === filter.phase) && (!filter.status || e.status === filter.status);
   return `<div class="mtile st-${e.status} ${e.live ? "is-live" : ""} ${match ? "" : "dim"}" data-id="${e.id}" tabindex="0">
-    <div class="mt-h"><span class="code">${esc(e.code)}</span><b>${esc(e.name)}</b></div>
+    <div class="mt-h"><span class="code">${esc(e.code)}</span><b>${esc(e.name)}</b><button class="mt-doc" data-doc="module/${e.id}" data-doc-title="${esc(e.code)} · ${esc(e.name)}" title="Penjelasan modul">${icon("info")}</button></div>
     <p>${esc(e.question)}</p>
     <div class="mt-f"><span>${esc(e.phase)}</span>${pill(e.status)}</div>${tileBadge(e)}</div>`;
 }

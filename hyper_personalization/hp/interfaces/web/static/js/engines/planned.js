@@ -3,6 +3,7 @@ import { icon } from "../core/icons.js";
 import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
+import { bindDocs, docButton } from "../core/modal.js";
 
 const NOTE = {
   built: "Komponen ini sudah dibangun dan dipakai oleh mesin yang aktif. Ia tidak memiliki tampilan operasional sendiri; hasilnya terlihat di halaman mesin yang memakainya.",
@@ -33,7 +34,7 @@ export async function render(root, ctx) {
   root.innerHTML = `
     <div class="engine-head"><div class="tile ${m.status === "planned" || m.status === "deferred" ? "off" : ""}">${esc(m.code)}</div>
       <div><h1>${esc(m.name)}</h1><p>${esc(m.summary)}</p></div>
-      <div class="right"><span class="pill plain idle">${esc(m.phase)}</span>${pill(m.status)}</div></div>
+      <div class="right"><span class="pill plain idle">${esc(m.phase)}</span>${pill(m.status)}${docButton(`module/${m.id}`, `${m.code} · ${m.name}`)}</div></div>
     <div class="hero"><div class="eyebrow">${esc(layer ? layer.name : "")} · pertanyaan bisnis yang dijawab</div><h2>${esc(m.question)}</h2>
       <p>Ukuran keberhasilan: <b>${esc(m.metric)}</b>. Kanal atau pemakai: <b>${esc(m.channel)}</b>.</p></div>
     <div class="card mt2"><div class="card-h"><h3>Alur kerja</h3><span class="sub">${esc(m.phase)}${phase ? " · " + esc(phase.name) : ""}</span></div>
@@ -47,4 +48,5 @@ export async function render(root, ctx) {
     <div class="row cols-2 mt">
       ${card("Dasar", list(m.source, "brief"), { help: "Bagian dokumen strategi dan kesepakatan diskusi yang menjadi dasar modul ini." })}
       ${card("Status pengembangan", `<p class="muted" style="margin:0">${NOTE[m.status] || ""}</p>${phase ? `<div class="formula mt" style="white-space:normal;font-family:var(--font)"><em>Tahap ${phase.no} selesai jika:</em> ${esc(phase.exit)}</div>` : ""}`)}</div>`;
+  bindDocs(root);
 }
