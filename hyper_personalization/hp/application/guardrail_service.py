@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import pandas as pd
+
+from hp.application.ports import FeedbackSource, InventorySource
+from hp.domain.guardrails.rules import harmful, rate_diff, store_stockout_change
+
+FEEDBACK = {"opt_out": "max_opt_out_rate_diff", "complaint": "max_complaint_rate_diff"}
+BASELINE_DAYS = 28
+
+
+def monitor(*, assignment: pd.DataFrame, test_skus: list[str], start, as_of, thresholds: dict,
+            inventory: InventorySource | None, feedback: FeedbackSource | None) -> dict:
+    start, end = pd.Timestamp(start), pd.Timestamp(as_of)
+    result = {"as_of": str(end.date()), "metrics": {}, "suspend": [], "blocked_stores": [], "unmonitored": [],
+              "stores": []}
+    limit = thresholds.get("max_stockout_increase_test_skus")
+    if inventory is None:
+        result["unmonitored"].append("stockout")
+    elif end > start:
+        baseline_start = start - pd.Timedelta(days=BASELINE_DAYS)
+        per_store = store_stockout_change(inventory.daily(test_skus, baseline_start, end), test_skus,
+                                          baseline_start, start, end)
+        if len(per_store):
+            result["metrics"]["stockout_increase_max"] = float(per_store["increase"].max())
+            result["stores"] = per_store.sort_values("increase", ascending=False).head(20).to_dict("records")
+            if limit is not None:
+                result["blocked_stores"] = sorted(per_store.loc[per_store["increase"] > limit, "store_id"]
+                                                  .astype(str).tolist())
+    events = feedback.events(start, end) if feedback is not None and end > start else None
+    for kind, key in FEEDBACK.items():
+        if events is None:
+            result["unmonitored"].append(kind)
+            continue
+        r = rate_diff(assignment, events, kind, start, end)
+        if r is None:
+            continue
+        result["metrics"][f"{kind}_rate_diff"] = r["diff"]
+        result["metrics"][f"{kind}_rate_diff_lower95"] = r["lower"]
+        if harmful(r, thresholds.get(key)):
+            result["suspend"].append(f"{key}: selisih {r['diff']:.4f} > {thresholds[key]} "
+                                     f"(batas bawah 95% {r['lower']:.4f} > 0; penerima {r['treated_rate']:.2%}, "
+                                     f"pembanding {r['control_rate']:.2%})")
+    return result
+
+
+def summary_lines(result: dict) -> list[str]:
+    lines = [f"- Tanggal pemantauan: {result['as_of']}."]
+    for k, v in result["metrics"].items():
+        lines.append(f"- {k}: {v:.4f}")
+    if result["blocked_stores"]:
+        lines.append("- Toko diblokir dari offer baru karena porsi hari stockout SKU uji naik melewati batas "
+                     f"dibanding baseline {BASELINE_DAYS} hari: {', '.join(result['blocked_stores'])}.")
+    if result["suspend"]:
+        lines.append(f"- Pelanggaran yang menghentikan eksperimen: {'; '.join(result['suspend'])}.")
+    if result["unmonitored"]:
+        lines.append(f"- Belum terpantau karena sumber data belum tersedia: {', '.join(result['unmonitored'])}.")
+    return lines
