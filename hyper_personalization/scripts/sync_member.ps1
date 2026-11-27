@@ -1,6 +1,7 @@
 param([switch]$Yes)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv belum terpasang. Jalankan: winget install astral-sh.uv" }
 
 function Set-IfMissing($name, $default, [switch]$Secret) {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) {
@@ -22,7 +23,7 @@ Set-IfMissing HP_PG_USER    "hp_engine"
 Set-IfMissing HP_PG_PASS    $null -Secret
 
 Write-Host "`n[1/2] Dry-run (hanya membaca SQL Server)..." -ForegroundColor Cyan
-python -m hp sync-member --dry-run
+uv run hp sync-member --dry-run
 if ($LASTEXITCODE -ne 0) { throw "Dry-run gagal" }
 
 if (-not $Yes) {
@@ -31,6 +32,6 @@ if (-not $Yes) {
 }
 
 Write-Host "`n[2/2] Sinkronisasi..." -ForegroundColor Cyan
-python -m hp sync-member
+uv run hp sync-member
 if ($LASTEXITCODE -ne 0) { throw "Sinkronisasi gagal" }
 Write-Host "Selesai." -ForegroundColor Green

@@ -75,7 +75,7 @@ def test_program_docs_are_in_sync_with_catalog():
     root = Path(__file__).resolve().parents[1]
     stale = [name for name, text in render(root / "config/team.json").items()
              if not (root / OUT / name).is_file() or (root / OUT / name).read_text(encoding="utf-8") != text]
-    assert not stale, f"jalankan python -m hp docs: {stale}"
+    assert not stale, f"jalankan uv run hp docs: {stale}"
 
 
 def test_every_module_has_an_owner():

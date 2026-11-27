@@ -5,7 +5,7 @@ from pathlib import Path
 from hp.interfaces.web.engines import catalog
 from hp.interfaces.web.progress import branch_name, load_team
 
-GENERATED = "Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`."
+GENERATED = "Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`."
 
 PRINCIPLES = [
     ("Mesin memutuskan, tim mengeksekusi", "Manajemen hanya menetapkan batas governance satu kali. Parameter keputusan (kategori, diskon, target, ukuran sampel) diturunkan mesin dari data, bukan diminta ke Finance atau tim lain."),
@@ -128,7 +128,7 @@ def _readme(data: dict, team: dict, ui: bool = False) -> str:
               "Alur branch, commit, dan pull request: [06_alur_kerja_tim.md](../06_alur_kerja_tim.md). "
               "Persiapan developer: [07_onboarding_developer.md](../07_onboarding_developer.md). "
               "Setiap pull request yang menyelesaikan pekerjaan memindahkan butir dari `pending` ke `built` di katalog, "
-              "lalu menjalankan `python -m hp docs` agar dokumen ini ikut diperbarui.", ""]
+              "lalu menjalankan `uv run hp docs` agar dokumen ini ikut diperbarui.", ""]
     return "\n".join(lines).rstrip() + "\n"
 
 

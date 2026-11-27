@@ -24,13 +24,22 @@ dijalankan dari folder tersebut.
 git clone https://github.com/SalesDevelopmentDepartment/AI-Agent.git
 cd AI-Agent/hyper_personalization
 git config core.hooksPath .githooks
-python -m pip install -r requirements.txt pytest
-python -m pytest -q
+uv sync
+uv run pytest -q
 ```
 
 Aturan pesan commit: [08_aturan_commit.md](08_aturan_commit.md).
 
-Python 3.10 atau lebih baru. Untuk modul yang membaca SQL Server, pasang juga ODBC Driver for SQL Server.
+Pasang uv sekali dengan `winget install astral-sh.uv`. uv menyiapkan Python 3.12 dan semua dependensi sesuai
+`uv.lock` ke `.venv` di folder proyek. Untuk modul yang membaca SQL Server, pasang juga ODBC Driver for SQL Server.
+
+Menambah atau memperbarui dependensi selalu lewat uv agar `uv.lock` ikut berubah dan ter-commit:
+
+```
+uv add nama-paket
+uv add --dev nama-paket
+uv lock --upgrade-package nama-paket
+```
 
 ## 3. Menjalankan UI di laptop sendiri
 
@@ -39,14 +48,14 @@ set HP_PG_HOST=192.168.86.51
 set HP_PG_DB=PEPI_AI
 set HP_PG_USER=<user sendiri>
 set HP_PG_PASS=<password sendiri>
-python -m hp ui --assume-app-consent
+uv run hp ui --assume-app-consent
 ```
 
 Buka `http://127.0.0.1:8765`. Di laptop sendiri semua fitur terbuka, termasuk menyimpan governance. Perubahan
 governance di laptop sendiri hanya berlaku di salinan lokal; perubahan yang perlu berlaku bersama dimasukkan
 lewat pull request ke `config/governance.json`.
 
-Tanpa akses database: `python -m hp ui --source synthetic`.
+Tanpa akses database: `uv run hp ui --source synthetic`.
 
 ## 4. Hak simpan di UI bersama
 
