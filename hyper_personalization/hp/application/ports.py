@@ -25,3 +25,11 @@ class MemberSource(Protocol):
 
 class MemberSink(Protocol):
     def load(self, members: pd.DataFrame, full_load: bool = True) -> list[str]: ...
+
+
+class InventorySource(Protocol):
+    def daily(self, skus: list[str], start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame: ...
+
+
+class FeedbackSource(Protocol):
+    def events(self, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame: ...
