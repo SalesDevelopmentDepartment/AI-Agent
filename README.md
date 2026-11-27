@@ -64,10 +64,12 @@ dinyalakan); setelah itu setiap halaman dan simulasi terbuka dalam hitungan deti
 | Riwayat | Log keputusan dan isi setiap folder hasil (file berisi ID member tidak ditampilkan) |
 | Mode presentasi | Slide layar penuh alur mesin dengan angka aktual (`#/engine/promotion/presentasi`, navigasi ← →, Esc) |
 | Peta program | 41 modul dalam 6 lapisan (dokumen strategi + kesepakatan), status sesuai kondisi kode, roadmap Tahap 1–6 dengan kriteria selesai; tiap modul punya halaman: alur, data, keluaran, yang sudah dibangun, yang tersisa, pemicu, dependensi, dan dasar |
+| Aktivitas tim | Modul yang sedang dikerjakan, penanggung jawab, kontributor, commit dan pull request per modul, dibaca langsung dari git |
 
 UI hanya membaca database (cukup user read-only), hanya menampilkan agregat, dan secara default hanya dapat diakses
 dari komputer yang menjalankannya. Untuk dibuka dari komputer lain di jaringan internal: `--host 0.0.0.0`.
 Mode tanpa database: `python -m hp ui --source synthetic`.
+Alur kerja tim, branch per modul, dan cara UI ter-update: [docs/06_alur_kerja_tim.md](docs/06_alur_kerja_tim.md).
 
 ## Yang ditulis mesin (per tanggal di folder state)
 

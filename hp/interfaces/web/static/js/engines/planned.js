@@ -2,6 +2,7 @@ import { esc } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
+import { progressCard } from "../team.js";
 
 const NOTE = {
   built: "Komponen ini sudah dibangun dan dipakai oleh mesin yang aktif. Ia tidak memiliki tampilan operasional sendiri; hasilnya terlihat di halaman mesin yang memakainya.",
@@ -39,6 +40,7 @@ export async function render(root, ctx) {
       ${flowDiagram(m.flow.map((f) => ({ name: f.name, desc: esc(f.desc), tone: STEP_TONE[m.status] || "idle" })), { planned: true })}</div>
     <div class="row cols-2 mt">${card("Data yang dibutuhkan", list(m.inputs, "db"))}${card("Keluaran", list(m.outputs, "send"))}</div>
     ${progress.length ? `<div class="row mt prog">${progress.join("")}</div>` : ""}
+    ${progressCard(m)}
     <div class="row cols-2 mt">
       ${card("Bergantung pada", links(m.deps), { help: "Modul yang harus tersedia lebih dulu agar modul ini dapat bekerja." })}
       ${card("Dipakai oleh", links(usedBy), { help: "Modul lain yang memakai keluaran modul ini." })}</div>

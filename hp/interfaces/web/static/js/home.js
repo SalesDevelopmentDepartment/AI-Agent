@@ -2,6 +2,7 @@ import { api, esc, num, title } from "./core/dom.js";
 import { tip } from "./core/ui.js";
 import { flowDiagram } from "./core/charts.js";
 import { coverage, filters, layerMap, liveCard, roadmap } from "./home_parts.js";
+import { activityCard } from "./team.js";
 
 const LOOP = [
   { name: "Data", desc: "Transaksi, member, produk, stok dari database internal", help: "Setiap mesin membaca sumber yang sama dan menolak berjalan jika kualitas data di bawah batas governance." },
@@ -32,6 +33,8 @@ export async function renderHome(root, ctx) {
           <div><b>${prm?.headline ? (prm.headline.status === "GO" ? esc(title(prm.headline.category)) : "Tahan") : "…"}</b>rekomendasi terbaru mesin promosi${prm ? ` · data ${esc(prm.as_of)}` : ""}</div>
         </div></div>
       <div class="row home-top mt2">${live.map(liveCard).join("")}${coverage(p)}</div>
+      ${p.catalog_error ? `<div class="err mt2">Katalog modul gagal dibaca ulang, tampilan memakai versi terakhir yang valid: ${esc(p.catalog_error)}</div>` : ""}
+      <div class="mt2">${activityCard(p)}</div>
       <div class="card mt2"><div class="card-h"><h3>Roadmap program</h3>${tip("Tahap berikutnya dimulai saat kriteria tahap sebelumnya terpenuhi, bukan berdasarkan jadwal. Klik satu tahap untuk menyorot modulnya di peta.")}
         <span class="sub">posisi saat ini: Tahap ${now ? now.no : "—"} · ${now ? esc(now.name) : ""}</span></div>${roadmap(p, filter)}</div>
       <div class="map-h mt2"><div><h3>Peta platform</h3><p class="small muted">Alur dari atas ke bawah: data menjadi intelligence, intelligence menjadi keputusan, keputusan sampai ke pelanggan dan tim, lalu hasilnya diukur dan dijaga.</p></div>${filters(p, filter)}</div>
@@ -59,11 +62,10 @@ export async function renderHome(root, ctx) {
   let prm = draw(ctx.platform);
   const poll = async () => {
     if (!document.body.contains(root) || (location.hash && location.hash !== "#/")) return;
-    if (prm && prm.state !== "ready" && prm.state !== "error") {
-      const p = await api("/api/platform");
-      prm = draw(p);
-      setTimeout(poll, 4000);
-    }
+    const busy = prm && prm.state !== "ready" && prm.state !== "error";
+    const p = await api("/api/platform");
+    prm = draw(p);
+    setTimeout(poll, busy ? 4000 : 60000);
   };
   setTimeout(poll, 4000);
 }

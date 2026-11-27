@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from hp.infrastructure.vcs.git_activity import GitActivity
 from hp.interfaces.web.engines.promotion import PromotionEngineApp
 from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
@@ -10,7 +11,8 @@ from hp.interfaces.web.server import serve
 def cmd_ui(a):
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent)
-    serve(Platform({promotion.engine_id: promotion}), a.host, a.port)
+    activity = None if a.no_git else GitActivity(a.repo)
+    serve(Platform({promotion.engine_id: promotion}, activity, a.team), a.host, a.port)
 
 
 def register(sub) -> None:
@@ -23,4 +25,7 @@ def register(sub) -> None:
     s.add_argument("--config", default="config/pilot_config.json")
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--assume-app-consent", action="store_true")
+    s.add_argument("--team", default="config/team.json", help="penanggung jawab modul")
+    s.add_argument("--repo", default=".", help="repo git untuk membaca progres tim")
+    s.add_argument("--no-git", action="store_true", help="matikan pembacaan progres dari git")
     s.set_defaults(f=cmd_ui)

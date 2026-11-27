@@ -1,6 +1,7 @@
 import { esc, num, title } from "./core/dom.js";
 import { icon } from "./core/icons.js";
 import { pill, tip } from "./core/ui.js";
+import { tileBadge } from "./team.js";
 
 export const STATUS_ORDER = ["shadow", "built", "partial", "planned", "deferred"];
 
@@ -45,7 +46,7 @@ function tile(e, filter) {
   return `<div class="mtile st-${e.status} ${e.live ? "is-live" : ""} ${match ? "" : "dim"}" data-id="${e.id}" tabindex="0">
     <div class="mt-h"><span class="code">${esc(e.code)}</span><b>${esc(e.name)}</b></div>
     <p>${esc(e.question)}</p>
-    <div class="mt-f"><span>${esc(e.phase)}</span>${pill(e.status)}</div></div>`;
+    <div class="mt-f"><span>${esc(e.phase)}</span>${pill(e.status)}</div>${tileBadge(e)}</div>`;
 }
 
 export function layerMap(p, filter) {
