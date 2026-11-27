@@ -13,7 +13,8 @@ workflow CI masing-masing.
 
 - Satu proyek, satu folder di root. Kode, konfigurasi, dokumen, dan tes proyek tidak keluar dari foldernya.
 - Workflow CI per proyek di `.github/workflows/<folder>.yml`, hanya berjalan bila folder proyek itu berubah.
-- `main` hanya berubah melalui pull request yang sudah diperiksa dan lolos tes.
+- `main` hanya berubah melalui pull request yang sudah diperiksa dan lolos tes. Aktifkan hook sekali setelah clone:
+  `git config core.hooksPath .githooks` (hook `pre-push` menolak push langsung ke `main`).
 - Tidak ada komentar di skrip, tidak ada file kode di atas 500 baris, dan struktur mengikuti Clean Architecture + DDD.
 - Kredensial hanya lewat environment variable atau vault. Data pelanggan, PII, dan file `*_RESTRICTED.csv` tidak
   pernah di-commit.
