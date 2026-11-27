@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 3 |
-| Sebagian dibangun | 15 |
-| Direncanakan | 17 |
+| Sebagian dibangun | 16 |
+| Direncanakan | 16 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -55,7 +55,7 @@ Fokus: Exposure, guardrail, global holdout, fairness, keandalan operasi, registr
 | HLD Global Holdout | Sebagian dibangun | Tristan Ramdhani |
 | EXL Exposure & Funnel | Sebagian dibangun | Tristan Ramdhani |
 | GRD Guardrail | Sebagian dibangun | Tristan Ramdhani |
-| FAI Fairness Monitor | Direncanakan | Tristan Ramdhani |
+| FAI Fairness Monitor | Sebagian dibangun | Tristan Ramdhani |
 | PRV Privasi & Consent | Sebagian dibangun | Adi |
 | MLO Registry, Drift & Model Card | Sebagian dibangun | Tristan Ramdhani |
 | OPS Keandalan Operasi | Sebagian dibangun | Adi |
@@ -146,7 +146,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 |---|---|---|---|
 | 1 | EXL Exposure & Funnel | Sebagian dibangun | Mesin membaca exposure dan melaporkan funnel |
 | 1 | EXP Mesin Eksperimen | Sudah dibangun | Pemeliharaan |
-| 1 | FAI Fairness Monitor | Direncanakan | Belum dimulai: bangun alur Agregasi → Bandingkan → Laporkan |
+| 1 | FAI Fairness Monitor | Sebagian dibangun | Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL) |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
 | 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
 | 1 | HLD Global Holdout | Sebagian dibangun | Ringkasan lintas kebijakan untuk Customer Economics (EXE) |

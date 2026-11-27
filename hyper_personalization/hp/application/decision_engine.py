@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 
 from hp.application import action_pack_service as packs
-from hp.application import holdout_service, planning_service
-from hp.application.dataset_service import build_outcomes, build_targeting, offer_skus
+from hp.application import fairness_service, holdout_service, planning_service
+from hp.application.dataset_service import account_profile, build_outcomes, build_targeting, offer_skus
 from hp.application.guardrail_service import monitor, summary_lines
 from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
 from hp.application.reports.evaluation_report import render_report
@@ -106,6 +106,10 @@ class DecisionEngine:
         self.state["status"] = "RUNNING_STAGE1"
         self.state["next_check"] = None
         self._launch_cohort(ds, lines, 1, as_of, c1_end, run)
+        recipients = asg.loc[asg["z_offer"] == 1, ["account_pid"]].merge(mapping, on="account_pid")["account_id"]
+        self.state["active"]["fairness"] = self._fairness(
+            ds, lines, as_of, run, e["account_id"], recipients, cfg["offer"]["discount_pct"], plan["face_value_max"],
+            exp_id)
         self._log(as_of, "LAUNCH", experiment_id=exp_id, category=plan["category"],
                   discount_pct=cfg["offer"]["discount_pct"], design=plan["design_row"]["design"],
                   n_accounts=int(len(asg)), evaluate_on=str(c1_end.date()))
@@ -240,6 +244,7 @@ class DecisionEngine:
         if code == "SCALE_UP_CONTROLLED":
             ex[c] = "ALL"
             self.state["production"].append({"category": c, "cfg": a["cfg"], "since": str(as_of.date()),
+                                             "face_value_max": a["face_value_max"],
                                              "next_rollout": str(as_of.date()), "experiment_id": a["experiment_id"]})
             return [f"Policy {a['policy_version']} untuk '{c}' masuk produksi terkontrol dengan global holdout "
                     f"{self.gov['global_holdout_share']:.0%}; paket rollout dibuat otomatis setiap "
@@ -281,6 +286,11 @@ class DecisionEngine:
                 [f"- Policy {meta['policy_version']}, penerima {len(pay):,}, holdout {int(e['holdout'].sum()):,}.",
                  "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
             self.storage.write(run, files)
+            eligible = scored.loc[scored["eligible"], "account_id"].astype(str)
+            eligible = eligible[~global_holdout_mask(eligible, self.secret, self.gov["global_holdout_share"])]
+            p["fairness"] = self._fairness(ds, lines, as_of, run, eligible, pay["account_id"],
+                                           cfg["offer"]["discount_pct"], p.get("face_value_max") or 0.0,
+                                           p["experiment_id"] + "-PROD")
             p.setdefault("rollout_runs", []).append(run)
             p["next_rollout"] = str((as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"])).date())
             self._log(as_of, "PRODUCTION_ROLLOUT", category=p["category"], recipients=int(len(pay)))
@@ -312,4 +322,14 @@ class DecisionEngine:
                       est=res["total"]["est"], ci=res["total"]["ci"], waiting_for_discount=res["waiting_for_discount"])
             if res["verdict"] == "NEGATIVE":
                 self._log(as_of, "PRODUCTION_STOP", category=p["category"], reason="holdout_negative")
+
+    def _fairness(self, ds, lines, as_of, run, eligible_ids, recipient_ids, discount_pct, face_value, ref) -> dict:
+        attrs = fairness_service.attributes(ds["accounts"], ds.get("stores"), account_profile(lines, as_of), as_of)
+        r = fairness_service.report(attrs, eligible_ids, recipient_ids, discount_pct, face_value,
+                                    self.gov.get("fairness", {}))
+        md = "\n".join([f"# Fairness: {ref}", ""] + fairness_service.summary_lines(r)) + "\n"
+        self.storage.write(run, {"data_science__fairness.csv": r["table"], "management__fairness.md": md})
+        self._log(as_of, "FAIRNESS_CHECK", ref=ref, overall_access_rate=r["overall_access_rate"], flags=r["flags"])
+        return {"as_of": str(pd.Timestamp(as_of).date()), "overall_access_rate": r["overall_access_rate"],
+                "flags": r["flags"], "uniform_discount_depth": r["uniform_discount_depth"]}
 

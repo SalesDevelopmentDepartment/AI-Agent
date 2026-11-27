@@ -18,6 +18,10 @@
   "exclude_ramadan_windows": true,
   "max_underpowered_retries": 1,
   "max_candidate_categories": 15,
+  "fairness": {
+    "min_access_ratio": 0.8,
+    "min_group_size": 100
+  },
   "guardrails": {
     "max_stockout_increase_test_skus": 0.05,
     "max_opt_out_rate_diff": 0.01,

@@ -89,3 +89,10 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   semua rollout produksi dan eksperimen. Pada data nyata 27 Nov 2026, rencana tetap Fruit 5% dan tidak ada
   member holdout di antara 15.045 account eksperimen. Evaluasi produksi vs holdout berjalan setiap 28 hari;
   kebijakan dengan CI 95% kontribusi bersih total di bawah nol dihentikan otomatis.
+- 2026-11-27: Fairness monitor memisahkan coverage dan fairness sesuai kesepakatan. Fairness diukur sebagai
+  akses ke offer di antara member yang eligible per region, format toko, masa menjadi member, dan kuartil belanja;
+  kelompok ditandai bila aksesnya di bawah 80% akses keseluruhan, minimal 100 member, dan signifikan (CI 95%).
+  Peringatan diteruskan ke pemilik governance; mesin tidak mengubah targeting di tengah eksperimen. Pada data nyata
+  (Fruit, 15.045 eligible) rasio akses semua kelompok 0,96-1,04. Coverage yang timpang dicatat terpisah: kuartil
+  belanja terendah 19,7% eligible vs tertinggi 81,2%, dan member < 1 tahun 40,7% vs 1-3 tahun 73,9%, karena
+  aturan minimal trip dan recency. `dim_store.store_type` berisi nilai "LOMBOK" untuk 5 toko (nama region).

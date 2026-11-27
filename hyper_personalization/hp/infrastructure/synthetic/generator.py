@@ -128,7 +128,10 @@ def generate(n_accounts: int = 4000, n_stores: int = 8, start: str = "2024-11-01
     })
     dup = lines.sample(frac=0.001, random_state=seed)
     lines = pd.concat([lines, dup], ignore_index=True).sort_values("ts", kind="stable").reset_index(drop=True)
-    return {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines}
+    store_attrs = pd.DataFrame({"store_id": stores,
+                                "region": np.where(np.arange(n_stores) % 4 == 3, "LOMBOK", "BALI"),
+                                "store_type": np.array(["MARKET", "EXPRESS", "GOURMET", "MARKET"])[np.arange(n_stores) % 4]})
+    return {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines, "stores": store_attrs}
 
 
 def inject_effect(y: np.ndarray, z: np.ndarray, s: np.ndarray, tau_h: float, tau_l: float,
