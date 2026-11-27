@@ -7,8 +7,9 @@ import pandas as pd
 
 from hp.application import action_pack_service as packs
 from hp.application import holdout_service, planning_service
-from hp.application.dataset_service import build_outcomes, build_targeting
-from hp.application.ports import EngineStorage
+from hp.application.dataset_service import build_outcomes, build_targeting, offer_skus
+from hp.application.guardrail_service import monitor, summary_lines
+from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
 from hp.application.reports.evaluation_report import render_report
 from hp.domain.engine.state import new_state
 from hp.domain.experiment.decision import DECISIONS, decide
@@ -24,8 +25,10 @@ MAPPING_FILE = "id_mapping_RESTRICTED.csv"
 
 
 class DecisionEngine:
-    def __init__(self, storage: EngineStorage, base_cfg: dict, gov: dict, secret: bytes):
+    def __init__(self, storage: EngineStorage, base_cfg: dict, gov: dict, secret: bytes,
+                 inventory: InventorySource | None = None, feedback: FeedbackSource | None = None):
         self.storage, self.base_cfg, self.gov, self.secret = storage, base_cfg, gov, secret
+        self.inventory, self.feedback = inventory, feedback
         self.state = storage.load_state() or new_state()
 
     def save(self) -> None:
@@ -42,10 +45,14 @@ class DecisionEngine:
                 out = {"action": "WAIT", "until": self.state["next_check"]}
             else:
                 out = self._plan_and_launch(ds, lines, prep_info, as_of)
-        elif s in ("RUNNING_STAGE1", "RUNNING_STAGE2"):
-            out = self._maybe_evaluate(ds, lines, as_of, outcome_transform)
-        elif s == "WAIT_COHORT2":
-            out = self._maybe_launch_cohort2(ds, lines, as_of)
+        elif s in ("RUNNING_STAGE1", "RUNNING_STAGE2", "WAIT_COHORT2"):
+            guard = self._monitor(ds, as_of)
+            if guard["suspend"]:
+                out = self._suspend(as_of, guard)
+            elif s == "WAIT_COHORT2":
+                out = self._maybe_launch_cohort2(ds, lines, as_of)
+            else:
+                out = self._maybe_evaluate(ds, lines, as_of, outcome_transform)
         else:
             raise RuntimeError(f"State tidak dikenal: {s}")
         self._production_rollouts(ds, lines, as_of)
@@ -110,11 +117,46 @@ class DecisionEngine:
         mp = self.storage.read_frame(run, MAPPING_FILE, dtype={"account_id": "string"})
         return asg, mp
 
+    def _monitor(self, ds, as_of) -> dict:
+        a = self.state["active"]
+        asg, mp = self._assignment()
+        result = monitor(assignment=asg.merge(mp, on="account_pid")[["account_id", "z_offer"]],
+                         test_skus=offer_skus(ds, a["cfg"]), start=a["t0_c1"], as_of=as_of,
+                         thresholds=self.gov.get("guardrails", {}), inventory=self.inventory, feedback=self.feedback)
+        before = set(a.get("blocked_stores", []))
+        new = sorted(set(result["blocked_stores"]) - before)
+        a["blocked_stores"] = sorted(before | set(new))
+        a["guardrail"] = result
+        if new:
+            run = self.storage.new_run(as_of, "guardrail")
+            files = {"app_team__blocked_stores.csv": pd.DataFrame({"store_id": new})}
+            files.update(packs.status_files(
+                "Guardrail: toko diblokir dari offer baru",
+                summary_lines(result) + ["- Account di toko ini tetap dihitung dalam analisis ITT.",
+                                         "- App team tidak mengirim offer baru ke member dengan toko utama di atas."]))
+            self.storage.write(run, files)
+            self._log(as_of, "GUARDRAIL_STORE_BLOCK", experiment_id=a["experiment_id"], stores=new)
+        if result["unmonitored"] and a.get("unmonitored") != result["unmonitored"]:
+            self._log(as_of, "GUARDRAIL_UNMONITORED", experiment_id=a["experiment_id"], guardrails=result["unmonitored"])
+        a["unmonitored"] = result["unmonitored"]
+        return result
+
+    def _suspend(self, as_of, guard: dict) -> dict:
+        dec = {"code": "SUSPEND_GUARDRAIL",
+               "penjelasan": DECISIONS["SUSPEND_GUARDRAIL"] + " Pelanggaran: " + "; ".join(guard["suspend"]) + ".",
+               "guardrail_breaches": guard["suspend"]}
+        report = "\n".join(["# Pemantauan guardrail", ""] + summary_lines(guard)) + "\n"
+        return self._finalize(as_of, dec, report, self.storage.new_run(as_of, "guardrail_suspend"))
+
     def _launch_cohort(self, ds, lines, cohort: int, t0, eval_date, run: str) -> None:
         a = self.state["active"]
         asg, mp = self._assignment()
         cg = asg[asg["cohort"] == cohort].merge(mp, on="account_pid")
         rec = cg[cg["z_offer"] == 1]
+        blocked = set(a.get("blocked_stores", []))
+        if blocked:
+            home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
+            rec = rec[~rec["account_id"].astype(str).map(home).isin(blocked)]
         self.storage.write(run, packs.launch_files(
             exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
             accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
@@ -139,7 +181,8 @@ class DecisionEngine:
         an = a["cfg"]["analysis"]
         df = self._outcomes(lines, [1] if stage == 1 else [1, 2], outcome_transform)
         res = estimate(df, an["alpha"], an["n_stages"], stage, an.get("winsor_cap"), an.get("n_bootstrap", 0))
-        dec = decide(res["primary"], an["hurdle_per_account"], an["target_ci_halfwidth"], [], stage,
+        dec = decide(res["primary"], an["hurdle_per_account"], an["target_ci_halfwidth"],
+                     a.get("guardrail", {}).get("suspend", []), stage,
                      an["n_stages"], an.get("min_effect_of_interest"))
         run = self.storage.new_run(as_of, f"eval_stage{stage}")
         report = render_report(res, dec, f"Evaluasi {a['experiment_id']} tahap {stage}")
@@ -189,6 +232,11 @@ class DecisionEngine:
     def _apply_outcome(self, code: str, a: dict, as_of) -> list[str]:
         c, d = a["category"], a["cfg"]["offer"]["discount_pct"]
         ex = self.state["excluded"]
+        if code == "SUSPEND_GUARDRAIL":
+            ex[c] = "ALL"
+            return [f"App team: hentikan semua offer eksperimen {a['experiment_id']} mulai hari ini.",
+                    f"Kategori '{c}' dihentikan untuk promo personal karena guardrail dilanggar.",
+                    "Account yang sudah diacak tetap dianalisis secara ITT untuk catatan audit."]
         if code == "SCALE_UP_CONTROLLED":
             ex[c] = "ALL"
             self.state["production"].append({"category": c, "cfg": a["cfg"], "since": str(as_of.date()),

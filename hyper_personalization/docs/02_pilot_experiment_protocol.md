@@ -107,8 +107,8 @@ target memicu peringatan winner's curse di laporan.
 
 | Guardrail | Ukuran | Aksi |
 |---|---|---|
-| Stockout SKU uji | Porsi hari stockout per store-SKU | Hentikan offer baru di toko tsb |
-| Opt-out / complaint | Selisih Z=1 vs Z=0 | Suspend |
+| Stockout SKU uji | Kenaikan porsi hari stockout store-SKU yang dijual, dibanding baseline 28 hari toko itu | Hentikan offer baru di toko tsb |
+| Opt-out / complaint | Selisih Z=1 vs Z=0 melewati batas dan signifikan (batas bawah satu sisi 95% > 0) | Suspend |
 | Margin floor | Margin offer < floor | Tidak diaktifkan |
 | Frekuensi kontak | Pesan per account per minggu | Tahan pengiriman |
 

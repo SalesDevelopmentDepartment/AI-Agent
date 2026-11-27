@@ -87,7 +87,7 @@
     "min_reachable_eligible_accounts": 5000
   },
   "guardrails": {
-    "max_stockout_day_share_test_skus": 0.05,
+    "max_stockout_increase_test_skus": 0.05,
     "max_opt_out_rate_diff": 0.01,
     "max_complaint_rate_diff": 0.005
   },

@@ -1,6 +1,6 @@
 # Program Hyper-Personalization PEPITO
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Dokumen ini adalah ruang lingkup yang disepakati: semua modul yang akan dibangun, urutan pembangunannya, kriteria selesai setiap tahap, dan pembagian kerja tim. Sumbernya adalah dokumen strategi `Hyper_Personalization_Retail_Strategy_ML_AI_PEPITO_Internal_Development.docx` dan kesepakatan diskusi yang tercatat di [decision log](../00_decision_log.md).
 
@@ -148,7 +148,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | EXP Mesin Eksperimen | Sudah dibangun | Pemeliharaan |
 | 1 | FAI Fairness Monitor | Direncanakan | Belum dimulai: bangun alur Agregasi → Bandingkan → Laporkan |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
-| 1 | GRD Guardrail | Sebagian dibangun | Terhubung ke siklus harian |
+| 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
 | 1 | HLD Global Holdout | Sebagian dibangun | Ringkasan lintas kebijakan untuk Customer Economics (EXE) |
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Model card otomatis |
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
@@ -197,4 +197,4 @@ Pekerjaan dikerjakan berurutan per tahap. Modul di tahap yang belum dimulai tida
 
 ## Cara mengerjakan
 
-Alur branch, commit, dan pull request: [06_alur_kerja_tim.md](../06_alur_kerja_tim.md). Persiapan developer: [07_onboarding_developer.md](../07_onboarding_developer.md). Setiap pull request yang menyelesaikan pekerjaan memindahkan butir dari `pending` ke `built` di katalog, lalu menjalankan `python -m hp docs` agar dokumen ini ikut diperbarui.
+Alur branch, commit, dan pull request: [06_alur_kerja_tim.md](../06_alur_kerja_tim.md). Persiapan developer: [07_onboarding_developer.md](../07_onboarding_developer.md). Setiap pull request yang menyelesaikan pekerjaan memindahkan butir dari `pending` ke `built` di katalog, lalu menjalankan `uv run hp docs` agar dokumen ini ikut diperbarui.

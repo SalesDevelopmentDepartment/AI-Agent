@@ -6,7 +6,9 @@ tindakan untuk setiap tim. Manusia hanya menetapkan batas kebijakan sekali
 (`config/governance.json`). Semua keputusan desain dan model ada di
 [docs/00_decision_log.md](docs/00_decision_log.md).
 
-Dependensi: Python ≥ 3.10, numpy, pandas. Tanpa layanan eksternal.
+Lingkungan Python dikelola dengan [uv](https://docs.astral.sh/uv/): Python 3.12 (`.python-version`) dan versi
+dependensi yang terkunci di `uv.lock`. Persiapan sekali: `winget install astral-sh.uv`, lalu `uv sync` dari folder
+proyek. Semua perintah dijalankan dengan `uv run`, sehingga lingkungan selalu sama dengan lock file.
 
 ## Siklus mesin
 
@@ -29,12 +31,13 @@ IDLE ──plan──> gate data? kategori layak? Ramadan?  ──NO_GO/POSTPONE
 ## Menjalankan
 
 ```
-python -m pytest -q                 # termasuk tes arsitektur
-python -m hp demo                   # simulasi mesin 7 bulan pada data sintetis -> outputs/engine_demo/
+uv sync                          # sekali, dan setiap kali uv.lock berubah
+uv run pytest -q                 # termasuk tes arsitektur
+uv run hp demo                   # simulasi mesin 7 bulan pada data sintetis -> outputs/engine_demo/
 
 # Produksi: jadwalkan harian
 set HP_HMAC_SECRET=<secret dari vault internal>
-python -m hp run --data D:/pepito_extract --as-of 2026-12-01 --state D:/pepito_engine
+uv run hp run --data D:/pepito_extract --as-of 2026-12-01 --state D:/pepito_engine
 ```
 
 ## Platform UI: Decision Intelligence
@@ -47,7 +50,7 @@ set HP_PG_HOST=192.168.86.51
 set HP_PG_DB=PEPI_AI
 set HP_PG_USER=sdd_pepito
 set HP_PG_PASS=<password>
-python -m hp ui --assume-app-consent
+uv run hp ui --assume-app-consent
 ```
 
 Buka `http://127.0.0.1:8765`. Platform memuat data dan menghitung rencana di latar belakang (±2–3 menit sekali saat
@@ -85,7 +88,7 @@ menampilkan alamat yang dibagikan ke tim. Firewall hanya dibuka untuk subnet lok
 `-RemoteAddress "192.168.85.0/24,192.168.86.0/24"`). Komputer lain mendapat mode hanya-lihat: semua halaman dan
 simulasi dapat dibuka, tetapi perubahan governance hanya dapat disimpan dari komputer server atau IP yang
 terdaftar sebagai anggota tim di `config/team.json` (lihat onboarding developer).
-Mode tanpa database: `python -m hp ui --source synthetic`.
+Mode tanpa database: `uv run hp ui --source synthetic`.
 Alur kerja tim, branch per modul, dan cara UI ter-update: [docs/06_alur_kerja_tim.md](docs/06_alur_kerja_tim.md).
 Ruang lingkup program, roadmap, dan pembagian kerja: [docs/program/README.md](docs/program/README.md).
 Developer baru: [docs/07_onboarding_developer.md](docs/07_onboarding_developer.md). Aturan commit: [docs/08_aturan_commit.md](docs/08_aturan_commit.md).

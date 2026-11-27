@@ -83,7 +83,7 @@
     "min_reachable_eligible_accounts": null
   },
   "guardrails": {
-    "max_stockout_day_share_test_skus": null,
+    "max_stockout_increase_test_skus": null,
     "max_opt_out_rate_diff": null,
     "max_complaint_rate_diff": null
   }

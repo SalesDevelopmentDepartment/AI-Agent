@@ -1,6 +1,6 @@
 # 6. Pembelajaran & Assurance
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Menjamin keputusan mesin benar, aman, adil, dan dapat diaudit.
 
@@ -237,12 +237,16 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 **Sudah dibangun**
 
 - Aturan SUSPEND_GUARDRAIL
-- Fungsi stockout per store-SKU
+- Pemantauan harian selama eksperimen di siklus mesin
+- Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari, blokir offer baru per toko
+- Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95%, suspend otomatis
+- Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman
 
 **Yang harus dikerjakan**
 
-- [ ] Terhubung ke siklus harian
-- [ ] Pemantauan opt-out dan complaint
+- [ ] Sumber event opt-out dan complaint dari App (bersama EXL dan APP)
+- [ ] Guardrail frekuensi kontak (bersama CPL)
+- [ ] Guardrail untuk rollout produksi
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

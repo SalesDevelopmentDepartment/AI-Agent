@@ -8,7 +8,7 @@ Perubahan atas keputusan di bawah wajib dicatat di bagian Riwayat beserta alasan
 
 | Siapa | Peran |
 |---|---|
-| **Mesin** (`python -m hp run`, terjadwal harian) | Memilih kategori, diskon, penerima, desain eksperimen, ukuran sampel, jendela waktu, kapan evaluasi, dan keputusan scale/redesign/stop; menjalankan rollout produksi dan memilih eksperimen berikutnya |
+| **Mesin** (`uv run hp run`, terjadwal harian) | Memilih kategori, diskon, penerima, desain eksperimen, ukuran sampel, jendela waktu, kapan evaluasi, dan keputusan scale/redesign/stop; menjalankan rollout produksi dan memilih eksperimen berikutnya |
 | **Tim** | Mengeksekusi paket tindakan yang ditulis mesin: App (tayangkan offer & Buy It Again, catat exposure), POS/IT (validasi voucher), Store Ops (stok), Finance (catat eksposur), Marketing/CRM (jangan kontaminasi kanal lain) |
 | **Governance** (`config/governance.json`, ditetapkan sekali) | Batas yang tidak boleh dilampaui mesin: diskon yang diizinkan, margin floor, plafon liability, unit per voucher, holdout global, guardrail. Semua punya default; mesin tidak berhenti karena menunggu orang |
 
@@ -73,6 +73,16 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-11-26: Kriteria STOP_NEGLIGIBLE dikoreksi. Sebelumnya: "CI mencakup 0 dan cukup sempit".
   Cacatnya terlihat di simulasi: CI [−4,6rb; 23,5rb] dinilai "nol", padahal efek 17,6rb (MDE)
   belum tersingkir. Sekarang: batas atas CI harus < hurdle + MEI.
+- 2026-11-27: Guardrail stockout diubah dari level absolut menjadi kenaikan dibanding baseline. Pada data
+  nyata (Fruit, 14 hari terakhir) porsi hari stockout store-SKU yang dijual sudah bermedian 15,6% dan 50 dari
+  51 toko melewati 5% sebelum ada eksperimen, sehingga batas absolut akan memblokir hampir semua toko tanpa
+  kaitan dengan offer. Sekarang: hanya pasangan store-SKU yang pernah memiliki stok dihitung, dan toko
+  diblokir dari offer baru bila porsi hari stockout SKU uji naik lebih dari `max_stockout_increase_test_skus`
+  (default 0,05) dibanding 28 hari sebelum eksperimen.
+- 2026-11-27: Guardrail opt-out dan complaint mensyaratkan bukti statistik. Pada simulasi, event opt-out yang
+  tersebar merata 5% sudah memicu suspend karena dengan 114 penerima selisih tingkat melewati 1 poin hanya
+  karena kebetulan. Sekarang suspend bila selisih melewati batas governance dan batas bawah satu sisi 95%
+  selisihnya di atas nol.
 - 2026-11-27: Global holdout dibuat benar-benar global. Sebelumnya undian holdout memakai salt per eksperimen,
   sehingga member bisa menjadi holdout untuk satu kategori tetapi menerima offer kategori lain, dan holdout
   tidak dikeluarkan dari eksperimen. Sekarang satu undian per member (`global_holdout_share`) berlaku untuk
