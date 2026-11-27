@@ -15,8 +15,9 @@ RUNNING = ("RUNNING_STAGE1", "RUNNING_STAGE2", "WAIT_COHORT2")
 
 class DecisionEngine:
     def __init__(self, storage: EngineStorage, base_cfg: dict, gov: dict, secret: bytes,
-                 inventory: InventorySource | None = None, feedback: FeedbackSource | None = None):
-        self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory, feedback,
+                 inventory: InventorySource | None = None, feedback: FeedbackSource | None = None,
+                 code_version: str = "tidak diketahui"):
+        self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory, feedback, code_version,
                                  storage.load_state() or new_state())
 
     @property

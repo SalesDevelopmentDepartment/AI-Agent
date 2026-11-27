@@ -10,13 +10,15 @@ from hp.infrastructure.db.connections import pg_connect
 from hp.infrastructure.db.pg_dataset_repository import load_engine_dataset
 from hp.infrastructure.db.pg_inventory_source import PgInventorySource
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
+from hp.infrastructure.runtime.code_version import code_version
 from hp.infrastructure.security.secrets import get_secret
 from hp.interfaces.cli.common import load_prepared, to_json
 
 
 def build_engine(state_dir, config, governance, allow_demo_secret: bool = False, inventory=None) -> DecisionEngine:
     return DecisionEngine(FileEngineStorage(state_dir), load_config(config), load_config(governance),
-                          get_secret(allow_demo=allow_demo_secret), inventory=inventory)
+                          get_secret(allow_demo=allow_demo_secret), inventory=inventory,
+                          code_version=code_version())
 
 
 def inventory_for(a):

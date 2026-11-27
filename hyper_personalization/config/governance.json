@@ -18,6 +18,10 @@
   "exclude_ramadan_windows": true,
   "max_underpowered_retries": 1,
   "max_candidate_categories": 15,
+  "drift": {
+    "psi_warning": 0.1,
+    "psi_alert": 0.25
+  },
   "fairness": {
     "min_access_ratio": 0.8,
     "min_group_size": 100
