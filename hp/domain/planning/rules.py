@@ -52,3 +52,11 @@ def design_dict(row: pd.Series, candidates: dict) -> dict:
     if row["design"] in candidates:
         return copy.deepcopy(candidates[row["design"]])
     return {"type": "custom_probs", "p_treat_s1": float(row["P(Z=1|S=1)"]), "p_treat_s0": float(row["P(Z=1|S=0)"])}
+
+
+def top_categories(lines: pd.DataFrame, as_of, limit: int | None, lookback_days: int = 365) -> list[str]:
+    as_of = pd.Timestamp(as_of)
+    m = (lines["ts"] < as_of) & (lines["ts"] >= as_of - pd.Timedelta(days=lookback_days)) & lines["category"].notna()
+    ranked = lines.loc[m].groupby("category")["contribution"].sum().sort_values(ascending=False)
+    names = [str(c) for c in ranked.index]
+    return names[:limit] if limit else sorted(names)

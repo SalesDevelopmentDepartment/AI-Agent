@@ -11,11 +11,13 @@
   "variable_cost_per_assigned_account_rp": 0,
   "min_identity_coverage_sales": 0.3,
   "max_cogs_imputed_share": 0.1,
+  "assumed_max_category_lift": 1.0,
   "min_plausible_effect_to_mde": 1.0,
   "precision_tolerance": 1.25,
   "global_holdout_share": 0.1,
   "exclude_ramadan_windows": true,
   "max_underpowered_retries": 1,
+  "max_candidate_categories": 15,
   "guardrails": {
     "max_stockout_day_share_test_skus": 0.05,
     "max_opt_out_rate_diff": 0.01,

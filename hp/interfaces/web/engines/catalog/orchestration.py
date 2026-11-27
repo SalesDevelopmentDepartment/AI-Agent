@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+from hp.interfaces.web.engines.catalog.builder import module
+
+MODULES = [
+    module(
+        "contact", "CPL", "Contact Policy & Slot Eksperimen", "orchestration", 4, "planned",
+        question="Berapa banyak pesan yang boleh diterima pelanggan, dan bagaimana beberapa eksperimen berjalan tanpa saling mencemari?",
+        summary="Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen yang saling eksklusif.",
+        metric="Opt-out & kontaminasi antareksperimen", channel="Semua kanal",
+        inputs=["Kandidat aksi dari semua mesin", "Riwayat kontak", "Consent"],
+        outputs=["Alokasi slot eksperimen", "Daftar kontak yang diizinkan"],
+        flow=[("Slot", "Pelanggan dibagi ke slot eksklusif."), ("Cap", "Batas frekuensi per periode."), ("Prioritas", "Arbitrase sederhana.")],
+        source=["Dokumen §8.3 frequency cap", "Kesepakatan: contact policy dan eksperimen paralel, Tahap 4"],
+        deps=["c360"],
+    ),
+    module(
+        "nba", "NBA", "Next Best Action", "orchestration", 5, "planned",
+        question="Dari semua aksi yang tersedia, tindakan mana yang terbaik untuk setiap member hari ini?",
+        summary="Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin-mesin lain, termasuk pilihan tanpa aksi.",
+        metric="Nilai kebijakan vs aksi tunggal terbaik", channel="Semua kanal",
+        inputs=["Efek per segmen dari setiap mesin", "Contact policy & frequency cap"],
+        outputs=["Satu aksi utama per member", "Eksplorasi terkendali untuk pembelajaran"],
+        flow=[("Kandidat aksi", "Aksi dari semua mesin, termasuk tanpa aksi."), ("Arbitrase", "Satu aksi per member per periode."),
+              ("Eksplorasi", "Sebagian keputusan diacak dengan probabilitas tercatat."), ("Evaluasi", "Off-policy & holdout.")],
+        source=["Dokumen §8.1–8.4", "Kesepakatan: Tahap 5, tabel efek segmen × aksi dari eksperimen"],
+        deps=["contact", "promotion", "replenishment", "winback", "complement", "discovery", "loyalty"],
+    ),
+    module(
+        "bandit", "BDT", "Eksplorasi Adaptif (Contextual Bandit)", "orchestration", 6, "deferred",
+        question="Bisakah mesin menggeser porsi aksi ke yang lebih baik sambil tetap belajar?",
+        summary="Thompson Sampling atau LinUCB untuk menyeimbangkan eksplorasi dan eksploitasi setelah NBA terbukti.",
+        metric="Regret vs kebijakan tetap", channel="Semua kanal",
+        inputs=["Log keputusan dengan probabilitas", "Feedback outcome yang andal"],
+        outputs=["Kebijakan alokasi adaptif"],
+        flow=[("Prior", "Dari hasil eksperimen."), ("Alokasi", "Porsi aksi diperbarui berkala."), ("Pengaman", "Guardrail dan batas eksplorasi.")],
+        source=["Dokumen §5.3, §11.3", "Kesepakatan: bandit ditunda sampai baseline eksperimen dan guardrail matang"],
+        trigger="NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan.",
+        deps=["nba", "guardrail"],
+    ),
+    module(
+        "offer_opt", "OPT", "Optimasi Offer (MILP)", "orchestration", 6, "deferred",
+        question="Kombinasi pelanggan, SKU, diskon, dan budget mana yang memaksimalkan nilai dalam semua batas?",
+        summary="Optimasi berkendala untuk alokasi offer di bawah batas margin, stok, budget, dan frequency cap.",
+        metric="Nilai teralokasi vs heuristik", channel="Semua kanal",
+        inputs=["Estimasi efek per aksi", "Batas governance", "Stok & budget"],
+        outputs=["Alokasi offer optimal per siklus"],
+        flow=[("Objective", "Nilai bersih yang diharapkan."), ("Batas", "Margin, stok, budget, cap."), ("Solusi", "MILP dibanding heuristik.")],
+        source=["Dokumen §5.3 offer optimization", "Kesepakatan: MILP ditunda"],
+        trigger="Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai.",
+        deps=["nba", "uplift"],
+    ),
+]

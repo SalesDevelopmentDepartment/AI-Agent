@@ -50,8 +50,10 @@ class DecisionEngine:
         return out
 
     def _plan_and_launch(self, ds, lines, prep_info, as_of) -> dict:
-        pos = lines["net_sales"] > 0
-        ident = float(lines.loc[lines["identified"] & pos, "net_sales"].sum() / lines.loc[pos, "net_sales"].sum())
+        ident = prep_info.get("identity_share_sales")
+        if ident is None:
+            pos = lines["net_sales"] > 0
+            ident = float(lines.loc[lines["identified"] & pos, "net_sales"].sum() / lines.loc[pos, "net_sales"].sum())
         fails = data_gates(prep_info, ident, self.gov)
         plan = planning_service.plan_cycle(ds, lines, self.base_cfg, self.gov, as_of, self.secret,
                                            self.state["excluded"], fails)

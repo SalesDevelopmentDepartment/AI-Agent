@@ -8,7 +8,8 @@ import pandas as pd
 from hp.application.dataset_service import historical_frame_full
 from hp.domain.experiment import power
 from hp.domain.experiment.sequential import obf_boundaries
-from hp.domain.planning.rules import category_economics, choose_design, design_dict, margin_after_discount, next_non_ramadan_start
+from hp.domain.planning.rules import (category_economics, choose_design, design_dict, margin_after_discount,
+                                      next_non_ramadan_start, top_categories)
 from hp.domain.shared.calendar import overlaps_ramadan
 
 
@@ -21,7 +22,8 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
     a = base_cfg["analysis"]
     crit = obf_boundaries(a["alpha"], a["n_stages"])[-1]
     rows, plans = [], {}
-    for c in sorted(ds["products"]["category"].unique()):
+    candidates = top_categories(lines, as_of, gov.get("max_candidate_categories"))
+    for c in candidates:
         ex = excluded.get(c, [])
         if ex == "ALL":
             rows.append({"category": c, "status": "excluded (hasil siklus sebelumnya / produksi)"}); continue
@@ -29,7 +31,8 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
         feasible = [d for d in sorted(gov["allowed_discount_pct"])
                     if margin_after_discount(eco["margin"], d) >= gov["min_margin_after_discount"] and d not in ex]
         if not feasible:
-            rows.append({"category": c, "margin": eco["margin"], "status": "tidak ada diskon yang menjaga margin floor"})
+            rows.append({"category": c, "margin": eco["margin"], "feasible_discounts": [],
+                         "status": "tidak ada diskon yang menjaga margin floor"})
             continue
         d = feasible[0]
         cfg = copy.deepcopy(base_cfg)
@@ -53,14 +56,24 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
         if tb.empty:
             rows.append({"category": c, "n_eligible": N, "status": "tidak ada desain dalam plafon liability"}); continue
         row = choose_design(tb)
-        plausible = float(hist.loc[hist["s_flag"] == 1, "y_cat"].mean())
+        cat_contrib = float(hist.loc[hist["s_flag"] == 1, "y_cat"].mean())
+        lift = float(gov.get("assumed_max_category_lift", 1.0))
+        plausible = lift * cat_contrib
         ratio = plausible / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0
         ok = ratio >= gov["min_plausible_effect_to_mde"]
         rows.append({"category": c, "margin": eco["margin"], "discount_pct": d, "n_eligible": N,
                      "design": row["design"], "MDE_theta_H": row["MDE_theta_H"], "MDE_delta_HL": row["MDE_delta_HL"],
                      "plausible_effect": plausible, "detectability_ratio": ratio, "vouchers": row["vouchers"],
                      "max_discount_liability": row["max_discount_liability"],
-                     "status": "layak" if ok else "efek realistis tidak terdeteksi (rasio < batas)"})
+                     "status": "layak" if ok else "efek realistis tidak terdeteksi (rasio < batas)",
+                     "feasible_discounts": feasible, "margin_after_discount": margin_after_discount(eco["margin"], d),
+                     "avg_unit_price": eco["avg_unit_price"], "face_value": face,
+                     "category_contribution_s1": cat_contrib, "assumed_lift": lift,
+                     "threshold": gov["min_plausible_effect_to_mde"], "SE_theta_H": float(row["SE_theta_H"]),
+                     "z_final": crit, "power": a["power"], "alpha": a["alpha"], "n_stages": a["n_stages"],
+                     "strata": {str(k): v for k, v in st.items()}, "top_share": cfg["targeting"]["top_share"],
+                     "post_days": m0["derived_post_days"], "treatment_days": cfg["windows"]["treatment_days"],
+                     "hist_window": mh["hist_window"], "designs": tb.to_dict(orient="records")})
         if ok:
             target_hw = float(row["SE_theta_H"]) * crit * gov["precision_tolerance"]
             cfg["design"]["selected"] = design_dict(row, cfg["design"]["candidates"])

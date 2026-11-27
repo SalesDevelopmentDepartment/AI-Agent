@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 
 import pandas as pd
@@ -60,7 +61,20 @@ def outcome_window(cfg: dict, t0, post_days: int) -> tuple[pd.Timestamp, pd.Time
     return t0 - pd.Timedelta(days=w["pre_days"]), t0, t0 + pd.Timedelta(days=w["treatment_days"] + post_days)
 
 
+_HIST_CACHE: dict = {}
+
+
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
+    key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"],
+           json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus")], sort_keys=True))
+    if key not in _HIST_CACHE:
+        if len(_HIST_CACHE) > 256:
+            _HIST_CACHE.clear()
+        _HIST_CACHE[key] = _historical_frame_full(ds, lines, cfg, t0, secret)
+    return _HIST_CACHE[key]
+
+
+def _historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     t0 = pd.Timestamp(t0)
     scored0, meta0 = build_targeting(ds, lines, cfg, t0, secret)
     out_days = cfg["windows"]["treatment_days"] + meta0["derived_post_days"]

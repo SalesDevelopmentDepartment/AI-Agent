@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from hp.interfaces.web.engines.catalog.builder import module
+
+L = "experience"
+
+MODULES = [
+    module(
+        "app", "APP", "Aktivasi In-App", L, 2, "partial",
+        question="Apakah keputusan mesin benar-benar sampai ke layar pelanggan, dan bisakah kita membuktikannya?",
+        summary="Kanal aktivasi pertama: App menayangkan offer dan Buy It Again, lalu mencatat setiap exposure.",
+        metric="Delivery & view rate", channel="Loyalty app",
+        inputs=["Paket payload dari mesin", "Token perangkat dan push opt-in"],
+        outputs=["Offer dan rekomendasi tayang", "Exposure ke offer_exposure"],
+        flow=[("Payload", "Ditulis mesin per siklus."), ("Tayang", "App menampilkan sesuai jadwal."), ("Catat", "Assigned, delivered, viewed, redeemed.")],
+        source=["Dokumen §3 tahap 6, §6.1 lapisan aktivasi, §11.1 activation", "Kesepakatan: integrasi App teruji sebelum Tahap 3"],
+        built=["Payload voucher dan Buy It Again per member", "Instruksi pencatatan exposure untuk tim App"],
+        pending=["Integrasi App dan uji delivery", "Exposure log terisi dan dibaca mesin"],
+        deps=["promotion", "bia"],
+    ),
+    module(
+        "journey", "JRN", "Shopping Journey Personal", L, 6, "planned",
+        question="Bagaimana homepage, kategori, pencarian, dan shopping list menyesuaikan diri dengan setiap pelanggan?",
+        summary="Personalisasi tampilan dan urutan konten di App atau e-commerce, termasuk pencarian semantik dan shopping list.",
+        metric="Conversion & revenue per sesi", channel="App / e-commerce",
+        inputs=["Event digital (view, search, add-to-cart)", "Afinitas", "Stok"],
+        outputs=["Urutan konten per pelanggan", "Shopping list personal"],
+        flow=[("Kandidat", "Dari recommender dan afinitas."), ("Ranking", "Learning to rank, NDCG@K."), ("Uji", "A/B tampilan personal vs umum.")],
+        source=["Dokumen §2.4, §5.2 learning to rank, §5.4 NLP & embeddings"],
+        trigger="Event digital per sesi tercatat dan aksi rekomendasi Tahap 4 terbukti bernilai.",
+        deps=["affinity", "app"],
+    ),
+    module(
+        "instore", "STR", "Personalisasi di Toko & POS", L, 6, "planned",
+        question="Bagaimana penawaran personal hadir saat pelanggan berbelanja di toko fisik?",
+        summary="Menghubungkan loyalty app, POS, dan digital receipt dengan penawaran berbasis konteks toko, berbasis izin.",
+        metric="Redemption di toko & kontribusi", channel="POS / digital receipt",
+        inputs=["Identifikasi member di kasir", "Offer aktif", "Konteks toko"],
+        outputs=["Offer di POS atau struk digital"],
+        flow=[("Identifikasi", "Member dikenali di kasir atas izin."), ("Offer", "Dari keputusan mesin."), ("Catat", "Exposure dan redemption.")],
+        source=["Dokumen §2.8", "Kesepakatan: POS read-only saat ini, integrasi POS tidak boleh diremehkan"],
+        trigger="Integrasi POS untuk menulis offer disetujui IT dan tidak mengganggu operasi kasir.",
+        deps=["app", "contact"],
+    ),
+    module(
+        "service", "SRV", "Customer-Aware Service", L, 6, "planned",
+        question="Apa yang perlu diketahui staf layanan tentang pelanggan ini agar dapat membantu lebih baik?",
+        summary="Ringkasan preferensi dan riwayat yang diizinkan untuk staf, serta klasifikasi feedback pelanggan.",
+        metric="Waktu penyelesaian & kepuasan", channel="Customer service",
+        inputs=["Profil terbatas sesuai izin", "Feedback pelanggan"],
+        outputs=["Konteks pelanggan untuk staf", "Tema dan isu dari feedback"],
+        flow=[("Konteks", "Data minimum yang diizinkan."), ("Feedback", "Klasifikasi tema dan sentimen."), ("Review", "Manusia untuk kasus penting.")],
+        source=["Dokumen §2.9, §5.6 memahami feedback pelanggan"],
+        trigger="Kanal layanan dan aturan akses data minimum disepakati.",
+        deps=["c360", "privacy"],
+    ),
+    module(
+        "assistant", "AST", "Asisten Belanja (LLM)", L, 6, "deferred",
+        question="Bisakah pelanggan meminta kebutuhan belanjanya dalam bahasa sehari-hari dan mendapat jawaban yang benar?",
+        summary="LLM sebagai antarmuka percakapan dan penjelasan. Prediksi, harga, dan stok tetap dihitung mesin dan sistem internal.",
+        metric="Akurasi jawaban & keamanan", channel="App",
+        inputs=["Recommender dan optimizer internal", "Harga dan stok tervalidasi", "API berizin"],
+        outputs=["Shopping list dari bahasa natural", "Penjelasan rekomendasi"],
+        flow=[("Pahami", "LLM menafsirkan kebutuhan."), ("Hitung", "Recommender dan optimizer menyusun jawaban."), ("Validasi", "Harga, stok, izin.")],
+        source=["Dokumen §5.4, §5.6, §11.3", "Kesepakatan: LLM paling akhir, hanya antarmuka, dengan jalur eskalasi hardware"],
+        trigger="Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia.",
+        deps=["journey", "privacy"],
+    ),
+]

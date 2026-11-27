@@ -37,6 +37,38 @@ set HP_HMAC_SECRET=<secret dari vault internal>
 python -m hp run --data D:/pepito_extract --as-of 2026-12-01 --state D:/pepito_engine
 ```
 
+## Platform UI: Decision Intelligence
+
+Satu alamat untuk semua mesin keputusan. Setiap mesin adalah plugin (`hp/interfaces/web/engines/`) dengan API
+sendiri di `/api/engines/<id>/...` dan modul tampilan sendiri di `static/js/engines/<id>/`.
+
+```
+set HP_PG_HOST=192.168.86.51
+set HP_PG_DB=PEPI_AI
+set HP_PG_USER=sdd_pepito
+set HP_PG_PASS=<password>
+python -m hp ui --assume-app-consent
+```
+
+Buka `http://127.0.0.1:8765`. Platform memuat data dan menghitung rencana di latar belakang (±2–3 menit sekali saat
+dinyalakan); setelah itu setiap halaman dan simulasi terbuka dalam hitungan detik.
+
+| Bagian | Isi |
+|---|---|
+| Beranda platform | Portofolio semua mesin, status, rekomendasi terbaru, siklus keputusan bersama, roadmap |
+| Mesin promosi · Ringkasan | Rekomendasi, KPI, diagram alur keputusan interaktif, sensitivitas keputusan, hal yang menunggu keputusan manajemen |
+| Data & kualitas · Audiens | Alur data menuju mesin, gate kualitas, corong audiens, logika targeting |
+| Evaluasi kategori | Efek realistis vs efek terdeteksi per departemen; rincian perhitungan langkah demi langkah di panel samping |
+| Simulasi governance | Pratinjau instan dua parameter utama, perhitungan ulang penuh, perbandingan, simpan dengan alasan dan riwayat |
+| Keputusan & eksekusi | Memo keputusan, parameter penilaian beserta asalnya, paket tindakan per tim, aturan keputusan |
+| Riwayat | Log keputusan dan isi setiap folder hasil (file berisi ID member tidak ditampilkan) |
+| Mode presentasi | Slide layar penuh alur mesin dengan angka aktual (`#/engine/promotion/presentasi`, navigasi ← →, Esc) |
+| Peta program | 41 modul dalam 6 lapisan (dokumen strategi + kesepakatan), status sesuai kondisi kode, roadmap Tahap 1–6 dengan kriteria selesai; tiap modul punya halaman: alur, data, keluaran, yang sudah dibangun, yang tersisa, pemicu, dependensi, dan dasar |
+
+UI hanya membaca database (cukup user read-only), hanya menampilkan agregat, dan secara default hanya dapat diakses
+dari komputer yang menjalankannya. Untuk dibuka dari komputer lain di jaringan internal: `--host 0.0.0.0`.
+Mode tanpa database: `python -m hp ui --source synthetic`.
+
 ## Yang ditulis mesin (per tanggal di folder state)
 
 | File | Untuk | Isi |
