@@ -15,6 +15,8 @@ workflow CI masing-masing.
 - Workflow CI per proyek di `.github/workflows/<folder>.yml`, hanya berjalan bila folder proyek itu berubah.
 - `main` hanya berubah melalui pull request yang sudah diperiksa dan lolos tes. Aktifkan hook sekali setelah clone:
   `git config core.hooksPath .githooks` (hook `pre-push` menolak push langsung ke `main`).
+- Proyek Python memakai [uv](https://docs.astral.sh/uv/): `pyproject.toml`, `.python-version`, dan `uv.lock` ikut
+  di-commit; perintah dijalankan dengan `uv run`, dependensi ditambah dengan `uv add`.
 - Tidak ada komentar di skrip, tidak ada file kode di atas 500 baris, dan struktur mengikuti Clean Architecture + DDD.
 - Kredensial hanya lewat environment variable atau vault. Data pelanggan, PII, dan file `*_RESTRICTED.csv` tidak
   pernah di-commit.

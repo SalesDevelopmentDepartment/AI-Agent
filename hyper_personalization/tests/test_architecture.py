@@ -42,6 +42,7 @@ def test_no_relative_imports():
 
 
 def test_file_size_limit():
-    files = [p for p in ROOT.rglob("*") if p.suffix in (".py", ".sql", ".ps1") and ".pytest_cache" not in p.parts]
+    files = [p for d in ("hp", "tests", "scripts", "sql") for p in (ROOT / d).rglob("*")
+             if p.suffix in (".py", ".sql", ".ps1")]
     too_long = [(str(p.relative_to(ROOT)), n) for p in files if (n := len(p.read_text(encoding="utf-8").splitlines())) > MAX_LINES]
     assert not too_long, too_long

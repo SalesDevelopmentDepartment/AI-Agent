@@ -21,8 +21,9 @@ Hanya master member yang ditarik dari SQL Server. Transaksi, produk, toko, dan s
 **A. Siapkan komputer/server** yang bisa mengakses 192.168.85.55 (SQL Server) dan 192.168.86.51 (PostgreSQL):
 
 1. Salin folder project ini (atau clone repo-nya).
-2. Pastikan tersedia **Python 3.10+** dan **ODBC Driver 18 for SQL Server**.
-3. Dari folder project: `pip install -r requirements.txt`
+2. Pasang **uv** (`winget install astral-sh.uv`) dan **ODBC Driver 18 for SQL Server**. uv menyediakan Python 3.12
+   sendiri bila belum ada.
+3. Dari folder project: `uv sync`
 
 **B. Jalankan script SQL** (tabel di bawah, urutan 1 → 3). Di script #1 ganti `<<PASS>>` dengan
 password `hp_engine` yang baru, lalu simpan password itu di vault (jangan di-commit).
@@ -69,11 +70,11 @@ Environment variable: `HP_MSSQL_HOST/DB/USER/PASS`, `HP_PG_HOST/DB/USER/PASS` (u
 
 | Urutan | Perintah | Estimasi |
 |---|---|---|
-| 1 | `python -m hp sync-member` | ±1 menit (258,9 ribu member) |
+| 1 | `uv run hp sync-member` | ±1 menit (258,9 ribu member) |
 | 2 | `CALL ml_stg.sp_hp_refresh_identity_map(<kemarin-7 hari>, <kemarin>)` | detik (window 7 hari) |
 | 3 | `CALL ml_stg.sp_hp_refresh_member_profile(<hari ini>)` | ±2 menit |
 | 4 | `CALL ml_stg.sp_hp_refresh_member_division_quarter(<kuartal berjalan>)` | ±30 detik |
-| 5 | `python -m hp run --as-of <hari ini>` (decision engine) | — |
+| 5 | `uv run hp run --as-of <hari ini>` (decision engine) | — |
 
 Backfill awal identity map: `CALL ml_stg.sp_hp_refresh_identity_map(20250101, <kemarin>)`.
 

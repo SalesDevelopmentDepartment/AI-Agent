@@ -3,6 +3,7 @@ param(
     [switch]$Start
 )
 $ErrorActionPreference = "Stop"
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv belum terpasang. Jalankan: winget install astral-sh.uv" }
 $project = Split-Path $PSScriptRoot -Parent
 $repoRoot = (git -C $project rev-parse --show-toplevel).Trim()
 $folder = Split-Path $project -Leaf
@@ -18,6 +19,12 @@ if (Test-Path (Join-Path $Target ".git")) {
 }
 
 $serverProject = Join-Path $Target $folder
+Push-Location $serverProject
+uv sync --quiet
+$code = $LASTEXITCODE
+Pop-Location
+if ($code -ne 0) { throw "uv sync gagal di salinan server" }
+Write-Host "Lingkungan Python salinan server disiapkan dengan uv." -ForegroundColor Green
 $state = Join-Path $project "outputs\shadow"
 $serverState = Join-Path $serverProject "outputs\shadow"
 if ((Test-Path $state) -and -not (Test-Path $serverState)) {

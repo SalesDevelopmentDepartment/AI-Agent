@@ -8,7 +8,7 @@ Perubahan atas keputusan di bawah wajib dicatat di bagian Riwayat beserta alasan
 
 | Siapa | Peran |
 |---|---|
-| **Mesin** (`python -m hp run`, terjadwal harian) | Memilih kategori, diskon, penerima, desain eksperimen, ukuran sampel, jendela waktu, kapan evaluasi, dan keputusan scale/redesign/stop; menjalankan rollout produksi dan memilih eksperimen berikutnya |
+| **Mesin** (`uv run hp run`, terjadwal harian) | Memilih kategori, diskon, penerima, desain eksperimen, ukuran sampel, jendela waktu, kapan evaluasi, dan keputusan scale/redesign/stop; menjalankan rollout produksi dan memilih eksperimen berikutnya |
 | **Tim** | Mengeksekusi paket tindakan yang ditulis mesin: App (tayangkan offer & Buy It Again, catat exposure), POS/IT (validasi voucher), Store Ops (stok), Finance (catat eksposur), Marketing/CRM (jangan kontaminasi kanal lain) |
 | **Governance** (`config/governance.json`, ditetapkan sekali) | Batas yang tidak boleh dilampaui mesin: diskon yang diizinkan, margin floor, plafon liability, unit per voucher, holdout global, guardrail. Semua punya default; mesin tidak berhenti karena menunggu orang |
 

@@ -23,7 +23,7 @@ Ekstrak (read-only, di luar jam sibuk POS) ke CSV dengan kolom pada `hp/domain/s
 Jalankan:
 
 ```
-python -m hp phase0 --data <folder_csv> --as-of <YYYY-MM-DD> --config config/pilot_config.json
+uv run hp phase0 --data <folder_csv> --as-of <YYYY-MM-DD> --config config/pilot_config.json
 ```
 
 ## 2. Gate otomatis
@@ -82,11 +82,11 @@ backup, dan audit trail tidak boleh dikorbankan.
 ## 4. Simulasi desain
 
 Dilakukan otomatis oleh mesin setiap siklus (`data_science__category_candidates.csv` di folder
-plan). Perintah `python -m hp power` tetap tersedia untuk audit manual.
+plan). Perintah `uv run hp power` tetap tersedia untuk audit manual.
 
 ## 5. Deliverable
 
 1. Ekstrak data terjadwal ke skema kanonik (harian)
-2. Penjadwal harian `python -m hp run --data <ekstrak> --as-of <hari ini>`
+2. Penjadwal harian `uv run hp run --data <ekstrak> --as-of <hari ini>`
 3. App backend membaca `app_team__*_RESTRICTED.csv` dan menulis `offer_exposure`
 4. Keputusan Capacity A/B/C
