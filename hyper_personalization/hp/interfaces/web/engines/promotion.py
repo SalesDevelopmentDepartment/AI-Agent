@@ -14,7 +14,7 @@ from hp.domain.sales.transactions import prepare_lines
 from hp.infrastructure.config.governance_store import GovernanceStore
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.security.secrets import get_secret
-from hp.interfaces.web import runs
+from hp.interfaces.web import assurance_view, runs
 
 
 class PromotionEngineApp:
@@ -124,6 +124,7 @@ class PromotionEngineApp:
                 "plan": lambda: self.plan({}),
                 "governance": lambda: {"values": self.governance(), "catalog": CATALOG, "history": self.gov_store.history()},
                 "engine": lambda: runs.engine_overview(self.state_dir),
+                "assurance": lambda: assurance_view.assurance(self.state_dir),
                 "run": lambda: runs.run_detail(self.state_dir, (query.get("name") or [""])[0]),
             }
         else:

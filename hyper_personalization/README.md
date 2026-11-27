@@ -64,6 +64,7 @@ dinyalakan); setelah itu setiap halaman dan simulasi terbuka dalam hitungan deti
 | Evaluasi kategori | Efek realistis vs efek terdeteksi per departemen; rincian perhitungan langkah demi langkah di panel samping |
 | Simulasi governance | Pratinjau instan dua parameter utama, perhitungan ulang penuh, perbandingan, simpan dengan alasan dan riwayat |
 | Keputusan & eksekusi | Memo keputusan, parameter penilaian beserta asalnya, paket tindakan per tim, aturan keputusan |
+| Pemantauan | Guardrail, funnel exposure, fairness dan coverage, registry dengan model card, holdout, dan drift dari state mesin; ringkasannya juga muncul di halaman modul GRD, EXL, FAI, MLO, HLD |
 | Riwayat | Log keputusan dan isi setiap folder hasil (file berisi ID member tidak ditampilkan) |
 | Mode presentasi | Slide layar penuh alur mesin dengan angka aktual (`#/engine/promotion/presentasi`, navigasi ← →, Esc) |
 | Peta program | 41 modul dalam 6 lapisan (dokumen strategi + kesepakatan), status sesuai kondisi kode, roadmap Tahap 1–6 dengan kriteria selesai; tiap modul punya halaman: alur, data, keluaran, yang sudah dibangun, yang tersisa, pemicu, dependensi, dan dasar |

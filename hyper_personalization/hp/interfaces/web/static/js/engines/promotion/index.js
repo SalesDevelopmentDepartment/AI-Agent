@@ -11,6 +11,7 @@ const TABS = [
   ["kategori", "Evaluasi kategori", () => import("./categories.js")],
   ["simulasi", "Simulasi governance", () => import("./simulation.js")],
   ["keputusan", "Keputusan & eksekusi", () => import("./decision.js")],
+  ["pemantauan", "Pemantauan", () => import("./assurance.js")],
   ["riwayat", "Riwayat", () => import("./history.js")],
 ];
 const cache = {};

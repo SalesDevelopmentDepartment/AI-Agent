@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from hp.application.explain_service import to_builtin
+from hp.application.mlops_service import FEATURES, model_card
+
+EVENTS = {"GUARDRAIL_STORE_BLOCK", "GUARDRAIL_UNMONITORED", "DECISION", "DELIVERY_ALERT", "CONTAMINATION",
+          "EXPOSURE_UNMONITORED", "FAIRNESS_CHECK", "POLICY_REGISTERED", "DRIFT_CHECK", "DRIFT_ALERT", "HOLDOUT_EVAL",
+          "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH"}
+
+
+def _run_dir(state_dir: Path, run: str | None) -> Path | None:
+    if not run:
+        return None
+    p = Path(run)
+    if p.is_dir():
+        return p
+    q = state_dir / p.name
+    return q if q.is_dir() else None
+
+
+def _fairness_table(state_dir: Path, run: str | None) -> list:
+    d = _run_dir(state_dir, run)
+    f = d / "data_science__fairness.csv" if d else None
+    if not f or not f.exists():
+        return []
+    cols = ["dimension", "group", "n_members", "coverage_rate", "n_eligible", "access_rate", "access_ratio", "flagged"]
+    t = pd.read_csv(f)
+    return to_builtin(t[[c for c in cols if c in t.columns]])
+
+
+def _registry(state: dict) -> list:
+    out = []
+    for e in reversed(state.get("registry", [])):
+        out.append({"experiment_id": e["experiment_id"], "category": e["category"],
+                    "policy_version": e["policy_version"], "status": e["status"],
+                    "registered_at": e["registered_at"], "code_version": e["code_version"],
+                    "result": e.get("result"), "card": model_card(e),
+                    "features": [{"feature": FEATURES.get(k, k), "mean": v.get("mean"), "median": v.get("median"),
+                                  "n": v.get("n")} for k, v in e.get("feature_profile", {}).items()]})
+    return out
+
+
+def _active(state_dir: Path, a: dict | None) -> dict | None:
+    if not a:
+        return None
+    g = a.get("guardrail") or {}
+    return {"experiment_id": a.get("experiment_id"), "category": a.get("category"), "t0": a.get("t0_c1"),
+            "evaluate_on": a.get("c2_end") or a.get("c1_end"),
+            "guardrail": {"checked": bool(g), "as_of": g.get("as_of"), "metrics": g.get("metrics", {}),
+                          "blocked_stores": a.get("blocked_stores", []), "suspend": g.get("suspend", []),
+                          "unmonitored": g.get("unmonitored", [])},
+            "exposure": {k: v for k, v in (a.get("exposure") or {}).items() if k not in ("failed_vouchers", "summary")}
+            or None,
+            "fairness": a.get("fairness"),
+            "fairness_table": _fairness_table(state_dir, a.get("plan_dir"))}
+
+
+def _production(state_dir: Path, items: list) -> list:
+    out = []
+    for p in items:
+        runs = p.get("rollout_runs") or []
+        out.append({"category": p.get("category"), "experiment_id": p.get("experiment_id"), "since": p.get("since"),
+                    "rollouts": len(runs), "holdout": p.get("holdout_results", []), "drift": p.get("drift"),
+                    "fairness": p.get("fairness"),
+                    "fairness_table": _fairness_table(state_dir, runs[-1] if runs else None)})
+    return out
+
+
+def assurance(state_dir: Path) -> dict:
+    f = state_dir / "engine_state.json"
+    if not f.exists():
+        return {"available": False}
+    state = json.loads(f.read_text(encoding="utf-8"))
+    events = [h for h in state.get("history", []) if h.get("event") in EVENTS]
+    return to_builtin({"available": True, "status": state.get("status"), "active": _active(state_dir, state.get("active")),
+                       "production": _production(state_dir, state.get("production", [])),
+                       "registry": _registry(state), "events": events[-60:][::-1]})
