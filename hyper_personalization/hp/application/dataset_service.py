@@ -6,6 +6,7 @@ import math
 import pandas as pd
 
 from hp.domain.customer import features
+from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
 from hp.domain.shared.calendar import overlaps_ramadan
@@ -46,6 +47,8 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
     catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                              t["affinity_lookback_days"])
     elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+    held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
+    elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
     scored = policy.score_and_select(elig, catf, t, secret, cfg["experiment_id"])
     post = derive_post_days(catf, scored.loc[scored["eligible"], "account_id"], cfg["windows"])
     meta = {"as_of": str(pd.Timestamp(as_of).date()), "policy_version": policy.policy_version(t),

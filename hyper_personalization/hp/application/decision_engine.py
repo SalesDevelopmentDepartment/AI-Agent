@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import copy
+
 import numpy as np
 import pandas as pd
 
 from hp.application import action_pack_service as packs
-from hp.application import planning_service
+from hp.application import holdout_service, planning_service
 from hp.application.dataset_service import build_outcomes, build_targeting, offer_skus
 from hp.application.guardrail_service import monitor, summary_lines
 from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
@@ -12,6 +14,7 @@ from hp.application.reports.evaluation_report import render_report
 from hp.domain.engine.state import new_state
 from hp.domain.experiment.decision import DECISIONS, decide
 from hp.domain.experiment.estimation import estimate
+from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import assign, hmac_uniform, pseudonymize
 from hp.domain.offer.payloads import offer_payload
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
@@ -53,6 +56,7 @@ class DecisionEngine:
         else:
             raise RuntimeError(f"State tidak dikenal: {s}")
         self._production_rollouts(ds, lines, as_of)
+        self._holdout_evaluations(lines, as_of)
         self.save()
         return out
 
@@ -260,11 +264,12 @@ class DecisionEngine:
         for p in self.state["production"]:
             if as_of < pd.Timestamp(p["next_rollout"]):
                 continue
-            cfg = p["cfg"]
+            cfg = copy.deepcopy(p["cfg"])
+            cfg["eligibility"]["global_holdout_share"] = None
             scored, meta = build_targeting(ds, lines, cfg, as_of, self.secret)
             e = scored[scored["eligible"] & (scored["s_flag"] == 1)].copy()
             ids = e["account_id"].astype(str).to_numpy()
-            e["holdout"] = hmac_uniform(ids, self.secret, f"{p['experiment_id']}|global_holdout") < self.gov["global_holdout_share"]
+            e["holdout"] = global_holdout_mask(ids, self.secret, self.gov["global_holdout_share"])
             e["account_pid"] = pseudonymize(ids, self.secret)
             run = self.storage.new_run(as_of, f"production_{p['category']}")
             pay = offer_payload(e[~e["holdout"]], cfg["offer"], p["experiment_id"] + "-PROD", as_of,
@@ -276,5 +281,35 @@ class DecisionEngine:
                 [f"- Policy {meta['policy_version']}, penerima {len(pay):,}, holdout {int(e['holdout'].sum()):,}.",
                  "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
             self.storage.write(run, files)
+            p.setdefault("rollout_runs", []).append(run)
             p["next_rollout"] = str((as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"])).date())
             self._log(as_of, "PRODUCTION_ROLLOUT", category=p["category"], recipients=int(len(pay)))
+
+    def _holdout_evaluations(self, lines, as_of) -> None:
+        every = int(self.gov.get("holdout_eval_every_days") or holdout_service.EVAL_EVERY_DAYS)
+        for p in list(self.state["production"]):
+            if not p.get("rollout_runs") or not holdout_service.due(p, as_of, every):
+                continue
+            pop = pd.concat([self.storage.read_frame(r, "global_holdout_log.csv") for r in p["rollout_runs"]],
+                            ignore_index=True)
+            res = holdout_service.evaluate(lines, pop[["account_pid", "holdout"]], p["category"], p["since"], as_of,
+                                           self.secret)
+            actions = ["- Evaluasi berikutnya dijadwalkan otomatis oleh mesin."]
+            if res["verdict"] == "NEGATIVE":
+                self.state["production"].remove(p)
+                actions = [f"- **App team**: hentikan rollout produksi kategori {p['category']} mulai hari ini.",
+                           "- Kebijakan dihentikan karena dampak kumulatifnya terhadap kontribusi bersih negatif."]
+            run = self.storage.new_run(as_of, f"holdout_{p['category']}")
+            files = {"holdout_evaluation.json": res}
+            files.update(packs.status_files(f"Evaluasi global holdout: {p['category']}",
+                                            holdout_service.summary_lines(res) + actions))
+            self.storage.write(run, files)
+            p["holdout_last_eval"] = str(pd.Timestamp(as_of).date())
+            p.setdefault("holdout_results", []).append(
+                {"as_of": res["as_of"], "verdict": res["verdict"], "est": res["total"]["est"],
+                 "ci": res["total"]["ci"], "waiting_for_discount": res["waiting_for_discount"]})
+            self._log(as_of, "HOLDOUT_EVAL", category=p["category"], verdict=res["verdict"],
+                      est=res["total"]["est"], ci=res["total"]["ci"], waiting_for_discount=res["waiting_for_discount"])
+            if res["verdict"] == "NEGATIVE":
+                self._log(as_of, "PRODUCTION_STOP", category=p["category"], reason="holdout_negative")
+

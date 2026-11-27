@@ -39,6 +39,7 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
         cfg["offer"].update({"category": c, "discount_pct": d, "max_units_per_voucher": gov["max_units_per_voucher"],
                              "funding_source": cfg["offer"].get("funding_source") or "retailer",
                              "variable_cost_per_assigned_account": gov["variable_cost_per_assigned_account_rp"]})
+        cfg["eligibility"]["global_holdout_share"] = gov.get("global_holdout_share")
         hist, mh, scored0, m0 = historical_frame_full(ds, lines, cfg, as_of, secret)
         N = int(m0["n_eligible"])
         st = power.stratum_stats(hist) if (hist["s_flag"] == 1).sum() > 2 and (hist["s_flag"] == 0).sum() > 2 else None
