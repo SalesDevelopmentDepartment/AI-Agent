@@ -41,6 +41,10 @@ def _account_features_cached(lines: pd.DataFrame, as_of) -> pd.DataFrame:
     return _ACCT_CACHE[key]
 
 
+def account_profile(lines: pd.DataFrame, as_of) -> pd.DataFrame:
+    return _account_features_cached(lines, as_of)
+
+
 def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: bytes) -> tuple[pd.DataFrame, dict]:
     acct = _account_features_cached(lines, as_of)
     t = cfg["targeting"]

@@ -260,7 +260,7 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/fai-fairness` |
 | Ukuran keberhasilan | Kesenjangan manfaat antarwilayah |
@@ -287,6 +287,19 @@ Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerim
 
 - Laporan fairness per siklus
 - Peringatan ketimpangan
+
+**Sudah dibangun**
+
+- Laporan fairness setiap peluncuran eksperimen dan rollout produksi
+- Kelompok: region, format toko, masa menjadi member, kuartil belanja 12 bulan
+- Coverage dilaporkan terpisah dari fairness
+- Peringatan ketimpangan dengan aturan 80% dan uji signifikansi, untuk ditinjau pemilik governance
+- Pemeriksaan kedalaman diskon seragam; harga dasar tidak dipersonalisasi
+
+**Yang harus dikerjakan**
+
+- [ ] Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL)
+- [ ] Tampilan laporan fairness di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

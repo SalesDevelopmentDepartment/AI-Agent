@@ -90,7 +90,7 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
         accounts[c] = accounts[c].astype(bool)
     accounts["account_id"] = accounts["account_id"].astype("string")
     accounts["household_id"] = accounts["household_id"].astype("string")
-    stores = _query_frame(con, "SELECT store_id, store_code FROM core.dim_store", {})
+    stores = _query_frame(con, "SELECT store_id, store_code, region, store_type FROM core.dim_store", {})
     store_map = dict(zip(stores["store_id"].astype(str), stores["store_code"].astype(str)))
     products = _query_frame(con, PRODUCTS_SQL, {})
     store_sku = _copy_frame(con, STORE_SKU_SQL, params)
@@ -116,5 +116,7 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
     info.update({"share_sales_cogs_imputed": float(cogs_missing or 0.0), "identity_share_sales": float(ident or 0.0),
                  "n_lines_all_customers_365d": int(n_total), "population": "app_members",
                  "assume_app_consent": bool(assume_app_consent)})
-    ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines}
+    ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines,
+          "stores": pd.DataFrame({"store_id": stores["store_code"].astype(str), "region": stores["region"],
+                                  "store_type": stores["store_type"]})}
     return ds, prepared, info

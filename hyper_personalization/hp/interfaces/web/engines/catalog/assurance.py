@@ -74,7 +74,7 @@ MODULES = [
         deps=["experiment"],
     ),
     module(
-        "fairness", "FAI", "Fairness Monitor", L, 1, "planned",
+        "fairness", "FAI", "Fairness Monitor", L, 1, "partial",
         question="Apakah manfaat personalisasi terbagi secara wajar dan tidak menjadi diskriminasi harga?",
         summary="Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerima offer, dipisahkan dari isu akurasi.",
         metric="Kesenjangan manfaat antarwilayah", channel="Mesin internal",
@@ -82,6 +82,13 @@ MODULES = [
         outputs=["Laporan fairness per siklus", "Peringatan ketimpangan"],
         flow=[("Agregasi", "Manfaat per wilayah dan toko."), ("Bandingkan", "Terhadap populasi eligible."), ("Laporkan", "Ketimpangan yang melewati batas.")],
         source=["Dokumen §10.1 risiko dan kontrol", "Kesepakatan: fairness monitoring, dua konsep dipisahkan"],
+        built=["Laporan fairness setiap peluncuran eksperimen dan rollout produksi",
+               "Kelompok: region, format toko, masa menjadi member, kuartil belanja 12 bulan",
+               "Coverage dilaporkan terpisah dari fairness",
+               "Peringatan ketimpangan dengan aturan 80% dan uji signifikansi, untuk ditinjau pemilik governance",
+               "Pemeriksaan kedalaman diskon seragam; harga dasar tidak dipersonalisasi"],
+        pending=["Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL)",
+                 "Tampilan laporan fairness di UI"],
         deps=["promotion"],
     ),
     module(
