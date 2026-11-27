@@ -11,7 +11,13 @@ Setelah clone, aktifkan hook commit dari root repo `AI-Agent`:
 git config core.hooksPath .githooks
 ```
 
-Hook menolak commit di branch modul yang pesannya tidak diawali kode modul.
+Ada dua hook:
+
+- `commit-msg` menolak commit di branch modul yang pesannya tidak diawali kode modul.
+- `pre-push` menolak push langsung ke `main`. Semua perubahan masuk ke `main` melalui pull request.
+
+Repo ini berada di organisasi GitHub paket gratis, sehingga penguncian `main` di sisi GitHub (branch protection)
+tidak tersedia untuk repo privat. Penguncian dilakukan oleh hook ini dan oleh disiplin review.
 
 ## 2. Format pesan commit
 
@@ -107,4 +113,5 @@ Waktu sinkronisasi terakhir dan statusnya terlihat di judul panel **Aktivitas ti
 - Data member, PII, hasil ekstrak, folder `data/` dan `outputs/`, serta file `*_RESTRICTED.csv`.
 - Komentar di skrip, file kode di atas 500 baris, dan pelanggaran aturan lapisan Clean Architecture.
 - Atribusi alat bantu otomatis di pesan commit atau isi repo.
-- Force push ke `main`.
+- Push langsung atau force push ke `main`. Pengecualian darurat (`HP_ALLOW_MAIN_PUSH=1`) hanya dengan
+  persetujuan kedua anggota tim.
