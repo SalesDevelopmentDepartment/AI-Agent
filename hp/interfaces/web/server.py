@@ -11,6 +11,8 @@ from hp.application.explain_service import to_builtin
 from hp.interfaces.web.platform import Platform
 
 STATIC = (Path(__file__).resolve().parent / "static").resolve()
+LOCAL = frozenset({"127.0.0.1", "::1"})
+WRITE_ROUTES = frozenset({"governance"})
 TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml"}
 
 
@@ -21,7 +23,9 @@ def resolve_static(rel: str) -> Path | None:
     return p
 
 
-def make_handler(platform: Platform):
+def make_handler(platform: Platform, editors: frozenset = frozenset()):
+    fixed = frozenset(editors)
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             pass
@@ -38,6 +42,9 @@ def make_handler(platform: Platform):
         def _json(self, obj, code: int = 200) -> None:
             self._send(code, json.dumps(to_builtin(obj), ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+        def _can_edit(self) -> bool:
+            return self.client_address[0] in (LOCAL | fixed | platform.editors())
+
         def _body(self) -> dict:
             n = int(self.headers.get("Content-Length") or 0)
             return json.loads(self.rfile.read(n) or b"{}")
@@ -46,10 +53,12 @@ def make_handler(platform: Platform):
             try:
                 parts = [p for p in path.split("/") if p][1:]
                 if parts == ["platform"]:
-                    return self._json(platform.info())
+                    return self._json({**platform.info(), "viewer": {"can_edit": self._can_edit()}})
                 if len(parts) >= 3 and parts[0] == "engines":
                     app = platform.engine(parts[1])
-                    body = self._body() if method == "POST" else {}
+                    if method == "POST" and "/".join(parts[2:]) in WRITE_ROUTES and not self._can_edit():
+                        return self._json({"error": "Perubahan hanya dapat disimpan dari komputer server. Simulasi tetap dapat dijalankan."}, 403)
+                    body = {**self._body(), "author": platform.author_for(self.client_address[0])} if method == "POST" else {}
                     return self._json(app.handle(method, "/".join(parts[2:]), query, body))
                 raise FileNotFoundError(path)
             except FileNotFoundError as e:
@@ -84,10 +93,13 @@ def make_handler(platform: Platform):
     return Handler
 
 
-def serve(platform: Platform, host: str, port: int) -> None:
+def serve(platform: Platform, host: str, port: int, editors: frozenset = frozenset()) -> None:
     platform.start()
-    httpd = ThreadingHTTPServer((host, port), make_handler(platform))
-    print(f"Platform berjalan di http://{host}:{port}  (Ctrl+C untuk berhenti)")
+    httpd = ThreadingHTTPServer((host, port), make_handler(platform, editors))
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    print(f"Platform berjalan di http://{shown}:{port}  (Ctrl+C untuk berhenti)")
+    if host in ("0.0.0.0", "::"):
+        print("Terbuka untuk jaringan lokal; perubahan governance hanya dari komputer ini" + (f" dan {', '.join(sorted(editors))}" if editors else ""))
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

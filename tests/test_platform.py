@@ -26,6 +26,8 @@ class FakeEngine:
     def handle(self, method, route, query, body):
         if route == "echo":
             return {"method": method, "body": body, "q": query.get("x", [None])[0]}
+        if route == "governance":
+            return {"saved": True}
         if route == "boom":
             raise RuntimeError("belum siap")
         raise FileNotFoundError(route)
@@ -85,7 +87,7 @@ def test_engine_routes_dispatch_and_errors(base):
     code, body = _get(base + "/api/engines/promotion/echo?x=1")
     assert code == 200 and json.loads(body) == {"method": "GET", "body": {}, "q": "1"}
     code, body = _get(base + "/api/engines/promotion/echo", {"a": 1})
-    assert json.loads(body)["body"] == {"a": 1}
+    assert json.loads(body)["body"] == {"a": 1, "author": None}
     assert _get(base + "/api/engines/promotion/boom")[0] == 409
     assert _get(base + "/api/engines/promotion/nope")[0] == 404
     assert _get(base + "/api/engines/winback/status")[0] == 404
@@ -107,3 +109,40 @@ def test_static_path_traversal_blocked(base):
         r = c.getresponse()
         body = r.read()
         assert r.status == 404 and b"import" not in body
+
+
+def test_write_routes_are_limited_to_editors(monkeypatch):
+    import hp.interfaces.web.server as server
+    monkeypatch.setattr(server, "LOCAL", frozenset())
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(Platform({"promotion": FakeEngine()})))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        code, body = _get(url + "/api/platform")
+        assert code == 200 and json.loads(body)["viewer"]["can_edit"] is False
+        assert _get(url + "/api/engines/promotion/governance", {"overrides": {}})[0] == 403
+        assert _get(url + "/api/engines/promotion/echo", {"a": 1})[0] == 200
+    finally:
+        httpd.shutdown()
+
+
+def test_local_client_can_edit(base):
+    code, body = _get(base + "/api/platform")
+    assert json.loads(body)["viewer"]["can_edit"] is True
+    assert _get(base + "/api/engines/promotion/governance", {"overrides": {}})[0] == 200
+
+
+def test_team_member_ip_grants_edit_rights(monkeypatch, tmp_path):
+    import hp.interfaces.web.server as server
+    monkeypatch.setattr(server, "LOCAL", frozenset())
+    team = tmp_path / "team.json"
+    team.write_text(json.dumps({"members": [{"name": "B", "ip": "127.0.0.1"}]}), encoding="utf-8")
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(Platform({"promotion": FakeEngine()}, team_path=team)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{httpd.server_address[1]}"
+    try:
+        data = json.loads(_get(url + "/api/platform")[1])
+        assert data["viewer"]["can_edit"] is True and "ip" not in data["team"]["members"][0]
+        assert _get(url + "/api/engines/promotion/governance", {"overrides": {}})[0] == 200
+    finally:
+        httpd.shutdown()

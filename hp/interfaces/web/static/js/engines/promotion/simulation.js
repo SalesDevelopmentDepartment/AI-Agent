@@ -51,7 +51,7 @@ export async function render(root, ctx) {
       <span id="chg" class="small muted" style="min-width:150px">Belum ada perubahan</span>
       <button class="btn" id="calc">${icon("gauge")}Hitung ulang penuh</button><button class="btn ghost" id="reset">Kembalikan</button>
       <input class="note" id="note" placeholder="Alasan perubahan (wajib untuk menyimpan)" style="flex:1;min-width:220px">
-      <button class="btn primary" id="save" disabled>${icon("check")}Simpan sebagai governance aktif</button></div></div>
+      ${ctx.platform?.viewer?.can_edit === false ? `<span class="pill plain idle">Hanya-lihat · simpan dari komputer server</span>` : `<button class="btn primary" id="save" disabled>${icon("check")}Simpan sebagai governance aktif</button>`}</div></div>
     <div id="res" class="mt"></div>
     <div class="card mt2"><div class="card-h"><h3>Riwayat perubahan governance</h3><span class="sub">siapa, kapan, apa, dan mengapa</span></div>${history(g.history)}</div>`;
 
@@ -66,7 +66,7 @@ export async function render(root, ctx) {
     });
     LEVERS.forEach((k) => root.querySelector(`[data-f="${k}"]`).classList.toggle("changed", k in o));
     root.querySelector("#chg").textContent = Object.keys(o).length ? `${Object.keys(o).length} parameter diubah` : "Belum ada perubahan";
-    root.querySelector("#save").disabled = !Object.keys(o).length;
+    (root.querySelector("#save") || {}).disabled = !Object.keys(o).length;
     return o;
   };
   const drawPreview = () => {
@@ -89,7 +89,7 @@ export async function render(root, ctx) {
     out.innerHTML = loader("Mesin menghitung ulang rencana");
     try { out.innerHTML = compare(await ctx.store.post("plan", { overrides: overrides() })); } catch (e) { out.innerHTML = errorBox(e); }
   };
-  root.querySelector("#save").onclick = async () => {
+  (root.querySelector("#save") || {}).onclick = async () => {
     const note = root.querySelector("#note").value.trim();
     if (!note) { toast("Tuliskan alasan perubahan agar tercatat di riwayat"); root.querySelector("#note").focus(); return; }
     try {

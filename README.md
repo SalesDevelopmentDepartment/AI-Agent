@@ -29,7 +29,7 @@ IDLE ──plan──> gate data? kategori layak? Ramadan?  ──NO_GO/POSTPONE
 ## Menjalankan
 
 ```
-python -m pytest -q                 # 39 tes (termasuk tes arsitektur)
+python -m pytest -q                 # termasuk tes arsitektur
 python -m hp demo                   # simulasi mesin 7 bulan pada data sintetis -> outputs/engine_demo/
 
 # Produksi: jadwalkan harian
@@ -67,9 +67,23 @@ dinyalakan); setelah itu setiap halaman dan simulasi terbuka dalam hitungan deti
 | Aktivitas tim | Modul yang sedang dikerjakan, penanggung jawab, kontributor, commit dan pull request per modul, dibaca langsung dari git |
 
 UI hanya membaca database (cukup user read-only), hanya menampilkan agregat, dan secara default hanya dapat diakses
-dari komputer yang menjalankannya. Untuk dibuka dari komputer lain di jaringan internal: `--host 0.0.0.0`.
+dari komputer yang menjalankannya.
+
+Akses tim di jaringan kantor:
+
+```
+.\scripts\ui_lan.ps1 -SetupFirewall    # sekali, PowerShell sebagai Administrator
+.\scripts\ui_lan.ps1                   # setiap kali menyalakan UI
+```
+
+Skrip menarik `main` terbaru, meminta kredensial yang belum ada di environment, membuka UI di `0.0.0.0`, dan
+menampilkan alamat yang dibagikan ke tim. Firewall hanya dibuka untuk subnet lokal (ubah dengan
+`-RemoteAddress "192.168.85.0/24,192.168.86.0/24"`). Komputer lain mendapat mode hanya-lihat: semua halaman dan
+simulasi dapat dibuka, tetapi perubahan governance hanya dapat disimpan dari komputer server atau IP yang
+terdaftar sebagai anggota tim di `config/team.json` (lihat onboarding developer).
 Mode tanpa database: `python -m hp ui --source synthetic`.
 Alur kerja tim, branch per modul, dan cara UI ter-update: [docs/06_alur_kerja_tim.md](docs/06_alur_kerja_tim.md).
+Developer baru: [docs/07_onboarding_developer.md](docs/07_onboarding_developer.md).
 
 ## Yang ditulis mesin (per tanggal di folder state)
 

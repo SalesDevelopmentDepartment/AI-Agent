@@ -40,7 +40,7 @@ function sidebar() {
     <nav><a class="item ${!eng ? "active" : ""}" href="#/">${icon("home", "")}<span class="name">Beranda platform</span></a>
       <div class="group">Mesin aktif</div>${p.engines.filter((e) => e.live).map(item).join("")}
       <div class="group">Peta program</div>${p.layers.map(group).join("")}</nav>
-    <div class="foot">Semua keputusan berjalan di dalam batas governance.<br>Data internal · akses lokal</div>`;
+    <div class="foot">Semua keputusan berjalan di dalam batas governance.<br>Data internal · ${p.viewer?.can_edit === false ? "mode hanya-lihat" : "komputer server"}</div>`;
   side.querySelectorAll("svg").forEach((s) => { s.style.width = "18px"; s.style.height = "18px"; });
 }
 

@@ -93,9 +93,9 @@ class PromotionEngineApp:
             return {"baseline": self.baseline, "scenario": scenario,
                     "diff": explain_service.compare(self.baseline, scenario), "overrides": overrides}
 
-    def save_governance(self, overrides: dict, note: str) -> dict:
+    def save_governance(self, overrides: dict, note: str, author: str | None = None) -> dict:
         new = apply_overrides(self.governance(), overrides)
-        result = self.gov_store.save(new, note, os.environ.get("USERNAME") or os.environ.get("USER") or "unknown")
+        result = self.gov_store.save(new, note, author or os.environ.get("USERNAME") or os.environ.get("USER") or "unknown")
         if result["saved"]:
             with self.lock:
                 self.baseline = self._overview = None
@@ -129,7 +129,7 @@ class PromotionEngineApp:
         else:
             routes = {
                 "plan": lambda: self.plan(body.get("overrides") or {}),
-                "governance": lambda: self.save_governance(body.get("overrides") or {}, body.get("note") or ""),
+                "governance": lambda: self.save_governance(body.get("overrides") or {}, body.get("note") or "", body.get("author")),
             }
         if route not in routes:
             raise FileNotFoundError(route)

@@ -16,8 +16,15 @@ def branch_name(meta: dict) -> str:
 def load_team(path: str | Path | None) -> dict:
     if not path or not Path(path).is_file():
         return {"members": [], "assignments": {}}
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except ValueError:
+        return {"members": [], "assignments": {}}
     return {"members": data.get("members", []), "assignments": data.get("assignments", {})}
+
+
+def editor_ips(team: dict) -> frozenset:
+    return frozenset(m["ip"] for m in team["members"] if m.get("ip"))
 
 
 def _classify(subject: str, by_code: dict, by_branch: dict) -> tuple[dict | None, str, str | None]:
