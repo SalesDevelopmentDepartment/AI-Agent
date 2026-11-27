@@ -1,6 +1,6 @@
 # Program Hyper-Personalization PEPITO
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Dokumen ini adalah ruang lingkup yang disepakati: semua modul yang akan dibangun, urutan pembangunannya, kriteria selesai setiap tahap, dan pembagian kerja tim. Sumbernya adalah dokumen strategi `Hyper_Personalization_Retail_Strategy_ML_AI_PEPITO_Internal_Development.docx` dan kesepakatan diskusi yang tercatat di [decision log](../00_decision_log.md).
 
@@ -197,4 +197,4 @@ Pekerjaan dikerjakan berurutan per tahap. Modul di tahap yang belum dimulai tida
 
 ## Cara mengerjakan
 
-Alur branch, commit, dan pull request: [06_alur_kerja_tim.md](../06_alur_kerja_tim.md). Persiapan developer: [07_onboarding_developer.md](../07_onboarding_developer.md). Setiap pull request yang menyelesaikan pekerjaan memindahkan butir dari `pending` ke `built` di katalog, lalu menjalankan `python -m hp docs` agar dokumen ini ikut diperbarui.
+Alur branch, commit, dan pull request: [06_alur_kerja_tim.md](../06_alur_kerja_tim.md). Persiapan developer: [07_onboarding_developer.md](../07_onboarding_developer.md). Setiap pull request yang menyelesaikan pekerjaan memindahkan butir dari `pending` ke `built` di katalog, lalu menjalankan `uv run hp docs` agar dokumen ini ikut diperbarui.

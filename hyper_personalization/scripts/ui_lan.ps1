@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv belum terpasang. Jalankan: winget install astral-sh.uv" }
 $RuleName = "PEPITO Decision Intelligence UI"
 
 if ($SetupFirewall) {
@@ -35,6 +36,9 @@ if (-not $NoPull) {
     }
 }
 
+uv sync --quiet
+if ($LASTEXITCODE -ne 0) { throw "uv sync gagal" }
+
 function Set-IfMissing($name, $default, [switch]$Secret) {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) {
         if ($Secret) {
@@ -58,4 +62,4 @@ Write-Host "  http://$($env:COMPUTERNAME.ToLower()):$Port`n"
 
 $editorArgs = @()
 foreach ($e in $Editor) { $editorArgs += @("--editor", $e) }
-python -m hp ui --source pg --assume-app-consent --state outputs/shadow --host 0.0.0.0 --port $Port --auto-pull @editorArgs
+uv run hp ui --source pg --assume-app-consent --state outputs/shadow --host 0.0.0.0 --port $Port --auto-pull @editorArgs

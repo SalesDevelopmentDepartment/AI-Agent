@@ -1,6 +1,6 @@
 # 2. Mesin Aksi
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Setiap mesin memutuskan satu jenis tindakan dan wajib membuktikan nilainya lewat eksperimen sebelum masuk produksi.
 

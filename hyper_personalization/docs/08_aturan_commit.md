@@ -11,7 +11,13 @@ Setelah clone, aktifkan hook commit dari root repo `AI-Agent`:
 git config core.hooksPath .githooks
 ```
 
-Hook menolak commit di branch modul yang pesannya tidak diawali kode modul.
+Ada dua hook:
+
+- `commit-msg` menolak commit di branch modul yang pesannya tidak diawali kode modul.
+- `pre-push` menolak push langsung ke `main`. Semua perubahan masuk ke `main` melalui pull request.
+
+Repo ini berada di organisasi GitHub paket gratis, sehingga penguncian `main` di sisi GitHub (branch protection)
+tidak tersedia untuk repo privat. Penguncian dilakukan oleh hook ini dan oleh disiplin review.
 
 ## 2. Format pesan commit
 
@@ -45,7 +51,7 @@ berkode.
 git fetch origin
 git switch modul/c36-c360
 git merge origin/main
-python -m pytest -q
+uv run pytest -q
 git commit -m "[C36] Tambah pemetaan consent per tujuan"
 git push
 ```
@@ -61,7 +67,7 @@ menyelesaikan sebuah pekerjaan:
 2. Pindahkan butir yang selesai dari `pending` ke `built`.
 3. Ubah `status` bila perlu: `planned` menjadi `partial` saat bagian pertama selesai, `partial` menjadi `built`
    saat `pending` kosong.
-4. Jalankan `python -m hp docs`, lalu `python -m pytest -q`. Tes gagal bila dokumen program tidak diperbarui.
+4. Jalankan `uv run hp docs`, lalu `uv run pytest -q`. Tes gagal bila dokumen program tidak diperbarui.
 5. Commit perubahan katalog dan dokumen bersama kode yang menyelesaikannya.
 
 Contoh untuk C36 setelah pemetaan consent selesai. Sebelum:
@@ -107,4 +113,5 @@ Waktu sinkronisasi terakhir dan statusnya terlihat di judul panel **Aktivitas ti
 - Data member, PII, hasil ekstrak, folder `data/` dan `outputs/`, serta file `*_RESTRICTED.csv`.
 - Komentar di skrip, file kode di atas 500 baris, dan pelanggaran aturan lapisan Clean Architecture.
 - Atribusi alat bantu otomatis di pesan commit atau isi repo.
-- Force push ke `main`.
+- Push langsung atau force push ke `main`. Pengecualian darurat (`HP_ALLOW_MAIN_PUSH=1`) hanya dengan
+  persetujuan kedua anggota tim.

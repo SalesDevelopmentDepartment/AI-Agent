@@ -2,10 +2,10 @@ name: hyper_personalization
 
 on:
   pull_request:
-    paths: ["hyper_personalization/**", ".github/workflows/tests.yml"]
+    paths: ["hyper_personalization/**", ".github/workflows/hyper_personalization.yml"]
   push:
     branches: [main]
-    paths: ["hyper_personalization/**", ".github/workflows/tests.yml"]
+    paths: ["hyper_personalization/**", ".github/workflows/hyper_personalization.yml"]
 
 jobs:
   pytest:
@@ -17,11 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
-      - run: pip install numpy pandas pytest
-      - run: python -m pytest -q
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -q
 
   commit-rules:
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'modul/')

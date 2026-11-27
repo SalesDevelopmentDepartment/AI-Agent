@@ -1,6 +1,6 @@
 # 4. Pengalaman Pelanggan
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Titik sentuh tempat keputusan mesin sampai ke pelanggan dan exposure-nya tercatat.
 

@@ -75,7 +75,7 @@ def test_program_docs_are_in_sync_with_catalog():
     root = Path(__file__).resolve().parents[1]
     stale = [name for name, text in render(root / "config/team.json").items()
              if not (root / OUT / name).is_file() or (root / OUT / name).read_text(encoding="utf-8") != text]
-    assert not stale, f"jalankan python -m hp docs: {stale}"
+    assert not stale, f"jalankan uv run hp docs: {stale}"
 
 
 def test_every_module_has_an_owner():
@@ -154,3 +154,21 @@ def test_auto_pull_fast_forwards_clean_main_only(tmp_path):
     result = GitActivity(server, auto_pull=True).sync()
     assert result["pulled"] is True and (server / "h.txt").is_file()
     assert (server / "f.txt").read_text(encoding="utf-8") == "governance lokal"
+
+
+PRE_PUSH = Path(__file__).resolve().parents[2] / ".githooks" / "pre-push"
+
+
+@pytest.mark.parametrize("remote_ref,env,ok", [
+    ("refs/heads/main", {}, False),
+    ("refs/heads/modul/hld-holdout", {}, True),
+    ("refs/heads/main", {"HP_ALLOW_MAIN_PUSH": "1"}, True),
+])
+def test_pre_push_hook_blocks_direct_push_to_main(remote_ref, env, ok):
+    import os
+    try:
+        r = subprocess.run(["sh", str(PRE_PUSH), "origin", "url"], input=f"refs/heads/x 1 {remote_ref} 0\n",
+                           capture_output=True, text=True, env={**os.environ, **env})
+    except OSError:
+        pytest.skip("sh tidak tersedia")
+    assert (r.returncode == 0) is ok

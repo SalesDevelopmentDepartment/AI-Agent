@@ -1,6 +1,6 @@
 # 3. Orkestrasi Keputusan
 
-> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `uv run hp docs`.
 
 Memilih satu tindakan terbaik per pelanggan dari semua mesin aksi, termasuk pilihan untuk tidak melakukan apa pun.
 
