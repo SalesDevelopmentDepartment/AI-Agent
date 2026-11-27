@@ -19,6 +19,7 @@ class EngineContext:
     secret: bytes
     inventory: InventorySource | None = None
     feedback: FeedbackSource | None = None
+    code_version: str = "tidak diketahui"
     state: dict = field(default_factory=new_state)
 
     def log(self, as_of, event: str, **kw) -> None:

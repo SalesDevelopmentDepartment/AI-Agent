@@ -395,11 +395,14 @@ Registry versi policy, model card otomatis, dan pemantauan drift fitur serta sko
 **Sudah dibangun**
 
 - Versi policy berbasis hash konfigurasi
+- Registry kebijakan: versi kode, hash konfigurasi dan governance, snapshot data, desain, approval, rollback
+- Model card otomatis saat peluncuran dan diperbarui saat keputusan
+- Drift fitur dan skor dengan PSI pada setiap rollout produksi, peringatan waspada dan alert
 
 **Yang harus dikerjakan**
 
-- [ ] Model card otomatis
-- [ ] Monitoring drift
+- [ ] Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5)
+- [ ] Tampilan registry, model card, dan drift di UI
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

@@ -4,7 +4,7 @@ import pandas as pd
 
 from hp.application import action_pack_service as packs
 from hp.application.dataset_service import build_outcomes
-from hp.application.engine import launch
+from hp.application.engine import launch, model_registry
 from hp.application.engine.context import EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
@@ -35,6 +35,7 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform) -> d
     res = estimate(df, an["alpha"], an["n_stages"], stage, an.get("winsor_cap"), an.get("n_bootstrap", 0))
     dec = decide(res["primary"], an["hurdle_per_account"], an["target_ci_halfwidth"],
                  a.get("guardrail", {}).get("suspend", []), stage, an["n_stages"], an.get("min_effect_of_interest"))
+    a["last_estimate"] = {"est": res["primary"]["est"], "ci": list(res["primary"]["ci"])}
     run = ctx.storage.new_run(as_of, f"eval_stage{stage}")
     report = render_report(res, dec, f"Evaluasi {a['experiment_id']} tahap {stage}")
     ctx.log(as_of, f"EVALUATE_STAGE{stage}", experiment_id=a["experiment_id"], decision=dec["code"],
@@ -65,6 +66,7 @@ def finalize(ctx: EngineContext, as_of, dec, report, run) -> dict:
     a = ctx.active
     code = dec["code"]
     nxt = apply_outcome(ctx, code, a, as_of)
+    model_registry.record_decision(ctx, as_of, run, a, code)
     nxt.append("Mesin merencanakan siklus berikutnya pada pemanggilan berikutnya.")
     ctx.storage.write(run, packs.decision_files(
         exp_id=a["experiment_id"], code=code, explanation=dec["penjelasan"], report_md=report,

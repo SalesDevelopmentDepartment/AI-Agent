@@ -7,7 +7,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import holdout_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import fairness_check
+from hp.application.engine import fairness_check, model_registry
 from hp.application.engine.context import EngineContext
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
@@ -41,6 +41,7 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
         p["fairness"] = fairness_check.check(ctx, ds, lines, as_of, run, eligible, pay["account_id"],
                                              cfg["offer"]["discount_pct"], p.get("face_value_max") or 0.0,
                                              p["experiment_id"] + "-PROD")
+        p["drift"] = model_registry.check_drift(ctx, lines, as_of, run, p, scored)
         p.setdefault("rollout_runs", []).append(run)
         p["next_rollout"] = str((as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"])).date())
         ctx.log(as_of, "PRODUCTION_ROLLOUT", category=p["category"], recipients=int(len(pay)))
