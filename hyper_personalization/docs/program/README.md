@@ -144,7 +144,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 
 | Tahap | Modul | Status | Pekerjaan berikutnya |
 |---|---|---|---|
-| 1 | EXL Exposure & Funnel | Sebagian dibangun | Mesin membaca exposure dan melaporkan funnel |
+| 1 | EXL Exposure & Funnel | Sebagian dibangun | Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP) |
 | 1 | EXP Mesin Eksperimen | Sudah dibangun | Pemeliharaan |
 | 1 | FAI Fairness Monitor | Sebagian dibangun | Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL) |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |

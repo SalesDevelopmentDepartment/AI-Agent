@@ -178,7 +178,9 @@ Mesin membaca exposure dan menandai eksperimen yang tidak dapat ditafsirkan jika
 
 **Data yang dibutuhkan**
 
-- offer_exposure dari App
+- Log sinkronisasi voucher loyalty (DBWH)
+- Penukaran promo POS per member
+- Event viewed dari App
 
 **Keluaran**
 
@@ -188,10 +190,16 @@ Mesin membaca exposure dan menandai eksperimen yang tidak dapat ditafsirkan jika
 **Sudah dibangun**
 
 - Struktur exposure dan instruksi pencatatan
+- Funnel harian ditetapkan, terkirim, dilihat, ditukar per cohort
+- Terkirim dari log sinkronisasi loyalty DBWH; voucher gagal dikirim ulang lewat App team bila tingkat gagal melewati batas
+- Ditukar dari fact_sales dengan promo_id eksperimen di config/activation.json
+- Deteksi kontaminasi kelompok pembanding dan funnel di laporan evaluasi
+- Langkah tanpa sumber data dilaporkan tidak terpantau
 
 **Yang harus dikerjakan**
 
-- [ ] Mesin membaca exposure dan melaporkan funnel
+- [ ] Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP)
+- [ ] Promo POS khusus eksperimen dan pencatatan promo_id oleh POS/IT saat pilot
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

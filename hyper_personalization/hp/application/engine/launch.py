@@ -98,8 +98,8 @@ def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:
         if as_of < nxt:
             return {"action": "WAIT_COHORT2", "until": str(nxt.date())}
     end = as_of + pd.Timedelta(days=days)
-    a.update({"t0_c2": str(as_of.date()), "c2_end": str(end.date())})
     run = ctx.storage.new_run(as_of, "launch_cohort2")
+    a.update({"t0_c2": str(as_of.date()), "c2_end": str(end.date()), "cohort2_dir": run})
     launch_cohort(ctx, ds, lines, 2, as_of, end, run)
     ctx.state["status"] = "RUNNING_STAGE2"
     ctx.log(as_of, "LAUNCH_COHORT2", experiment_id=a["experiment_id"], evaluate_on=str(end.date()))

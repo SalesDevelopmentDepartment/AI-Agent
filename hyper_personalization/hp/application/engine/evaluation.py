@@ -38,6 +38,8 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform) -> d
     a["last_estimate"] = {"est": res["primary"]["est"], "ci": list(res["primary"]["ci"])}
     run = ctx.storage.new_run(as_of, f"eval_stage{stage}")
     report = render_report(res, dec, f"Evaluasi {a['experiment_id']} tahap {stage}")
+    if a.get("exposure"):
+        report += "\n## Exposure dan funnel\n\n" + "\n".join(a["exposure"]["summary"]) + "\n"
     ctx.log(as_of, f"EVALUATE_STAGE{stage}", experiment_id=a["experiment_id"], decision=dec["code"],
             theta_H_net=res["primary"]["est"], ci=list(res["primary"]["ci"]))
     if dec["code"] == "CONTINUE_TO_NEXT_STAGE":

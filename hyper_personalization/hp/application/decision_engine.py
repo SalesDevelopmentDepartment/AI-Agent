@@ -4,8 +4,10 @@ import pandas as pd
 
 from hp.application.engine import evaluation, launch, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
+from hp.application.engine.exposure_check import monitor_exposure
 from hp.application.engine.guardrail_check import monitor_active
-from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
+from hp.application.ports import (DeliverySource, EngineStorage, ExposureEventSource, FeedbackSource,
+                                  InventorySource, RedemptionSource)
 from hp.domain.engine.state import new_state
 
 __all__ = ["ASSIGNMENT_FILE", "MAPPING_FILE", "DecisionEngine"]
@@ -16,9 +18,11 @@ RUNNING = ("RUNNING_STAGE1", "RUNNING_STAGE2", "WAIT_COHORT2")
 class DecisionEngine:
     def __init__(self, storage: EngineStorage, base_cfg: dict, gov: dict, secret: bytes,
                  inventory: InventorySource | None = None, feedback: FeedbackSource | None = None,
-                 code_version: str = "tidak diketahui"):
-        self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory, feedback, code_version,
-                                 storage.load_state() or new_state())
+                 redemption: RedemptionSource | None = None, delivery: DeliverySource | None = None,
+                 exposure_events: ExposureEventSource | None = None, code_version: str = "tidak diketahui"):
+        self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory=inventory, feedback=feedback,
+                                 code_version=code_version, state=storage.load_state() or new_state(),
+                                 redemption=redemption, delivery=delivery, exposure_events=exposure_events)
 
     @property
     def state(self) -> dict:
@@ -41,6 +45,7 @@ class DecisionEngine:
                 out = launch.plan_and_launch(self.ctx, ds, lines, prep_info, as_of)
         elif s in RUNNING:
             guard = monitor_active(self.ctx, ds, as_of)
+            monitor_exposure(self.ctx, as_of)
             if guard["suspend"]:
                 out = evaluation.suspend(self.ctx, as_of, guard)
             elif s == "WAIT_COHORT2":

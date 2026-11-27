@@ -103,3 +103,10 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   diuji (waspada >= 0,1, alert >= 0,25). Pada data nyata, PSI populasi Fruit antara 30 Okt dan 27 Nov 2026 adalah
   0,000-0,003 untuk semua fitur, jauh di bawah batas waspada. Alert drift memberi peringatan; penghentian
   kebijakan tetap diputuskan oleh evaluasi global holdout yang mengukur dampak sebenarnya.
+- 2026-11-27: Exposure dan funnel (EXL) memakai data yang sudah ada sebelum menunggu App. Terkirim dibaca dari
+  `RXL_LOYALTY_SYNC_VOUCHER_LOG` di DBWH dengan `voucher_id` sebagai `VOUCHER_CODE`; ditukar dibaca dari
+  `core.fact_sales.promo_id` untuk promo POS khusus eksperimen yang dicatat di `config/activation.json`; dilihat
+  menunggu event App di `ml_stg.hp_offer_exposure`. Pada data nyata, 92,8% dari 2.500 voucher terbaru berhasil
+  tersinkron (dihitung per voucher; per baris log tampak 47% gagal karena percobaan ulang). Tingkat gagal di atas
+  batas governance memicu daftar sinkron ulang untuk App team; penukaran oleh kelompok pembanding dicatat sebagai
+  kontaminasi. Analisis tetap ITT.
