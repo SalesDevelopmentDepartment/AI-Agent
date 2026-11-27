@@ -95,8 +95,10 @@ pending=["Penanganan kartu yang dipakai satu rumah tangga", "Rekonsiliasi dengan
 | Perubahan `config/team.json` digabung ke `main` | Penanggung jawab dan warna di sidebar | Sekitar 2 menit |
 | Perubahan kode mesin atau server Python | Perilaku mesin | Setelah server UI dinyalakan ulang |
 
-UI bersama mengambil perubahan dari GitHub setiap 2 menit dan memperbarui salinannya sendiri dari `main`.
-Pembaruan otomatis ini hanya berjalan bila salinan di komputer server berada di `main` tanpa perubahan lokal.
+UI bersama berjalan dari salinan repo khusus server yang selalu berada di `main`. Salinan itu mengambil
+perubahan dari GitHub setiap 2 menit dan memperbarui dirinya secara fast-forward. Perubahan lokal di server,
+seperti governance yang disimpan dari UI, tetap aman; bila bentrok dengan isi `main`, pembaruan ditunda sampai
+perubahan itu dimasukkan lewat pull request.
 Waktu sinkronisasi terakhir dan statusnya terlihat di judul panel **Aktivitas tim** di beranda.
 
 ## 7. Yang tidak boleh masuk commit

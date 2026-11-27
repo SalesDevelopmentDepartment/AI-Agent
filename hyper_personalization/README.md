@@ -72,9 +72,13 @@ dari komputer yang menjalankannya.
 Akses tim di jaringan kantor:
 
 ```
+.\scripts\setup_ui_server.ps1         # sekali: salinan repo khusus server di ..\AI-Agent-UI
 .\scripts\ui_lan.ps1 -SetupFirewall    # sekali, PowerShell sebagai Administrator
-.\scripts\ui_lan.ps1                   # setiap kali menyalakan UI
+& "..\..\AI-Agent-UI\hyper_personalization\scripts\ui_lan.ps1"   # setiap kali menyalakan UI bersama
 ```
+
+UI bersama selalu dijalankan dari salinan server, bukan dari salinan tempat bekerja, agar UI tetap mengikuti
+`main` saat developer berpindah branch.
 
 Skrip menarik `main` terbaru, meminta kredensial yang belum ada di environment, membuka UI di `0.0.0.0`, dan
 menampilkan alamat yang dibagikan ke tim. Firewall hanya dibuka untuk subnet lokal (ubah dengan

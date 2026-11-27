@@ -142,4 +142,15 @@ def test_auto_pull_fast_forwards_clean_main_only(tmp_path):
     _run(dev, "push", "-q", "origin", "HEAD:main")
     (server / "f.txt").write_text("lokal", encoding="utf-8")
     result = GitActivity(server, auto_pull=True).sync()
-    assert result["pulled"] is False and "perubahan lokal" in result["note"]
+    assert result["pulled"] is False and "bentrok" in result["note"]
+    assert (server / "f.txt").read_text(encoding="utf-8") == "lokal"
+    _run(server, "checkout", "-q", "--", "f.txt")
+    assert GitActivity(server, auto_pull=True).sync()["pulled"] is True
+    (dev / "h.txt").write_text("1", encoding="utf-8")
+    _run(dev, "add", "h.txt")
+    _run(dev, "commit", "-q", "-m", "[HLD] Lain")
+    _run(dev, "push", "-q", "origin", "HEAD:main")
+    (server / "f.txt").write_text("governance lokal", encoding="utf-8")
+    result = GitActivity(server, auto_pull=True).sync()
+    assert result["pulled"] is True and (server / "h.txt").is_file()
+    assert (server / "f.txt").read_text(encoding="utf-8") == "governance lokal"

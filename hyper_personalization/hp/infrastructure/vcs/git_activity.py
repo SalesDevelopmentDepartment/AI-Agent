@@ -47,8 +47,7 @@ class GitActivity:
         target = f"{self.remote}/{self.main}"
         if self._git("rev-parse", "--abbrev-ref", "HEAD").strip() != self.main:
             return {"note": f"server tidak berada di {self.main}"}
-        if self._git("status", "--porcelain", "--untracked-files=no").strip():
-            return {"note": "ada perubahan lokal di server"}
+        dirty = bool(self._git("status", "--porcelain", "--untracked-files=no").strip())
         head, remote = self._git("rev-parse", "HEAD").strip(), self._git("rev-parse", target).strip()
         if not remote or head == remote:
             return {"note": "sudah terbaru"}
@@ -56,7 +55,9 @@ class GitActivity:
             return {"note": "riwayat server menyimpang dari remote"}
         self._git("merge", "--ff-only", "--quiet", target, timeout=60)
         pulled = self._git("rev-parse", "HEAD").strip() == self._git("rev-parse", target).strip()
-        return {"pulled": pulled, "note": "diperbarui dari remote" if pulled else "gagal memperbarui"}
+        if pulled:
+            return {"pulled": True, "note": "diperbarui dari remote"}
+        return {"note": "perubahan lokal di server bentrok dengan main" if dirty else "gagal memperbarui"}
 
     def _commits(self, *rev: str, limit: int = 300) -> list[dict]:
         out = self._git("log", f"-n{limit}", f"--format={FIELDS}", *rev)

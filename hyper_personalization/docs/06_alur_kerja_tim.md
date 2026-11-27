@@ -62,8 +62,9 @@ Kunci `assignments` adalah `id` modul. Kontributor yang melakukan commit di bran
 | Kode mesin atau server lainnya | Setelah server di-restart |
 | Hasil mesin (audiens, rekomendasi) | Setelah job harian berjalan |
 
-Katalog yang dibaca UI adalah salinan di komputer server. UI yang dijalankan dengan `scripts/ui_lan.ps1`
-memperbarui salinan itu dari `main` setiap 2 menit, selama salinan server berada di `main` tanpa perubahan lokal.
+UI bersama berjalan dari salinan repo khusus server yang dibuat dengan `scripts/setup_ui_server.ps1` dan selalu
+berada di `main`. Salinan itu memperbarui dirinya dari `main` setiap 2 menit, sehingga developer bebas bekerja di
+branch mana pun di salinan masing-masing tanpa memengaruhi UI bersama.
 
 ## Aturan repo
 
