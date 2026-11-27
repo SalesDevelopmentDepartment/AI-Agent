@@ -1,7 +1,6 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-data/
-outputs/
-*_RESTRICTED.csv
 .env
+.venv/
+*_RESTRICTED.csv

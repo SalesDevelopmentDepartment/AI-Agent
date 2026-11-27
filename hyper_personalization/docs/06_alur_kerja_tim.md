@@ -3,6 +3,9 @@
 Repo ini satu-satunya sumber progres. Platform UI membaca status modul dari katalog di kode dan aktivitas dari
 riwayat git, sehingga tidak ada laporan progres terpisah yang perlu diisi.
 
+Proyek ini berada di folder `hyper_personalization/` dalam repo `AI-Agent`. Perintah dan path di dokumen ini
+relatif terhadap folder tersebut.
+
 ## Branch per modul
 
 Setiap modul memiliki branch sendiri dengan pola `modul/<kode>-<id>`, misalnya `modul/hld-holdout`.

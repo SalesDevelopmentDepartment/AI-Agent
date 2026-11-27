@@ -66,3 +66,20 @@ def test_git_activity_reads_main_and_module_branches(tmp_path):
 def test_catalog_current_returns_modules():
     data = catalog.current()
     assert len(data["engines"]) == len(ENGINE_CATALOG) and data["layers"]
+
+
+def test_program_docs_are_in_sync_with_catalog():
+    from pathlib import Path
+    from hp.interfaces.cli.program_doc import OUT, render
+    root = Path(__file__).resolve().parents[1]
+    stale = [name for name, text in render(root / "config/team.json").items()
+             if not (root / OUT / name).is_file() or (root / OUT / name).read_text(encoding="utf-8") != text]
+    assert not stale, f"jalankan python -m hp docs: {stale}"
+
+
+def test_every_module_has_an_owner():
+    from pathlib import Path
+    team = load_team(Path(__file__).resolve().parents[1] / "config/team.json")
+    names = {m["name"] for m in team["members"]}
+    assert set(team["assignments"]) == {m["id"] for m in ENGINE_CATALOG}
+    assert set(team["assignments"].values()) <= names

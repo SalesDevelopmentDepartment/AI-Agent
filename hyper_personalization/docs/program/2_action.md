@@ -1,0 +1,495 @@
+# 2. Mesin Aksi
+
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+
+Setiap mesin memutuskan satu jenis tindakan dan wajib membuktikan nilainya lewat eksperimen sebelum masuk produksi.
+
+Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 11.
+
+[Kembali ke ringkasan program](README.md)
+
+### PRM · Personalized Promotion
+
+| | |
+|---|---|
+| Tahap | 3 · Pilot live voucher |
+| Status | Aktif · shadow |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/prm-promotion` |
+| Ukuran keberhasilan | Incremental net contribution per member target |
+| Kanal atau pemakai | In-app offer |
+| Bergantung pada | C36 Customer 360 & Identitas, RDY Data Readiness Gate, AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian, EXP Mesin Eksperimen |
+| Dipakai oleh | LOY Benefit Non-Harga (Poin Loyalty), SUP Promo Dibiayai Supplier, NBA Next Best Action, APP Aktivasi In-App, STO Insight Toko untuk Store Ops, FAI Fairness Monitor |
+
+**Pertanyaan bisnis:** Kategori apa yang layak dipromosikan, kepada member mana, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?
+
+Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo hanya diteruskan jika terbukti menambah kontribusi bersih.
+
+**Alur kerja**
+
+1. **Data**: Transaksi member dipetakan ke identitas (kartu atau nomor HP).
+2. **Audiens**: Member yang dapat dijangkau dan memenuhi syarat aktivitas.
+3. **Targeting**: Member dengan afinitas tinggi yang sudah melewati siklus beli biasanya.
+4. **Kategori**: Margin, level diskon aman, dan statistik historis per departemen.
+5. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
+6. **Keputusan**: Kategori, diskon, dan desain eksperimen terpilih.
+7. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
+8. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
+
+**Data yang dibutuhkan**
+
+- Transaksi member (core.fact_sales)
+- Master member & identitas
+- Produk, toko, stok harian
+
+**Keluaran**
+
+- Daftar voucher untuk App
+- Rencana stok per toko
+- Eksposur diskon untuk Finance
+- Ringkasan keputusan untuk manajemen
+
+**Sudah dibangun**
+
+- Perencanaan siklus dan gate detektabilitas
+- Eksperimen 2 cohort dengan aturan keputusan
+- Paket tindakan per tim
+- Shadow mode pada data nyata
+
+**Yang harus dikerjakan**
+
+- [ ] Integrasi App dan exposure log
+- [ ] Pilot live pertama
+
+**Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.2, §11.1 pilot pertama
+- Kesepakatan: metodologi eksperimen terkunci, mesin memutuskan dan tim mengeksekusi
+
+### BIA · Buy It Again
+
+| | |
+|---|---|
+| Tahap | 3 · Pilot live voucher |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/bia-bia` |
+| Ukuran keberhasilan | Hit rate vs rekomendasi populer |
+| Kanal atau pemakai | In-app recommendation |
+| Bergantung pada | TIM Interval & Waktu Pembelian |
+| Dipakai oleh | APP Aktivasi In-App |
+
+**Pertanyaan bisnis:** Produk apa yang paling mungkin dibeli ulang oleh pelanggan ini dalam kunjungan berikutnya?
+
+Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua kelompok eksperimen sehingga tidak mencemari pengukuran promosi.
+
+**Alur kerja**
+
+1. **Kandidat**: SKU yang pernah dibeli berulang.
+2. **Urutkan**: Frekuensi dan jatuh tempo.
+3. **Tampilkan**: Sama untuk treatment dan kontrol.
+
+**Data yang dibutuhkan**
+
+- Riwayat SKU per member
+- Interval pembelian
+- Stok
+
+**Keluaran**
+
+- Daftar Buy It Again per member untuk App
+
+**Sudah dibangun**
+
+- Daftar Buy It Again per member di paket App
+
+**Yang harus dikerjakan**
+
+- [ ] Backtest hit rate vs popularitas
+- [ ] Dievaluasi sebagai keputusan, bukan daftar statis
+
+**Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.1
+- Kesepakatan: baseline terkuat grocery; SKU uji tidak dikeluarkan dari Buy It Again
+
+### RPL · Replenishment Reminder
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Adi |
+| Branch | `modul/rpl-replenishment` |
+| Ukuran keberhasilan | Incremental repeat purchase & contribution |
+| Kanal atau pemakai | In-app notification |
+| Bergantung pada | TIM Interval & Waktu Pembelian, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | NBA Next Best Action |
+
+**Pertanyaan bisnis:** Kapan member perlu diingatkan untuk membeli ulang produk rutinnya, tanpa perlu diskon?
+
+Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim pengingat yang relevan.
+
+**Alur kerja**
+
+1. **Interval**: Estimasi interval beli per member dengan shrinkage.
+2. **Jatuh tempo**: Member yang mendekati jadwal beli.
+3. **Eksperimen**: Pengingat vs kontrol.
+4. **Evaluasi**: Nilai tambah pengingat.
+
+**Data yang dibutuhkan**
+
+- Interval pembelian per member-kategori
+- Riwayat SKU rutin
+- Ketersediaan stok
+
+**Keluaran**
+
+- Daftar pengingat per member
+- Rencana stok SKU rutin
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.3, §8.1 send a reminder
+- Kesepakatan: aksi tanpa diskon yang paling murah, Tahap 4
+
+### WBK · Win-back
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/wbk-winback` |
+| Ukuran keberhasilan | Retensi 90 hari & incremental contribution |
+| Kanal atau pemakai | In-app offer / notification |
+| Bergantung pada | CLV Risiko Tidak Aktif & CLV, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | NBA Next Best Action |
+
+**Pertanyaan bisnis:** Member mana yang mulai menjauh dan intervensi apa yang paling efektif untuk mengembalikannya?
+
+Mengenali penurunan frekuensi belanja lebih awal dan menguji intervensi retensi yang terukur.
+
+**Alur kerja**
+
+1. **Deteksi**: Penurunan frekuensi relatif terhadap pola member.
+2. **Intervensi**: Benefit non-harga atau voucher terbatas.
+3. **Eksperimen**: Intervensi vs kontrol.
+4. **Evaluasi**: Retensi dan kontribusi.
+
+**Data yang dibutuhkan**
+
+- Segmen RFM
+- Perubahan frekuensi
+- Riwayat respons promo
+
+**Keluaran**
+
+- Daftar member berisiko & intervensi
+- Estimasi nilai yang diselamatkan
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.6, §8.1 win-back
+- Kesepakatan: Tahap 4
+
+### CMP · Complementary Recommendation
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/cmp-complement` |
+| Ukuran keberhasilan | Incremental basket size & contribution |
+| Kanal atau pemakai | In-app recommendation |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | BND Bundle Personal, NBA Next Best Action |
+
+**Pertanyaan bisnis:** Produk pelengkap apa yang paling relevan untuk ditawarkan kepada member berdasarkan belanjanya?
+
+Merekomendasikan produk yang sering dibeli bersama untuk memperbesar keranjang belanja.
+
+**Alur kerja**
+
+1. **Asosiasi**: Pasangan produk dengan lift tinggi.
+2. **Personalisasi**: Disesuaikan dengan keranjang member.
+3. **Eksperimen**: Rekomendasi vs kontrol.
+4. **Evaluasi**: Ukuran keranjang dan kontribusi.
+
+**Data yang dibutuhkan**
+
+- Asosiasi produk per toko
+- Riwayat keranjang member
+- Margin & stok
+
+**Keluaran**
+
+- Rekomendasi pelengkap per member
+- Pasangan produk prioritas untuk Merchandising
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.1, §5.2, §8.1 recommend a complement
+- Kesepakatan: Tahap 4
+
+### DSC · Product Discovery
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/dsc-discovery` |
+| Ukuran keberhasilan | Adopsi produk baru & incremental contribution |
+| Kanal atau pemakai | In-app recommendation |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | NBA Next Best Action |
+
+**Pertanyaan bisnis:** Produk baru apa yang kemungkinan disukai member tetapi belum pernah dibelinya?
+
+Memperkenalkan produk relevan di luar kebiasaan member untuk memperluas pengalaman belanja.
+
+**Alur kerja**
+
+1. **Kemiripan**: Member dengan pola serupa.
+2. **Kandidat**: Produk yang belum pernah dibeli.
+3. **Eksperimen**: Discovery vs kontrol.
+4. **Evaluasi**: Adopsi dan kontribusi.
+
+**Data yang dibutuhkan**
+
+- Kemiripan perilaku antar member
+- Atribut produk
+- Stok
+
+**Keluaran**
+
+- Daftar rekomendasi discovery
+- Kategori dengan potensi penetrasi
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.1, §5.2 collaborative & content-based
+- Kesepakatan: Tahap 4, mengatasi masalah rekomendasi yang sudah jelas
+
+### LOY · Benefit Non-Harga (Poin Loyalty)
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Adi |
+| Branch | `modul/loy-loyalty` |
+| Ukuran keberhasilan | Incremental contribution vs voucher diskon |
+| Kanal atau pemakai | In-app offer |
+| Bergantung pada | PRM Personalized Promotion, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | NBA Next Best Action |
+
+**Pertanyaan bisnis:** Untuk pelanggan yang tetap membeli tanpa diskon, benefit non-harga apa yang menjaga loyalitasnya tanpa membakar margin?
+
+Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan kemungkinan beli tinggi tetapi efek diskon rendah.
+
+**Alur kerja**
+
+1. **Seleksi**: Pelanggan yang tidak butuh diskon.
+2. **Benefit**: Poin atau benefit setara biaya.
+3. **Eksperimen**: Benefit vs voucher vs kontrol.
+4. **Evaluasi**: Kontribusi bersih.
+
+**Data yang dibutuhkan**
+
+- Sistem poin loyalty
+- Hasil eksperimen voucher per segmen
+
+**Keluaran**
+
+- Daftar penerima benefit non-harga
+- Biaya poin untuk Finance
+
+**Pemicu untuk mulai:** Sistem poin dapat diberikan dan dicatat per member melalui App.
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §8.1 give an offer (loyalty point), §8.3 propensity tinggi uplift rendah
+- Kesepakatan: action catalog Tahap 4
+
+### SBS · Rekomendasi Substitusi
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Direncanakan |
+| Penanggung jawab | Adi |
+| Branch | `modul/sbs-substitute` |
+| Ukuran keberhasilan | Penyelamatan penjualan saat stockout |
+| Kanal atau pemakai | In-app recommendation |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Saat produk pilihan pelanggan habis atau kurang sesuai, alternatif apa yang paling tepat?
+
+Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tidak direkomendasikan.
+
+**Alur kerja**
+
+1. **Deteksi**: SKU tidak tersedia atau ditolak.
+2. **Kandidat**: Substitusi dengan atribut serupa.
+3. **Uji**: Substitusi vs tanpa rekomendasi.
+
+**Data yang dibutuhkan**
+
+- Pasangan substitusi
+- Stok store-SKU harian
+- Preferensi merek
+
+**Keluaran**
+
+- Alternatif per SKU per member
+
+**Pemicu untuk mulai:** Data stok store-SKU harian andal dan pasangan substitusi tervalidasi.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.2 substitution, §8.1 recommend a substitute, §8.3 stok rendah
+
+### BND · Bundle Personal
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/bnd-bundle` |
+| Ukuran keberhasilan | Incremental basket size & margin |
+| Kanal atau pemakai | In-app offer |
+| Bergantung pada | CMP Complementary Recommendation, EXP Mesin Eksperimen |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Kombinasi produk apa yang paling bernilai bagi pelanggan ini dan tetap aman untuk margin?
+
+Menyusun kombinasi produk dari afinitas multi-kategori, harga, margin, dan ketersediaan.
+
+**Alur kerja**
+
+1. **Kandidat**: Pasangan pelengkap dengan margin cukup.
+2. **Personalisasi**: Sesuai afinitas member.
+3. **Uji**: Bundle vs kontrol.
+
+**Data yang dibutuhkan**
+
+- Pasangan pelengkap
+- Margin & stok
+- Afinitas multi-kategori
+
+**Keluaran**
+
+- Bundle per member
+- Usulan bundle untuk Merchandising
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.7
+- Kesepakatan: Tahap 6
+
+### SUP · Promo Dibiayai Supplier
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Direncanakan |
+| Penanggung jawab | Adi |
+| Branch | `modul/sup-supplier` |
+| Ukuran keberhasilan | Relevansi & kontribusi bersih setelah dana supplier |
+| Kanal atau pemakai | In-app offer |
+| Bergantung pada | PRM Personalized Promotion, EXP Mesin Eksperimen |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Promo supplier mana yang benar-benar relevan untuk pelanggan, bukan sekadar karena dibiayai?
+
+Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate yang sama dengan offer internal.
+
+**Alur kerja**
+
+1. **Gate**: Relevansi pelanggan lebih dulu.
+2. **Ekonomi**: Margin setelah dana supplier.
+3. **Uji**: Eksperimen yang sama.
+
+**Data yang dibutuhkan**
+
+- Data pendanaan supplier
+- Afinitas member
+- Margin
+
+**Keluaran**
+
+- Offer supplier yang lolos gate
+- Laporan kinerja per supplier
+
+**Pemicu untuk mulai:** Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Kesepakatan: relevance gate untuk promo supplier, mencegah konflik kepentingan
+
+### TCH · Optimasi Waktu & Kanal
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/tch-timing-channel` |
+| Ukuran keberhasilan | Engagement tanpa kenaikan opt-out |
+| Kanal atau pemakai | Semua kanal berizin |
+| Bergantung pada | EXL Exposure & Funnel, CPL Contact Policy & Slot Eksperimen |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Kapan dan melalui kanal apa sebuah pesan paling mungkin berguna tanpa membuat pelanggan jenuh?
+
+Memilih waktu dan kanal berdasarkan respons, izin, dan frequency cap.
+
+**Alur kerja**
+
+1. **Pola**: Waktu respons per member.
+2. **Kanal**: Sesuai izin dan biaya.
+3. **Uji**: Jadwal personal vs tetap.
+
+**Data yang dibutuhkan**
+
+- Exposure log yang matang
+- Preferensi kanal & consent
+- Pola waktu kunjungan
+
+**Keluaran**
+
+- Waktu dan kanal per member
+
+**Pemicu untuk mulai:** Exposure log telah berjalan dan lebih dari satu kanal berizin tersedia.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.5
+- Kesepakatan: Tahap 6, butuh exposure log yang matang

@@ -1,18 +1,19 @@
-## Modul
+## Proyek dan modul
 
-Kode dan nama modul:
+Folder proyek:
+Kode dan nama modul (bila ada):
 
 ## Yang dikerjakan
 
 -
 
-## Pembaruan katalog
+## Khusus hyper_personalization
 
-- [ ] Butir yang selesai dipindah dari `pending` ke `built` di `hp/interfaces/web/engines/catalog/`
-- [ ] Status modul disesuaikan bila berubah
-- [ ] Status tahap di `layers.py` disesuaikan bila kriteria "Selesai jika" sudah terpenuhi
+- [ ] Butir yang selesai dipindah dari `pending` ke `built` di `hyper_personalization/hp/interfaces/web/engines/catalog/`
+- [ ] Status modul dan status tahap di `layers.py` disesuaikan bila berubah
+- [ ] `python -m hp docs` dijalankan agar `docs/program/` ikut diperbarui
 
 ## Bukti
 
-- [ ] `python -m pytest -q` lolos
-- [ ] Tidak ada kredensial, data member, atau file `*_RESTRICTED.csv` di perubahan ini
+- [ ] Tes proyek lolos (`python -m pytest -q` dari folder proyek)
+- [ ] Tidak ada kredensial, data pelanggan, atau file `*_RESTRICTED.csv` di perubahan ini

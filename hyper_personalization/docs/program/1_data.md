@@ -1,0 +1,384 @@
+# 1. Fondasi Data & Intelligence
+
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+
+Memahami pelanggan dan produk. Model di lapisan ini menghasilkan skor, bukan keputusan.
+
+Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 8.
+
+[Kembali ke ringkasan program](README.md)
+
+### C36 · Customer 360 & Identitas
+
+| | |
+|---|---|
+| Tahap | 2 · Data nyata & shadow |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/c36-c360` |
+| Ukuran keberhasilan | Coverage identitas atas penjualan |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | tidak ada |
+| Dipakai oleh | AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
+
+**Pertanyaan bisnis:** Siapa pelanggan ini, di semua kartu dan nomor yang ia pakai, dan apa yang boleh kita lakukan dengan datanya?
+
+Profil pelanggan terpadu yang menjadi kunci bagi semua mesin. Tanpa identitas yang benar, tidak ada personalisasi yang dapat diukur.
+
+**Alur kerja**
+
+1. **Sinkron**: Member DBWH ke dim_member.
+2. **Resolusi**: Kartu dan nomor HP dinormalisasi ke satu kunci.
+3. **Profil**: Fitur per member untuk semua mesin.
+
+**Data yang dibutuhkan**
+
+- Master member DBWH
+- Transaksi POS
+- Status aktivasi app
+
+**Keluaran**
+
+- public.dim_member di PostgreSQL
+- Peta identitas kartu ke nomor HP
+- Profil terpseudonimisasi
+
+**Sudah dibangun**
+
+- dim_member dan sinkronisasi harian dari DBWH
+- Identity map kartu ke HP ternormalisasi (62…)
+- Pseudonimisasi HMAC untuk semua keluaran
+
+**Yang harus dikerjakan**
+
+- [ ] Pemetaan consent dan preferensi resmi
+- [ ] Penanganan kartu yang dipakai satu rumah tangga
+- [ ] Rekonsiliasi dengan laporan penjualan resmi
+
+**Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
+
+**Dasar kesepakatan**
+
+- Dokumen §3 tahap 2, §4.1–4.2
+- Kesepakatan: coverage identitas menjadi metrik kunci dan gate data
+
+### RDY · Data Readiness Gate
+
+| | |
+|---|---|
+| Tahap | 1 · Keandalan mesin |
+| Status | Sudah dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/rdy-readiness` |
+| Ukuran keberhasilan | Gate lolos / gagal per siklus |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | tidak ada |
+| Dipakai oleh | PRM Personalized Promotion, OPS Keandalan Operasi |
+
+**Pertanyaan bisnis:** Apakah data hari ini cukup baik untuk dipakai mengambil keputusan?
+
+Gate otomatis yang menghentikan mesin sebelum bertindak jika kualitas data di bawah batas governance.
+
+**Alur kerja**
+
+1. **Ukur**: Coverage, kelengkapan, imputasi.
+2. **Bandingkan**: Terhadap batas governance.
+3. **Putuskan**: Lanjut atau tahan.
+
+**Data yang dibutuhkan**
+
+- Transaksi terstandar
+- Coverage identitas
+- Imputasi COGS
+
+**Keluaran**
+
+- Status gate per siklus
+- Corong audiens yang dapat dijangkau
+
+**Sudah dibangun**
+
+- Gate coverage identitas dan imputasi COGS
+- Corong audiens consent, app aktif, push opt-in
+- Laporan readiness per siklus
+
+**Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
+
+**Dasar kesepakatan**
+
+- Dokumen §4.3 data readiness gate
+- Kesepakatan: data first, mesin tidak meluncurkan apa pun tanpa gate
+
+### SEG · Segmentasi Pelanggan
+
+| | |
+|---|---|
+| Tahap | 2 · Data nyata & shadow |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/seg-segmentation` |
+| Ukuran keberhasilan | Stabilitas dan daya pembeda segmen |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | tidak ada |
+| Dipakai oleh | CLV Risiko Tidak Aktif & CLV, MIN Merchandising Insight |
+
+**Pertanyaan bisnis:** Kelompok pelanggan apa saja yang kita miliki dan bagaimana perilakunya berubah?
+
+Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clustering bila terbukti menambah pembeda.
+
+**Alur kerja**
+
+1. **RFM**: Skor kuintil per member.
+2. **Clustering**: K-Means atau HDBSCAN sebagai pembanding.
+3. **Validasi**: Stabilitas antarperiode.
+
+**Data yang dibutuhkan**
+
+- Fitur RFM per member
+- Belanja per kategori
+
+**Keluaran**
+
+- Segmen per member
+- Strata eksperimen
+- Pergeseran segmen untuk Merchandising
+
+**Sudah dibangun**
+
+- Segmen RFM per member, termasuk At Risk
+
+**Yang harus dikerjakan**
+
+- [ ] K-Means, GMM, atau HDBSCAN sebagai pembanding RFM
+- [ ] Uji stabilitas segmen pada data nyata
+
+**Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.1, §11.2 urutan 1
+
+### AFF · Afinitas & Asosiasi Produk
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/aff-affinity` |
+| Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | C36 Customer 360 & Identitas |
+| Dipakai oleh | PRP Purchase Propensity, PRM Personalized Promotion, CMP Complementary Recommendation, DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
+
+**Pertanyaan bisnis:** Produk apa yang disukai tiap pelanggan, dan produk apa yang saling melengkapi atau saling menggantikan?
+
+Afinitas kategori per member dan asosiasi antarproduk sebagai bahan rekomendasi pelengkap, substitusi, dan bundle.
+
+**Alur kerja**
+
+1. **Afinitas**: Porsi belanja per kategori dengan shrinkage.
+2. **Asosiasi**: FP-Growth atau co-occurrence per toko.
+3. **Pisahkan**: Pelengkap berbeda dari substitusi.
+
+**Data yang dibutuhkan**
+
+- Baris transaksi per keranjang
+- Hierarki produk
+
+**Keluaran**
+
+- Afinitas kategori per member
+- Pasangan pelengkap dan substitusi
+
+**Sudah dibangun**
+
+- Afinitas kategori per member yang dipakai targeting promosi
+
+**Yang harus dikerjakan**
+
+- [ ] Asosiasi produk FP-Growth atau co-occurrence
+- [ ] Pembeda pelengkap dan substitusi
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.2, §11.2 urutan 2
+
+### TIM · Interval & Waktu Pembelian
+
+| | |
+|---|---|
+| Tahap | 2 · Data nyata & shadow |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/tim-timing` |
+| Ukuran keberhasilan | Akurasi prediksi interval (backtest) |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | C36 Customer 360 & Identitas |
+| Dipakai oleh | PRP Purchase Propensity, PRM Personalized Promotion, BIA Buy It Again, RPL Replenishment Reminder |
+
+**Pertanyaan bisnis:** Kapan pelanggan biasanya membeli ulang suatu kategori, dan apakah ia sudah lewat jadwalnya?
+
+Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Prediksi ini tidak diklaim sebagai pengetahuan tentang stok di rumah pelanggan.
+
+**Alur kerja**
+
+1. **Interval**: Median interval per member-kategori.
+2. **Shrinkage**: Ditarik ke pola kategori bila data sedikit.
+3. **Jatuh tempo**: Bobot overdue untuk targeting.
+
+**Data yang dibutuhkan**
+
+- Riwayat pembelian per member-kategori
+
+**Keluaran**
+
+- Interval dan rasio keterlambatan per member
+- Sinyal jatuh tempo untuk pengingat
+
+**Sudah dibangun**
+
+- Interval dengan shrinkage hierarkis
+- Bobot overdue gain di skor targeting
+
+**Yang harus dikerjakan**
+
+- [ ] Backtest akurasi pada data nyata
+- [ ] Model survival atau BG/NBD bila mengalahkan baseline
+
+**Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.3, §5.1, §11.2 urutan 4
+
+### CLV · Risiko Tidak Aktif & CLV
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Adi |
+| Branch | `modul/clv-churn` |
+| Ukuran keberhasilan | Presisi deteksi & kalibrasi CLV |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | SEG Segmentasi Pelanggan |
+| Dipakai oleh | WBK Win-back, EXE Customer Economics untuk Manajemen |
+
+**Pertanyaan bisnis:** Pelanggan mana yang mulai menjauh dan berapa nilai ekonominya ke depan?
+
+Deteksi penurunan frekuensi relatif terhadap pola pelanggan sendiri, lalu nilai seumur hidup untuk memprioritaskan retensi.
+
+**Alur kerja**
+
+1. **Deteksi**: Perubahan frekuensi.
+2. **Nilai**: BG/NBD + Gamma-Gamma bila mengalahkan baseline.
+3. **Prioritas**: Masukan untuk win-back.
+
+**Data yang dibutuhkan**
+
+- Segmen RFM
+- Frekuensi kunjungan per periode
+
+**Keluaran**
+
+- Skor risiko tidak aktif
+- Estimasi nilai pelanggan
+
+**Sudah dibangun**
+
+- Segmen At Risk dari RFM
+
+**Yang harus dikerjakan**
+
+- [ ] Deteksi perubahan frekuensi per member
+- [ ] CLV BG/NBD + Gamma-Gamma
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §2.6, §5.1, §11.2 urutan 5
+
+### PRP · Purchase Propensity
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Ditunda sampai ada pemicu |
+| Penanggung jawab | Adi |
+| Branch | `modul/prp-propensity` |
+| Ukuran keberhasilan | AUC & kalibrasi pada validasi berbasis waktu |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Seberapa besar kemungkinan pelanggan membeli kategori tertentu dalam horizon tertentu?
+
+Model probabilitas beli. Propensity tidak sama dengan dampak promosi, sehingga model ini tidak pernah memutuskan diskon sendiri.
+
+**Alur kerja**
+
+1. **Label**: Membeli kategori dalam horizon tertentu.
+2. **Model**: Logistic baseline, lalu LightGBM atau CatBoost.
+3. **Bandingkan**: Harus mengalahkan afinitas × interval.
+
+**Data yang dibutuhkan**
+
+- Fitur point-in-time per member-kategori
+
+**Keluaran**
+
+- Probabilitas beli per member-kategori
+
+**Pemicu untuk mulai:** Dibangun hanya jika mengalahkan skor afinitas × interval pada backtest berbasis waktu.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.1, §5.5, §11.2 urutan 3
+- Kesepakatan: model kompleks ditunda sampai baseline terkalahkan
+
+### UPL · Efek per Pelanggan (Uplift)
+
+| | |
+|---|---|
+| Tahap | 5 · Next Best Action |
+| Status | Ditunda sampai ada pemicu |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/upl-uplift` |
+| Ukuran keberhasilan | Qini / uplift gain pada data acak |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | EXP Mesin Eksperimen |
+| Dipakai oleh | OPT Optimasi Offer (MILP) |
+
+**Pertanyaan bisnis:** Untuk pelanggan dengan karakteristik ini, seberapa besar tindakan benar-benar mengubah belanjanya?
+
+Estimasi efek tambahan per pelanggan dari data eksperimen acak. Dipakai hanya jika lebih baik dari tabel efek per segmen.
+
+**Alur kerja**
+
+1. **Data acak**: Hanya dari eksperimen.
+2. **Model**: T, X, atau R-learner, causal forest.
+3. **Uji**: Harus mengalahkan tabel segmen.
+
+**Data yang dibutuhkan**
+
+- Assignment dan outcome dari eksperimen Tahap 3–4
+- Fitur pra-perlakuan
+
+**Keluaran**
+
+- Estimasi efek per pelanggan per aksi
+
+**Pemicu untuk mulai:** Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen.
+
+**Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.3, §5.5, §11.2 urutan 6
+- Kesepakatan: uplift ditunda sampai data heterogenitas cukup

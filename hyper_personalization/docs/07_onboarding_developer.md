@@ -17,9 +17,12 @@ Kredensial hanya disimpan di environment variable atau vault, tidak di repo, fil
 
 ## 2. Lingkungan development
 
+Repo `AI-Agent` berisi beberapa proyek. Proyek ini ada di folder `hyper_personalization/`; semua perintah di bawah
+dijalankan dari folder tersebut.
+
 ```
 git clone https://github.com/SalesDevelopmentDepartment/AI-Agent.git
-cd AI-Agent
+cd AI-Agent/hyper_personalization
 python -m pip install -r requirements.txt pytest
 python -m pytest -q
 ```

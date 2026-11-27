@@ -1,13 +1,18 @@
-name: tests
+name: hyper_personalization
 
 on:
   pull_request:
+    paths: ["hyper_personalization/**", ".github/workflows/tests.yml"]
   push:
     branches: [main]
+    paths: ["hyper_personalization/**", ".github/workflows/tests.yml"]
 
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hyper_personalization
     steps:
       - uses: actions/checkout@v4
         with:

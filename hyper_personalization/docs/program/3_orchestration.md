@@ -1,0 +1,174 @@
+# 3. Orkestrasi Keputusan
+
+> Dokumen ini dihasilkan dari katalog modul (`hp/interfaces/web/engines/catalog/`) dan `config/team.json`. Jangan diubah langsung: ubah katalog, lalu jalankan `python -m hp docs`.
+
+Memilih satu tindakan terbaik per pelanggan dari semua mesin aksi, termasuk pilihan untuk tidak melakukan apa pun.
+
+Rujukan dokumen strategi: Dokumen §8. Jumlah modul: 4.
+
+[Kembali ke ringkasan program](README.md)
+
+### CPL · Contact Policy & Slot Eksperimen
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/cpl-contact` |
+| Ukuran keberhasilan | Opt-out & kontaminasi antareksperimen |
+| Kanal atau pemakai | Semua kanal |
+| Bergantung pada | C36 Customer 360 & Identitas |
+| Dipakai oleh | RPL Replenishment Reminder, WBK Win-back, CMP Complementary Recommendation, DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty), TCH Optimasi Waktu & Kanal, NBA Next Best Action, STR Personalisasi di Toko & POS |
+
+**Pertanyaan bisnis:** Berapa banyak pesan yang boleh diterima pelanggan, dan bagaimana beberapa eksperimen berjalan tanpa saling mencemari?
+
+Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen yang saling eksklusif.
+
+**Alur kerja**
+
+1. **Slot**: Pelanggan dibagi ke slot eksklusif.
+2. **Cap**: Batas frekuensi per periode.
+3. **Prioritas**: Arbitrase sederhana.
+
+**Data yang dibutuhkan**
+
+- Kandidat aksi dari semua mesin
+- Riwayat kontak
+- Consent
+
+**Keluaran**
+
+- Alokasi slot eksperimen
+- Daftar kontak yang diizinkan
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Dokumen §8.3 frequency cap
+- Kesepakatan: contact policy dan eksperimen paralel, Tahap 4
+
+### NBA · Next Best Action
+
+| | |
+|---|---|
+| Tahap | 5 · Next Best Action |
+| Status | Direncanakan |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/nba-nba` |
+| Ukuran keberhasilan | Nilai kebijakan vs aksi tunggal terbaik |
+| Kanal atau pemakai | Semua kanal |
+| Bergantung pada | CPL Contact Policy & Slot Eksperimen, PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Complementary Recommendation, DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty) |
+| Dipakai oleh | BDT Eksplorasi Adaptif (Contextual Bandit), OPT Optimasi Offer (MILP) |
+
+**Pertanyaan bisnis:** Dari semua aksi yang tersedia, tindakan mana yang terbaik untuk setiap member hari ini?
+
+Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin-mesin lain, termasuk pilihan tanpa aksi.
+
+**Alur kerja**
+
+1. **Kandidat aksi**: Aksi dari semua mesin, termasuk tanpa aksi.
+2. **Arbitrase**: Satu aksi per member per periode.
+3. **Eksplorasi**: Sebagian keputusan diacak dengan probabilitas tercatat.
+4. **Evaluasi**: Off-policy & holdout.
+
+**Data yang dibutuhkan**
+
+- Efek per segmen dari setiap mesin
+- Contact policy & frequency cap
+
+**Keluaran**
+
+- Satu aksi utama per member
+- Eksplorasi terkendali untuk pembelajaran
+
+**Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
+
+**Dasar kesepakatan**
+
+- Dokumen §8.1–8.4
+- Kesepakatan: Tahap 5, tabel efek segmen × aksi dari eksperimen
+
+### BDT · Eksplorasi Adaptif (Contextual Bandit)
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Ditunda sampai ada pemicu |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/bdt-bandit` |
+| Ukuran keberhasilan | Regret vs kebijakan tetap |
+| Kanal atau pemakai | Semua kanal |
+| Bergantung pada | NBA Next Best Action, GRD Guardrail |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Bisakah mesin menggeser porsi aksi ke yang lebih baik sambil tetap belajar?
+
+Thompson Sampling atau LinUCB untuk menyeimbangkan eksplorasi dan eksploitasi setelah NBA terbukti.
+
+**Alur kerja**
+
+1. **Prior**: Dari hasil eksperimen.
+2. **Alokasi**: Porsi aksi diperbarui berkala.
+3. **Pengaman**: Guardrail dan batas eksplorasi.
+
+**Data yang dibutuhkan**
+
+- Log keputusan dengan probabilitas
+- Feedback outcome yang andal
+
+**Keluaran**
+
+- Kebijakan alokasi adaptif
+
+**Pemicu untuk mulai:** NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.3, §11.3
+- Kesepakatan: bandit ditunda sampai baseline eksperimen dan guardrail matang
+
+### OPT · Optimasi Offer (MILP)
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Ditunda sampai ada pemicu |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/opt-offer-opt` |
+| Ukuran keberhasilan | Nilai teralokasi vs heuristik |
+| Kanal atau pemakai | Semua kanal |
+| Bergantung pada | NBA Next Best Action, UPL Efek per Pelanggan (Uplift) |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Kombinasi pelanggan, SKU, diskon, dan budget mana yang memaksimalkan nilai dalam semua batas?
+
+Optimasi berkendala untuk alokasi offer di bawah batas margin, stok, budget, dan frequency cap.
+
+**Alur kerja**
+
+1. **Objective**: Nilai bersih yang diharapkan.
+2. **Batas**: Margin, stok, budget, cap.
+3. **Solusi**: MILP dibanding heuristik.
+
+**Data yang dibutuhkan**
+
+- Estimasi efek per aksi
+- Batas governance
+- Stok & budget
+
+**Keluaran**
+
+- Alokasi offer optimal per siklus
+
+**Pemicu untuk mulai:** Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai.
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Dokumen §5.3 offer optimization
+- Kesepakatan: MILP ditunda
