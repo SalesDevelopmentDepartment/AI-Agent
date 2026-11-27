@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from hp.application.ports import EngineStorage, FeedbackSource, InventorySource
+from hp.application.ports import (DeliverySource, EngineStorage, ExposureEventSource, FeedbackSource,
+                                  InventorySource, RedemptionSource)
 from hp.domain.engine.state import new_state
 
 ASSIGNMENT_FILE = "experiment_assignment.csv"
@@ -20,6 +21,9 @@ class EngineContext:
     inventory: InventorySource | None = None
     feedback: FeedbackSource | None = None
     state: dict = field(default_factory=new_state)
+    redemption: RedemptionSource | None = None
+    delivery: DeliverySource | None = None
+    exposure_events: ExposureEventSource | None = None
 
     def log(self, as_of, event: str, **kw) -> None:
         self.state["history"].append({"date": str(pd.Timestamp(as_of).date()), "event": event, **kw})

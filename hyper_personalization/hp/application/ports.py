@@ -33,3 +33,15 @@ class InventorySource(Protocol):
 
 class FeedbackSource(Protocol):
     def events(self, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame: ...
+
+
+class RedemptionSource(Protocol):
+    def redemptions(self, experiment_id: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame | None: ...
+
+
+class DeliverySource(Protocol):
+    def status(self, voucher_ids: list[str]) -> pd.DataFrame | None: ...
+
+
+class ExposureEventSource(Protocol):
+    def events(self, experiment_id: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame | None: ...

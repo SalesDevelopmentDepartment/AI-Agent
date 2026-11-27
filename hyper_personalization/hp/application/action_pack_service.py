@@ -33,8 +33,10 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
           "## Tindakan per tim", "",
           f"- **App team**: tayangkan `app_team__offer_payload_RESTRICTED.csv` ({len(pay):,} voucher) mulai {t0:%Y-%m-%d}; "
           "Buy It Again dari `app_team__buy_it_again_RESTRICTED.csv` untuk semua account (semua kelompok sama). "
-          "Catat assigned/delivered/viewed/redeemed ke `offer_exposure`.",
-          "- **POS / IT**: validasi voucher terikat account, sekali pakai, maks 2 unit.",
+          "Sinkronkan ke loyalty memakai `voucher_id` sebagai `VOUCHER_CODE`, dan catat event `viewed` ke "
+          "`ml_stg.hp_offer_exposure` dengan `voucher_id` yang sama.",
+          f"- **POS / IT**: buat promo POS khusus eksperimen `{exp_id}` (voucher terikat account, sekali pakai, "
+          "maks 2 unit), lalu catat `promo_id`-nya di `config/activation.json` agar mesin membaca penukaran.",
           "- **Store Ops**: siapkan stok sesuai `store_ops__stock_plan.csv`"
           + (f"; toko dengan kebutuhan > 1,5x baseline: {', '.join(tight)}" if tight else "") + ".",
           f"- **Finance**: catat eksposur maksimum Rp{liability:,.0f} (`finance__exposure.json`).",

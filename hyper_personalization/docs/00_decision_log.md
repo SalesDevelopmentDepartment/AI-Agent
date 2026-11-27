@@ -96,3 +96,10 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   (Fruit, 15.045 eligible) rasio akses semua kelompok 0,96-1,04. Coverage yang timpang dicatat terpisah: kuartil
   belanja terendah 19,7% eligible vs tertinggi 81,2%, dan member < 1 tahun 40,7% vs 1-3 tahun 73,9%, karena
   aturan minimal trip dan recency. `dim_store.store_type` berisi nilai "LOMBOK" untuk 5 toko (nama region).
+- 2026-11-27: Exposure dan funnel (EXL) memakai data yang sudah ada sebelum menunggu App. Terkirim dibaca dari
+  `RXL_LOYALTY_SYNC_VOUCHER_LOG` di DBWH dengan `voucher_id` sebagai `VOUCHER_CODE`; ditukar dibaca dari
+  `core.fact_sales.promo_id` untuk promo POS khusus eksperimen yang dicatat di `config/activation.json`; dilihat
+  menunggu event App di `ml_stg.hp_offer_exposure`. Pada data nyata, 92,8% dari 2.500 voucher terbaru berhasil
+  tersinkron (dihitung per voucher; per baris log tampak 47% gagal karena percobaan ulang). Tingkat gagal di atas
+  batas governance memicu daftar sinkron ulang untuk App team; penukaran oleh kelompok pembanding dicatat sebagai
+  kontaminasi. Analisis tetap ITT.
