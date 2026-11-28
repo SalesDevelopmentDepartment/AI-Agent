@@ -10,6 +10,7 @@ from hp.domain.mlops.drift import level, profile, psi
 FEATURES = {"score": "Skor targeting", "affinity": "Afinitas kategori", "overdue_ratio": "Rasio jatuh tempo beli",
             "trips_365": "Trip 12 bulan", "sales_365": "Belanja 12 bulan", "recency_days": "Hari sejak transaksi",
             "avg_basket_365": "Rata-rata basket"}
+STOP_REASON = {"guardrail": "guardrail produksi dilanggar", "holdout_negative": "dampak kumulatif negatif terhadap global holdout"}
 LIMITATIONS = [
     "Skor adalah aturan afinitas × jatuh tempo beli, bukan model yang dilatih; tidak ada estimasi efek per pelanggan.",
     "Exposure dan redeem belum dibaca mesin, sehingga efek dihitung secara ITT terhadap seluruh account yang diacak.",
@@ -96,6 +97,8 @@ def model_card(entry: dict) -> str:
     md += ([f"- Keputusan: **{r['decision']}** pada {r['date']}"]
            + ([f"- Efek kontribusi bersih per account: {_fmt(r['est'])} (CI {_fmt(r['ci'][0])} s.d. {_fmt(r['ci'][1])})"]
               if r.get("est") is not None else []) if r else ["- Belum ada keputusan."])
+    s = entry.get("stopped")
+    md += [f"- Dihentikan dari produksi pada {s['date']} karena {STOP_REASON.get(s['reason'], s['reason'])}"] if s else []
     md += ["", "## Versi dan persetujuan", "",
            f"- Versi kode: {entry['code_version']}",
            f"- Hash konfigurasi: {entry['config_hash']} · hash governance: {entry['governance_hash']}",

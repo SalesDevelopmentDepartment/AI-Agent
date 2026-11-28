@@ -126,3 +126,10 @@ def test_missing_sources_are_logged_once_and_cycle_continues(world, tmp_path):
     assert eng.step(*world, "2026-04-14")["action"] == "WAIT"
     logged = [h for h in eng.state["history"] if h["event"] == "GUARDRAIL_UNMONITORED"]
     assert len(logged) == 1 and set(logged[0]["guardrails"]) == {"stockout", "opt_out", "complaint"}
+
+
+def test_rate_diff_is_not_significant_when_control_group_is_tiny():
+    asg = pd.DataFrame({"account_id": [str(i) for i in range(97)], "z_offer": [1] * 93 + [0] * 4})
+    ev = pd.DataFrame({"account_id": [str(i) for i in range(5)], "date": "2026-01-02", "kind": "opt_out"})
+    r = rate_diff(asg, ev, "opt_out", "2026-01-01", "2026-01-10")
+    assert r["control_rate"] == 0 and r["diff"] > 0.05 and r["lower"] < 0

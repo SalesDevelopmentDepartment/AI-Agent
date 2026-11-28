@@ -52,7 +52,8 @@ def rate_diff(assignment: pd.DataFrame, events: pd.DataFrame, kind: str, start, 
     if not n_t or not n_c:
         return None
     rt, rc = float(hit[z].mean()), float(hit[~z].mean())
-    se = math.sqrt(rt * (1 - rt) / n_t + rc * (1 - rc) / n_c)
+    pooled = float(hit.mean())
+    se = math.sqrt(pooled * (1 - pooled) * (1 / n_t + 1 / n_c))
     return {"treated_rate": rt, "control_rate": rc, "diff": rt - rc, "lower": rt - rc - ONE_SIDED_Z95 * se,
             "n_treated": n_t, "n_control": n_c}
 

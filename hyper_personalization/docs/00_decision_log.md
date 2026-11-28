@@ -119,3 +119,11 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   sekali per kejadian; mesin melanjutkan otomatis saat data masuk. Pada data nyata per 28 Nov 2026, `fact_sales`
   lengkap sampai 26 Nov (terlambat 1 hari). Uji penerimaan Tahap 1 (`tests/test_tahap1_skenario.py`) mencakup
   data terlambat, efek negatif, serta stockout, pengiriman gagal, dan opt-out yang terjadi bersamaan.
+- 2026-11-28: Guardrail berlaku juga untuk rollout produksi (GRD). Setiap hari mesin memantau setiap kebijakan
+  produksi pada periode rollout yang sedang berjalan: stockout SKU uji per toko dibanding baseline 28 hari, dan
+  opt-out serta complaint penerima dibanding global holdout. Toko yang melewati batas diblokir dari rollout
+  berikutnya, tetapi membernya tetap dihitung di evaluasi holdout (ITT). Opt-out atau complaint yang terbukti
+  lebih tinggi menghentikan kebijakan produksi secara otomatis; penghentian, termasuk karena holdout negatif,
+  dicatat di registry dan model card. Uji selisih proporsi kini memakai SE gabungan di bawah H0: dengan SE terpisah,
+  kelompok pembanding kecil tanpa kejadian memberi variansi nol sehingga selisih acak tampak signifikan. Ini
+  relevan karena global holdout produksi hanya 10% dari populasi kategori.
