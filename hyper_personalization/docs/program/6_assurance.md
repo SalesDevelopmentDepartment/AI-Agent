@@ -458,11 +458,15 @@ Penjadwalan harian, aman dijalankan ulang, fallback ke tanpa aksi saat data gaga
 
 - Shadow mode harian dan state mesin
 - Sinkronisasi member terskrip
+- Fallback tanpa aksi: data transaksi terlambat atau hari terakhir tidak lengkap menahan peluncuran, evaluasi, dan rollout; mesin melanjutkan otomatis saat data lengkap
+- Evaluasi menunggu sampai jendela outcome tercakup data lengkap; holdout dievaluasi sampai hari data lengkap terakhir
+- Alert data terlambat sekali per kejadian dengan paket tindakan untuk DBA
+- Status kesegaran data di tab Pemantauan dan halaman modul
 
 **Yang harus dikerjakan**
 
 - [ ] Penjadwalan otomatis oleh DBA
-- [ ] Fallback tanpa aksi dan alert
+- [ ] Alert keluar ke kanal tim (email atau chat)
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
