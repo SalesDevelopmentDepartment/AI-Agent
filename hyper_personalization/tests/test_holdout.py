@@ -132,3 +132,55 @@ def test_negative_holdout_verdict_stops_production_policy(world, tmp_path, monke
     eng.step(*world, pd.Timestamp(p["since"]) + pd.Timedelta(days=28))
     assert not eng.state["production"]
     assert any(h["event"] == "PRODUCTION_STOP" for h in eng.state["history"])
+
+
+def test_portfolio_dedupes_members_across_policies_and_scales_total():
+    rng = np.random.default_rng(1)
+    treated = [f"t{i}" for i in range(300)]
+    held = [f"h{i}" for i in range(100)]
+    rows = []
+    for a in treated + held:
+        t = a.startswith("t")
+        rows.append((a, "2026-01-10", 1000 + rng.normal(0, 50), "fruit", 0))
+        rows.append((a, "2026-02-10", (1300 if t else 1000) + rng.normal(0, 50), "fruit", 0))
+    pop = _population(treated, held)
+    policies = [{"category": "fruit", "experiment_id": "E1", "since": "2026-02-01", "status": "produksi", "population": pop},
+                {"category": "veg", "experiment_id": "E2", "since": "2026-02-05", "status": "dihentikan (guardrail produksi)",
+                 "ended": "2026-02-20", "reason": "guardrail", "population": pop.iloc[:200],
+                 "holdout_results": [{"as_of": "2026-02-19", "verdict": "INCONCLUSIVE", "est": 10.0, "ci": [-5, 25]}]}]
+    r = holdout_service.portfolio(_lines(rows), policies, "2026-03-01", SECRET)
+    assert r["n_production"] == 300 and r["n_holdout"] == 100 and r["n_policies"] == 2 and r["since"] == "2026-02-01"
+    assert r["verdict"] == "POSITIVE"
+    assert r["incremental_total"]["est"] == pytest.approx(r["per_member"]["est"] * 300)
+    assert r["incremental_total"]["ci"][0] == pytest.approx(r["per_member"]["ci"][0] * 300)
+    md = "\n".join(holdout_service.portfolio_lines(r))
+    assert "batas bawah" in md and "dihentikan (guardrail produksi)" in md and "belum dievaluasi" in md
+
+
+def test_engine_writes_portfolio_after_holdout_evaluation(world, tmp_path):
+    eng = _scaled_up(world, tmp_path)
+    p = eng.state["production"][0]
+    eng.step(*world, pd.Timestamp(p["since"]) + pd.Timedelta(days=28))
+    f = eng.state["portfolio"]
+    assert f["n_policies"] == 1 and f["policies"][0]["status"] == "produksi" and f["policies"][0]["last"]
+    assert list(tmp_path.glob("*holdout_portfolio*/management__portfolio.md"))
+    assert [h for h in eng.state["history"] if h["event"] == "PORTFOLIO_EVAL"]
+
+
+def test_stopped_policy_stays_in_portfolio(world, tmp_path, monkeypatch):
+    eng = _scaled_up(world, tmp_path)
+    p = eng.state["production"][0]
+    real = holdout_service.evaluate
+
+    def negative(*args, **kw):
+        r = real(*args, **kw)
+        r["verdict"] = "NEGATIVE"
+        return r
+
+    monkeypatch.setattr(holdout_service, "evaluate", negative)
+    eng.step(*world, pd.Timestamp(p["since"]) + pd.Timedelta(days=28))
+    assert not eng.state["production"]
+    ended = eng.state["production_ended"][0]
+    assert ended["reason"] == "holdout_negative" and ended["holdout_results"]
+    row = eng.state["portfolio"]["policies"][0]
+    assert row["status"] == "dihentikan (holdout negatif)" and row["ended"]

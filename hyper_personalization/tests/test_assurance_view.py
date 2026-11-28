@@ -74,5 +74,6 @@ def test_production_shows_holdout_and_drift(world, tmp_path):
     assert p["guardrail"]["checked"] and set(p["guardrail"]["unmonitored"]) == {"stockout", "opt_out", "complaint"}
     assert p["rollouts"] >= 1 and p["drift"]["level"] in ("stabil", "waspada", "alert")
     assert p["holdout"] and p["holdout"][0]["verdict"] in ("POSITIVE", "NEGATIVE", "INCONCLUSIVE")
+    assert d["portfolio"]["n_policies"] == 1 and d["portfolio"]["policies"][0]["experiment_id"] == p["experiment_id"]
     assert any(r["status"] == "produksi" and r["experiment_id"] == p["experiment_id"] for r in d["registry"])
     assert _no_member_ids(d, ds)

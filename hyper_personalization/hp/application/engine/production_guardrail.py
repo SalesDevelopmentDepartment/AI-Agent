@@ -21,6 +21,9 @@ def _assignment(ctx: EngineContext, run: str) -> pd.DataFrame:
 
 def stop(ctx: EngineContext, as_of, p: dict, reason: str, status: str, lines_md: list[str]) -> str:
     ctx.state["production"].remove(p)
+    ctx.state.setdefault("production_ended", []).append(
+        {k: p.get(k) for k in ("category", "experiment_id", "since", "rollout_runs", "holdout_results")}
+        | {"ended": str(pd.Timestamp(as_of).date()), "reason": reason, "status": status})
     run = ctx.storage.new_run(as_of, f"production_stop_{p['category']}")
     ctx.storage.write(run, packs.status_files(f"Kebijakan produksi dihentikan: {p['category']}", lines_md + [
         f"- **App team**: hentikan rollout produksi kategori {p['category']} mulai hari ini.",

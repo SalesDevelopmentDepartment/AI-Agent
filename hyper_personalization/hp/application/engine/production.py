@@ -62,11 +62,12 @@ def holdout_evaluations(ctx: EngineContext, lines, as_of, fresh: dict | None = N
         if fresh["through"] is None:
             return
         as_of = min(pd.Timestamp(as_of), pd.Timestamp(fresh["through"]) + pd.Timedelta(days=1))
+    evaluated = False
     for p in list(ctx.state["production"]):
         if not p.get("rollout_runs") or not holdout_service.due(p, as_of, every):
             continue
-        pop = pd.concat([ctx.storage.read_frame(r, HOLDOUT_LOG) for r in p["rollout_runs"]],
-                        ignore_index=True)
+        evaluated = True
+        pop = _population(ctx, p)
         res = holdout_service.evaluate(lines, pop[["account_pid", "holdout"]], p["category"], p["since"], as_of,
                                        ctx.secret)
         actions = ["- Evaluasi berikutnya dijadwalkan otomatis oleh mesin."]
@@ -85,3 +86,24 @@ def holdout_evaluations(ctx: EngineContext, lines, as_of, fresh: dict | None = N
                 est=res["total"]["est"], ci=res["total"]["ci"], waiting_for_discount=res["waiting_for_discount"])
         if res["verdict"] == "NEGATIVE":
             stop(ctx, as_of, p, "holdout_negative", "dihentikan (holdout negatif)", holdout_service.summary_lines(res))
+    if evaluated:
+        portfolio(ctx, lines, as_of)
+
+
+def _population(ctx: EngineContext, p: dict) -> pd.DataFrame:
+    return pd.concat([ctx.storage.read_frame(r, HOLDOUT_LOG) for r in p["rollout_runs"]], ignore_index=True)
+
+
+def portfolio(ctx: EngineContext, lines, as_of) -> None:
+    live = [p | {"status": "produksi"} for p in ctx.state["production"]]
+    policies = [p | {"population": _population(ctx, p)[["account_pid", "holdout"]]}
+                for p in live + ctx.state.get("production_ended", []) if p.get("rollout_runs")]
+    if not policies:
+        return
+    res = holdout_service.portfolio(lines, policies, as_of, ctx.secret)
+    run = ctx.storage.new_run(as_of, "holdout_portfolio")
+    ctx.storage.write(run, {"holdout_portfolio.json": res, "management__portfolio.md": packs.status_files(
+        "Nilai kumulatif personalisasi vs global holdout", holdout_service.portfolio_lines(res))[packs.SUMMARY]})
+    ctx.state["portfolio"] = res
+    ctx.log(as_of, "PORTFOLIO_EVAL", verdict=res["verdict"], n_policies=res["n_policies"],
+            est=res["per_member"]["est"], ci=res["per_member"]["ci"])
