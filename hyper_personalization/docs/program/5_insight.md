@@ -175,10 +175,12 @@ KPI bisnis incremental lintas mesin: kontribusi tambahan, biaya diskon, retensi,
 
 - Ringkasan keputusan per siklus untuk manajemen
 - Platform Decision Intelligence ini
+- Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, dengan batas bawah CI untuk business case
 
 **Yang harus dikerjakan**
 
-- [ ] Nilai kumulatif lintas mesin vs global holdout
+- [ ] Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi
+- [ ] Biaya diskon, retensi, dan CLV dalam ringkasan eksekutif
 
 **Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
 

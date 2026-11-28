@@ -28,7 +28,7 @@ MODULES = [
         built=["Batas governance dengan default", "Fine-tuning dan riwayat perubahan di UI", "Decision log dan engine_state"],
     ),
     module(
-        "holdout", "HLD", "Global Holdout", L, 1, "partial",
+        "holdout", "HLD", "Global Holdout", L, 1, "built",
         question="Dalam jangka panjang, apakah personalisasi menambah nilai atau hanya melatih pelanggan menunggu diskon?",
         summary="Sekelompok pelanggan yang tidak pernah menerima offer personal, sebagai pembanding jangka panjang.",
         metric="Nilai produksi vs holdout", channel="Mesin internal",
@@ -40,8 +40,10 @@ MODULES = [
                "Holdout dikeluarkan dari eksperimen sehingga tidak pernah menerima offer personal",
                "Evaluasi otomatis setiap 28 hari: kontribusi total, kontribusi kategori, dan pembelian harga penuh",
                "Indikator menunggu diskon dan penghentian otomatis kebijakan produksi yang terbukti negatif",
-               "Hasil evaluasi holdout di tab Pemantauan dan halaman modul"],
-        pending=["Ringkasan lintas kebijakan untuk Customer Economics (EXE)"],
+               "Hasil evaluasi holdout di tab Pemantauan dan halaman modul",
+               "Ringkasan lintas kebijakan untuk Customer Economics (EXE): nilai kumulatif semua kebijakan produksi, "
+               "termasuk yang dihentikan, setiap kali holdout dievaluasi"],
+        pending=[],
         deps=["experiment"],
     ),
     module(

@@ -1,7 +1,7 @@
 import { esc, fmtDate } from "../../core/dom.js";
 import { openMarkdown } from "../../core/modal.js";
 import { card, pageHead } from "../../core/ui.js";
-import { events, fairness, freshness, funnel, guardrail, production, registry } from "./assurance_parts.js";
+import { events, fairness, freshness, funnel, guardrail, portfolio, production, registry } from "./assurance_parts.js";
 
 export async function render(root, ctx) {
   const d = await ctx.store.get("assurance");
@@ -21,6 +21,7 @@ export async function render(root, ctx) {
     </div>
     <div class="mt">${card("Fairness", fairness(a?.fairness, a?.fairness_table), { help: "Akses ke offer di antara member yang memenuhi syarat per kelompok. Coverage ditampilkan terpisah.", sub: "FAI" })}</div>
     <div class="mt">${card("Registry kebijakan", registry(d.registry), { help: "Setiap kebijakan yang diluncurkan tercatat dengan versi kode, konfigurasi, data, desain, dan rencana rollback.", sub: "MLO" })}</div>
+    <div class="mt">${card("Nilai kumulatif vs global holdout", portfolio(d.portfolio), { help: "Seluruh kebijakan produksi, termasuk yang sudah dihentikan, dibandingkan dengan global holdout yang tidak pernah menerima offer personal. Business case memakai batas bawah CI.", sub: "HLD · EXE" })}</div>
     <div class="row cols-2 mt">
       ${card("Produksi: holdout & drift", production(d.production), { help: "Kebijakan yang lolos eksperimen dibandingkan dengan global holdout setiap 28 hari; distribusi fitur dibandingkan dengan saat diuji.", sub: "HLD · MLO" })}
       ${card("Peristiwa assurance", events(d.events), { sub: `${d.events.length} terakhir` })}

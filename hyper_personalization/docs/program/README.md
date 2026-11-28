@@ -32,8 +32,8 @@ Total 41 modul dalam 6 lapisan.
 | Status | Jumlah |
 |---|---|
 | Aktif · shadow | 1 |
-| Sudah dibangun | 3 |
-| Sebagian dibangun | 16 |
+| Sudah dibangun | 4 |
+| Sebagian dibangun | 15 |
 | Direncanakan | 16 |
 | Ditunda sampai ada pemicu | 5 |
 
@@ -52,7 +52,7 @@ Fokus: Exposure, guardrail, global holdout, fairness, keandalan operasi, registr
 | RDY Data Readiness Gate | Sudah dibangun | Adi |
 | EXP Mesin Eksperimen | Sudah dibangun | Tristan Ramdhani |
 | GOV Governance & Audit Trail | Sudah dibangun | Tristan Ramdhani |
-| HLD Global Holdout | Sebagian dibangun | Tristan Ramdhani |
+| HLD Global Holdout | Sudah dibangun | Tristan Ramdhani |
 | EXL Exposure & Funnel | Sebagian dibangun | Tristan Ramdhani |
 | GRD Guardrail | Sebagian dibangun | Tristan Ramdhani |
 | FAI Fairness Monitor | Sebagian dibangun | Tristan Ramdhani |
@@ -149,7 +149,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | FAI Fairness Monitor | Sebagian dibangun | Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL) |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
 | 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
-| 1 | HLD Global Holdout | Sebagian dibangun | Ringkasan lintas kebijakan untuk Customer Economics (EXE) |
+| 1 | HLD Global Holdout | Sudah dibangun | Pemeliharaan |
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5) |
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
 | 3 | BIA Buy It Again | Sebagian dibangun | Backtest hit rate vs popularitas |
@@ -158,7 +158,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 4 | CPL Contact Policy & Slot Eksperimen | Direncanakan | Belum dimulai: bangun alur Slot → Cap → Prioritas |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
 | 4 | WBK Win-back | Direncanakan | Belum dimulai: bangun alur Deteksi → Intervensi → Eksperimen → Evaluasi |
-| 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin vs global holdout |
+| 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
 | 5 | NBA Next Best Action | Direncanakan | Belum dimulai: bangun alur Kandidat aksi → Arbitrase → Eksplorasi → Evaluasi |
 | 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |
 | 6 | AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Menunggu pemicu: Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia. |

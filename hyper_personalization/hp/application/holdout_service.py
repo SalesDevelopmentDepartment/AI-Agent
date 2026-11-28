@@ -20,32 +20,74 @@ def _effect(lp: pd.DataFrame, pop: pd.DataFrame, since, as_of, pre_start) -> dic
     return r
 
 
-def evaluate(lines: pd.DataFrame, population: pd.DataFrame, category: str, since, as_of, secret: bytes) -> dict:
-    since, as_of = pd.Timestamp(since), pd.Timestamp(as_of)
-    pre_start = since - (as_of - since)
+def _population(population: pd.DataFrame) -> pd.DataFrame:
     pop = population.drop_duplicates("account_pid").copy()
     pop["holdout"] = pop["holdout"].astype(str).str.lower().isin(["true", "1"])
+    return pop
+
+
+def _pseudonymous_lines(lines: pd.DataFrame, secret: bytes) -> pd.DataFrame:
     known = lines["account_id"].notna()
     ids = lines.loc[known, "account_id"].unique()
     pid = pd.Series(pseudonymize(ids, secret), index=ids)
     lp = lines.loc[known, ["account_id", "ts", "contribution", "category", "discount_total"]].copy()
     lp["account_pid"] = lp["account_id"].map(pid)
+    return lp
+
+
+def _verdict(ci) -> str:
+    return "NEGATIVE" if ci[1] < 0 else "POSITIVE" if ci[0] > 0 else "INCONCLUSIVE"
+
+
+def evaluate(lines: pd.DataFrame, population: pd.DataFrame, category: str, since, as_of, secret: bytes) -> dict:
+    since, as_of = pd.Timestamp(since), pd.Timestamp(as_of)
+    pre_start = since - (as_of - since)
+    pop = _population(population)
+    lp = _pseudonymous_lines(lines, secret)
     cat = lp[lp["category"] == category]
     full = cat[cat["discount_total"].fillna(0) <= 0]
     total = _effect(lp, pop, since, as_of, pre_start)
     category_eff = _effect(cat, pop, since, as_of, pre_start)
     full_price = _effect(full, pop, since, as_of, pre_start)
-    if total["ci"][1] < 0:
-        verdict = "NEGATIVE"
-    elif total["ci"][0] > 0:
-        verdict = "POSITIVE"
-    else:
-        verdict = "INCONCLUSIVE"
+    verdict = _verdict(total["ci"])
     return {"category": category, "since": str(since.date()), "as_of": str(as_of.date()),
             "days": int((as_of - since).days), "n_production": int((~pop["holdout"]).sum()),
             "n_holdout": int(pop["holdout"].sum()), "total": total, "category_effect": category_eff,
             "full_price_category": full_price, "verdict": verdict,
             "waiting_for_discount": bool(full_price["ci"][1] < 0)}
+
+
+def portfolio(lines: pd.DataFrame, policies: list[dict], as_of, secret: bytes) -> dict:
+    as_of = pd.Timestamp(as_of)
+    since = min(pd.Timestamp(p["since"]) for p in policies)
+    pop = _population(pd.concat([p["population"] for p in policies], ignore_index=True))
+    total = _effect(_pseudonymous_lines(lines, secret), pop, since, as_of, since - (as_of - since))
+    n = int((~pop["holdout"]).sum())
+    rows = [{k: p.get(k) for k in ("category", "experiment_id", "since", "status", "ended", "reason")}
+            | {"n_members": int(_population(p["population"]).shape[0]), "last": (p.get("holdout_results") or [None])[-1]}
+            for p in policies]
+    return {"as_of": str(as_of.date()), "since": str(since.date()), "days": int((as_of - since).days),
+            "n_production": n, "n_holdout": int(pop["holdout"].sum()), "n_policies": len(policies),
+            "per_member": total, "verdict": _verdict(total["ci"]),
+            "incremental_total": {"est": total["est"] * n, "ci": [total["ci"][0] * n, total["ci"][1] * n]},
+            "policies": rows}
+
+
+def portfolio_lines(r: dict) -> list[str]:
+    t, inc = r["per_member"], r["incremental_total"]
+    verdict = {"POSITIVE": "menambah kontribusi bersih", "NEGATIVE": "mengurangi kontribusi bersih",
+               "INCONCLUSIVE": "belum terbukti berbeda dari holdout"}[r["verdict"]]
+    lines = [f"- Periode {r['since']} s.d. {r['as_of']} ({r['days']} hari), {r['n_policies']} kebijakan: "
+             f"{r['n_production']:,} member produksi vs {r['n_holdout']:,} member global holdout.",
+             f"- Kontribusi bersih tambahan per member: {_rp(t['est'])} (CI 95% {_rp(t['ci'][0])} s.d. {_rp(t['ci'][1])}). "
+             f"Personalisasi secara keseluruhan {verdict}.",
+             f"- Nilai tambah total: {_rp(inc['est'])}; untuk business case dipakai batas bawah {_rp(inc['ci'][0])}.",
+             "", "| Kebijakan | Status | Sejak | Member | Evaluasi terakhir |", "|---|---|---|---|---|"]
+    for p in r["policies"]:
+        last = p["last"]
+        ev = f"{last['verdict']} {_rp(last['est'])} per member ({last['as_of']})" if last else "belum dievaluasi"
+        lines.append(f"| {p['category']} | {p['status']} | {p['since']} | {p['n_members']:,} | {ev} |")
+    return lines
 
 
 def due(p: dict, as_of, every: int = EVAL_EVERY_DAYS) -> bool:

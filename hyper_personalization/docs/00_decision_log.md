@@ -127,3 +127,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   dicatat di registry dan model card. Uji selisih proporsi kini memakai SE gabungan di bawah H0: dengan SE terpisah,
   kelompok pembanding kecil tanpa kejadian memberi variansi nol sehingga selisih acak tampak signifikan. Ini
   relevan karena global holdout produksi hanya 10% dari populasi kategori.
+- 2026-11-28: Nilai kumulatif lintas kebijakan (HLD untuk EXE). Setiap kali global holdout dievaluasi, mesin juga
+  menghitung nilai tambah seluruh portofolio: gabungan member semua kebijakan produksi, termasuk yang sudah
+  dihentikan, dibandingkan dengan global holdout sejak kebijakan pertama masuk produksi. Karena holdout adalah satu
+  undian global per member, member yang ada di beberapa kebijakan dihitung sekali. Nilai tambah total adalah efek
+  per member dikali jumlah member produksi; business case memakai batas bawah CI 95%. Kebijakan yang dihentikan
+  tetap dihitung karena efek jangka panjangnya, termasuk perilaku menunggu diskon, tidak hilang saat offer berhenti.

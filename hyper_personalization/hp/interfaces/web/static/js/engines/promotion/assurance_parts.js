@@ -12,7 +12,8 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   DRIFT_CHECK: "Pemeriksaan drift", DRIFT_ALERT: "Drift melewati batas", HOLDOUT_EVAL: "Evaluasi global holdout",
   PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan",
   DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali",
-  PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau" };
+  PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
+  PORTFOLIO_EVAL: "Nilai kumulatif vs holdout" };
 const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
@@ -86,6 +87,23 @@ export function production(list) {
       <p class="small">${h ? `Holdout ${esc(fmtDate(h.as_of))}: <b>${esc(h.verdict)}</b>, efek ${rp(h.est)} per member (CI ${rp(h.ci?.[0])} s.d. ${rp(h.ci?.[1])})${h.waiting_for_discount ? " · tanda menunggu diskon" : ""}`
         : "Evaluasi holdout pertama setelah 28 hari produksi."}</p></div>`;
   }).join("");
+}
+
+const VERDICT = { POSITIVE: ["PASS", "Menambah kontribusi"], NEGATIVE: ["SUSPEND", "Mengurangi kontribusi"],
+  INCONCLUSIVE: ["POSTPONE", "Belum terbukti"] };
+
+export function portfolio(f) {
+  if (!f) return `<p class="muted small as-empty">Nilai kumulatif dihitung saat evaluasi global holdout pertama, 28 hari setelah kebijakan masuk produksi.</p>`;
+  const [code, label] = VERDICT[f.verdict] || ["POSTPONE", f.verdict];
+  const t = f.per_member, inc = f.incremental_total;
+  return `<div class="as-row">${pill(code, label)}<span class="small muted">${esc(fmtDate(f.since))} s.d. ${esc(fmtDate(f.as_of))} · ${num(f.n_policies)} kebijakan · ${num(f.n_production)} member vs ${num(f.n_holdout)} holdout</span></div>
+    <div class="as-kvs"><div class="as-kv"><span>Per member</span><b>${rp(t.est)}</b></div>
+      <div class="as-kv"><span>CI 95% per member</span><b>${rp(t.ci[0])} s.d. ${rp(t.ci[1])}</b></div>
+      <div class="as-kv"><span>Nilai tambah total</span><b>${rp(inc.est)}</b></div>
+      <div class="as-kv"><span>Batas bawah (business case)</span><b>${rp(inc.ci[0])}</b></div></div>
+    ${table(f.policies, [{ label: "Kebijakan", key: "category" }, { label: "Status", render: (r) => esc(r.status) },
+      { label: "Sejak", render: (r) => esc(fmtDate(r.since)) }, { label: "Member", num: true, render: (r) => num(r.n_members) },
+      { label: "Evaluasi terakhir", render: (r) => r.last ? `${esc(r.last.verdict)} · ${rp(r.last.est)}` : "belum dievaluasi" }])}`;
 }
 
 export function events(list) {

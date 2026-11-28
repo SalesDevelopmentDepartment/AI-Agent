@@ -4,13 +4,14 @@ import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
-import { events, fairness, freshness, funnel, guardrail, guardStatus, production, registry } from "./promotion/assurance_parts.js";
+import { events, fairness, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
 
 const LIVE = {
   guardrail: (d) => guardrail(d.active) + d.production.map((p) => `<div class="as-sub"><span class="small muted">Produksi ${esc(p.category)}</span>${guardStatus(p.guardrail, "rollout")}</div>`).join(""),
   exposure: (d) => funnel(d.active),
   fairness: (d) => fairness(d.active?.fairness, d.active?.fairness_table),
-  holdout: (d) => production(d.production),
+  holdout: (d) => portfolio(d.portfolio) + production(d.production),
+  economics: (d) => portfolio(d.portfolio),
   mlops: (d) => registry(d.registry) + production(d.production),
   operations: (d) => `<div class="small">${freshness(d.data) || "Status data belum tercatat."}</div>`
     + events(d.events.filter((e) => e.event.startsWith("DATA_"))),

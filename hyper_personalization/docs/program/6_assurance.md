@@ -108,7 +108,7 @@ Batas governance ditetapkan sekali oleh manajemen. Setiap perubahan dan setiap k
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/hld-holdout` |
 | Ukuran keberhasilan | Nilai produksi vs holdout |
@@ -142,10 +142,7 @@ Sekelompok pelanggan yang tidak pernah menerima offer personal, sebagai pembandi
 - Evaluasi otomatis setiap 28 hari: kontribusi total, kontribusi kategori, dan pembelian harga penuh
 - Indikator menunggu diskon dan penghentian otomatis kebijakan produksi yang terbukti negatif
 - Hasil evaluasi holdout di tab Pemantauan dan halaman modul
-
-**Yang harus dikerjakan**
-
-- [ ] Ringkasan lintas kebijakan untuk Customer Economics (EXE)
+- Ringkasan lintas kebijakan untuk Customer Economics (EXE): nilai kumulatif semua kebijakan produksi, termasuk yang dihentikan, setiap kali holdout dievaluasi
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

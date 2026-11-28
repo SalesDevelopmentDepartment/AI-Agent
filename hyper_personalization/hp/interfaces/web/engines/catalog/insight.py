@@ -50,8 +50,11 @@ MODULES = [
         outputs=["Ringkasan eksekutif per siklus", "Nilai tambah kumulatif vs holdout"],
         flow=[("Kumpulkan", "Hasil semua eksperimen."), ("Bandingkan", "Produksi vs global holdout."), ("Laporkan", "Nilai tambah bersih.")],
         source=["Dokumen §2.11 Executive Management, §9.2 business KPIs"],
-        built=["Ringkasan keputusan per siklus untuk manajemen", "Platform Decision Intelligence ini"],
-        pending=["Nilai kumulatif lintas mesin vs global holdout"],
+        built=["Ringkasan keputusan per siklus untuk manajemen", "Platform Decision Intelligence ini",
+               "Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, "
+               "dengan batas bawah CI untuk business case"],
+        pending=["Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi",
+                 "Biaya diskon, retensi, dan CLV dalam ringkasan eksekutif"],
         deps=["holdout", "churn"],
     ),
 ]
