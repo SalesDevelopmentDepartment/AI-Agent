@@ -74,3 +74,12 @@ def check_drift(ctx: EngineContext, lines, as_of, run: str, p: dict, scored: pd.
         ctx.log(as_of, "DRIFT_ALERT", experiment_id=p["experiment_id"], alerts=r["alerts"])
     return {"as_of": str(pd.Timestamp(as_of).date()), "level": r["level"], "alerts": r["alerts"]}
 
+
+
+def record_stop(ctx: EngineContext, as_of, run: str, experiment_id: str, status: str, reason: str) -> None:
+    entry = _entry(ctx, experiment_id)
+    if entry is None:
+        return
+    entry["status"] = status
+    entry["stopped"] = {"date": str(pd.Timestamp(as_of).date()), "reason": reason}
+    ctx.storage.write(run, {CARD_FILE: mlops_service.model_card(entry)})

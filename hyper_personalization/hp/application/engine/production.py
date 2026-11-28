@@ -8,7 +8,8 @@ from hp.application import action_pack_service as packs
 from hp.application import holdout_service
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import fairness_check, model_registry
-from hp.application.engine.context import EngineContext
+from hp.application.engine.context import MAPPING_FILE, EngineContext
+from hp.application.engine.production_guardrail import HOLDOUT_LOG, stop
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.offer.payloads import offer_payload
@@ -27,13 +28,20 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
         e["holdout"] = global_holdout_mask(ids, ctx.secret, share)
         e["account_pid"] = pseudonymize(ids, ctx.secret)
         run = ctx.storage.new_run(as_of, f"production_{p['category']}")
-        pay = offer_payload(e[~e["holdout"]], cfg["offer"], p["experiment_id"] + "-PROD", as_of,
+        offered = e[~e["holdout"]]
+        blocked = set(p.get("blocked_stores", []))
+        if blocked:
+            home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
+            offered = offered[~offered["account_id"].astype(str).map(home).isin(blocked)]
+        pay = offer_payload(offered, cfg["offer"], p["experiment_id"] + "-PROD", as_of,
                             cfg["windows"]["treatment_days"], "prod")
         files = {"app_team__offer_payload_RESTRICTED.csv": pay,
-                 "global_holdout_log.csv": e[["account_pid", "holdout", "score"]]}
+                 HOLDOUT_LOG: e[["account_pid", "holdout", "score"]],
+                 MAPPING_FILE: pd.DataFrame({"account_pid": e["account_pid"], "account_id": ids})}
         files.update(packs.status_files(
             f"Rollout produksi: {p['category']}",
-            [f"- Policy {meta['policy_version']}, penerima {len(pay):,}, holdout {int(e['holdout'].sum()):,}.",
+            [f"- Policy {meta['policy_version']}, penerima {len(pay):,}, holdout {int(e['holdout'].sum()):,}, "
+             f"toko diblokir guardrail {len(blocked)}.",
              "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
         ctx.storage.write(run, files)
         eligible = scored.loc[scored["eligible"], "account_id"].astype(str)
@@ -43,6 +51,7 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
                                              p["experiment_id"] + "-PROD")
         p["drift"] = model_registry.check_drift(ctx, lines, as_of, run, p, scored)
         p.setdefault("rollout_runs", []).append(run)
+        p["current_rollout"] = str(as_of.date())
         p["next_rollout"] = str((as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"])).date())
         ctx.log(as_of, "PRODUCTION_ROLLOUT", category=p["category"], recipients=int(len(pay)))
 
@@ -56,15 +65,13 @@ def holdout_evaluations(ctx: EngineContext, lines, as_of, fresh: dict | None = N
     for p in list(ctx.state["production"]):
         if not p.get("rollout_runs") or not holdout_service.due(p, as_of, every):
             continue
-        pop = pd.concat([ctx.storage.read_frame(r, "global_holdout_log.csv") for r in p["rollout_runs"]],
+        pop = pd.concat([ctx.storage.read_frame(r, HOLDOUT_LOG) for r in p["rollout_runs"]],
                         ignore_index=True)
         res = holdout_service.evaluate(lines, pop[["account_pid", "holdout"]], p["category"], p["since"], as_of,
                                        ctx.secret)
         actions = ["- Evaluasi berikutnya dijadwalkan otomatis oleh mesin."]
         if res["verdict"] == "NEGATIVE":
-            ctx.state["production"].remove(p)
-            actions = [f"- **App team**: hentikan rollout produksi kategori {p['category']} mulai hari ini.",
-                       "- Kebijakan dihentikan karena dampak kumulatifnya terhadap kontribusi bersih negatif."]
+            actions = ["- Kebijakan dihentikan karena dampak kumulatifnya terhadap kontribusi bersih negatif."]
         run = ctx.storage.new_run(as_of, f"holdout_{p['category']}")
         files = {"holdout_evaluation.json": res}
         files.update(packs.status_files(f"Evaluasi global holdout: {p['category']}",
@@ -77,4 +84,4 @@ def holdout_evaluations(ctx: EngineContext, lines, as_of, fresh: dict | None = N
         ctx.log(as_of, "HOLDOUT_EVAL", category=p["category"], verdict=res["verdict"],
                 est=res["total"]["est"], ci=res["total"]["ci"], waiting_for_discount=res["waiting_for_discount"])
         if res["verdict"] == "NEGATIVE":
-            ctx.log(as_of, "PRODUCTION_STOP", category=p["category"], reason="holdout_negative")
+            stop(ctx, as_of, p, "holdout_negative", "dihentikan (holdout negatif)", holdout_service.summary_lines(res))

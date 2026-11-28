@@ -76,10 +76,13 @@ MODULES = [
         built=["Aturan SUSPEND_GUARDRAIL", "Pemantauan harian selama eksperimen di siklus mesin",
                "Status guardrail di tab Pemantauan dan halaman modul",
                "Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari, blokir offer baru per toko",
-               "Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95%, suspend otomatis",
-               "Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman"],
+               "Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95% (SE gabungan), suspend otomatis",
+               "Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman",
+               "Guardrail rollout produksi: stockout memblokir toko dari rollout berikutnya; opt-out dan complaint "
+               "penerima vs global holdout menghentikan kebijakan produksi otomatis",
+               "Penghentian produksi tercatat di registry dan model card"],
         pending=["Sumber event opt-out dan complaint dari App (bersama EXL dan APP)",
-                 "Guardrail frekuensi kontak (bersama CPL)", "Guardrail untuk rollout produksi"],
+                 "Guardrail frekuensi kontak (bersama CPL)"],
         deps=["experiment"],
     ),
     module(

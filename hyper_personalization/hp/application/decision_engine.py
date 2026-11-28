@@ -6,6 +6,7 @@ from hp.application.engine import data_check, evaluation, launch, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.application.engine.exposure_check import monitor_exposure
 from hp.application.engine.guardrail_check import monitor_active
+from hp.application.engine.production_guardrail import monitor_production
 from hp.application.ports import (DeliverySource, EngineStorage, ExposureEventSource, FeedbackSource,
                                   InventorySource, RedemptionSource)
 from hp.domain.engine.state import new_state
@@ -57,6 +58,7 @@ class DecisionEngine:
                 out = evaluation.maybe_evaluate(self.ctx, ds, lines, as_of, outcome_transform, fresh)
         else:
             raise RuntimeError(f"State tidak dikenal: {s}")
+        monitor_production(self.ctx, ds, as_of)
         if not fresh["stale"]:
             production.rollouts(self.ctx, ds, lines, as_of)
         production.holdout_evaluations(self.ctx, lines, as_of, fresh)

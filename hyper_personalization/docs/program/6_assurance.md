@@ -249,14 +249,15 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 - Pemantauan harian selama eksperimen di siklus mesin
 - Status guardrail di tab Pemantauan dan halaman modul
 - Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari, blokir offer baru per toko
-- Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95%, suspend otomatis
+- Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95% (SE gabungan), suspend otomatis
 - Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman
+- Guardrail rollout produksi: stockout memblokir toko dari rollout berikutnya; opt-out dan complaint penerima vs global holdout menghentikan kebijakan produksi otomatis
+- Penghentian produksi tercatat di registry dan model card
 
 **Yang harus dikerjakan**
 
 - [ ] Sumber event opt-out dan complaint dari App (bersama EXL dan APP)
 - [ ] Guardrail frekuensi kontak (bersama CPL)
-- [ ] Guardrail untuk rollout produksi
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

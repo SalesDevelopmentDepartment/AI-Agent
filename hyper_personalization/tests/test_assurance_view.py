@@ -71,6 +71,7 @@ def test_production_shows_holdout_and_drift(world, tmp_path):
     eng.step(ds, lines, info, since + pd.Timedelta(days=28))
     d = assurance(tmp_path)
     p = d["production"][0]
+    assert p["guardrail"]["checked"] and set(p["guardrail"]["unmonitored"]) == {"stockout", "opt_out", "complaint"}
     assert p["rollouts"] >= 1 and p["drift"]["level"] in ("stabil", "waspada", "alert")
     assert p["holdout"] and p["holdout"][0]["verdict"] in ("POSITIVE", "NEGATIVE", "INCONCLUSIVE")
     assert any(r["status"] == "produksi" and r["experiment_id"] == p["experiment_id"] for r in d["registry"])

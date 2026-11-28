@@ -10,7 +10,8 @@ from hp.application.mlops_service import FEATURES, model_card
 
 EVENTS = {"GUARDRAIL_STORE_BLOCK", "GUARDRAIL_UNMONITORED", "DECISION", "DELIVERY_ALERT", "CONTAMINATION",
           "EXPOSURE_UNMONITORED", "FAIRNESS_CHECK", "POLICY_REGISTERED", "DRIFT_CHECK", "DRIFT_ALERT", "HOLDOUT_EVAL",
-          "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH", "DATA_STALE", "DATA_RECOVERED"}
+          "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH", "DATA_STALE", "DATA_RECOVERED",
+          "PRODUCTION_STORE_BLOCK", "PRODUCTION_GUARDRAIL_UNMONITORED"}
 
 
 def _run_dir(state_dir: Path, run: str | None) -> Path | None:
@@ -51,7 +52,8 @@ def _active(state_dir: Path, a: dict | None) -> dict | None:
     g = a.get("guardrail") or {}
     return {"experiment_id": a.get("experiment_id"), "category": a.get("category"), "t0": a.get("t0_c1"),
             "evaluate_on": a.get("c2_end") or a.get("c1_end"),
-            "guardrail": {"checked": bool(g), "as_of": g.get("as_of"), "metrics": g.get("metrics", {}),
+            "guardrail": {"checked": bool(g), "as_of": g.get("as_of"), "since": a.get("t0_c1"),
+                          "metrics": g.get("metrics", {}),
                           "blocked_stores": a.get("blocked_stores", []), "suspend": g.get("suspend", []),
                           "unmonitored": g.get("unmonitored", [])},
             "exposure": {k: v for k, v in (a.get("exposure") or {}).items() if k not in ("failed_vouchers", "summary")}
@@ -60,13 +62,20 @@ def _active(state_dir: Path, a: dict | None) -> dict | None:
             "fairness_table": _fairness_table(state_dir, a.get("plan_dir"))}
 
 
+def _guard(p: dict) -> dict:
+    g = p.get("guardrail") or {}
+    return {"checked": bool(g), "as_of": g.get("as_of"), "since": p.get("current_rollout"),
+            "metrics": g.get("metrics", {}), "blocked_stores": p.get("blocked_stores", []),
+            "suspend": g.get("suspend", []), "unmonitored": g.get("unmonitored", [])}
+
+
 def _production(state_dir: Path, items: list) -> list:
     out = []
     for p in items:
         runs = p.get("rollout_runs") or []
         out.append({"category": p.get("category"), "experiment_id": p.get("experiment_id"), "since": p.get("since"),
                     "rollouts": len(runs), "holdout": p.get("holdout_results", []), "drift": p.get("drift"),
-                    "fairness": p.get("fairness"),
+                    "fairness": p.get("fairness"), "guardrail": _guard(p),
                     "fairness_table": _fairness_table(state_dir, runs[-1] if runs else None)})
     return out
 
