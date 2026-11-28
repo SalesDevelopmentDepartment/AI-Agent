@@ -4,7 +4,7 @@ import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
-import { events, fairness, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
+import { biaBacktest, events, fairness, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
 
 const LIVE = {
   guardrail: (d) => guardrail(d.active) + d.production.map((p) => `<div class="as-sub"><span class="small muted">Produksi ${esc(p.category)}</span>${guardStatus(p.guardrail, "rollout")}</div>`).join(""),
@@ -12,6 +12,7 @@ const LIVE = {
   fairness: (d) => fairness(d.active?.fairness, d.active?.fairness_table),
   holdout: (d) => portfolio(d.portfolio) + production(d.production),
   economics: (d) => portfolio(d.portfolio),
+  bia: { url: "/api/engines/promotion/bia_backtest", render: biaBacktest, link: false },
   mlops: (d) => registry(d.registry) + production(d.production),
   operations: (d) => `<div class="small">${freshness(d.data) || "Status data belum tercatat."}</div>`
     + events(d.events.filter((e) => e.event.startsWith("DATA_"))),
@@ -21,9 +22,11 @@ async function liveCard(root, id) {
   const slot = root.querySelector("#live");
   if (!slot) return;
   try {
-    const d = await api("/api/engines/promotion/assurance");
-    slot.innerHTML = card("Hasil mesin terkini", d.available ? LIVE[id](d) + `<div class="mt"><a class="btn" href="#/engine/promotion/pemantauan">Buka tab Pemantauan</a></div>`
-      : `<p class="muted small">Belum ada state mesin.</p>`, { help: "Dibaca langsung dari state mesin promosi yang sedang berjalan.", sub: "Personalized Promotion" });
+    const live = typeof LIVE[id] === "function" ? { url: "/api/engines/promotion/assurance", render: LIVE[id], link: true } : LIVE[id];
+    const d = await api(live.url);
+    const body = live.link ? (d.available ? live.render(d) + `<div class="mt"><a class="btn" href="#/engine/promotion/pemantauan">Buka tab Pemantauan</a></div>`
+      : `<p class="muted small">Belum ada state mesin.</p>`) : live.render(d);
+    slot.innerHTML = card("Hasil mesin terkini", body, { help: "Dibaca langsung dari state mesin promosi yang sedang berjalan.", sub: "Personalized Promotion" });
   } catch (e) {
     slot.innerHTML = "";
   }

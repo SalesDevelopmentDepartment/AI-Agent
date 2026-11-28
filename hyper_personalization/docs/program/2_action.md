@@ -104,10 +104,12 @@ Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua k
 **Sudah dibangun**
 
 - Daftar Buy It Again per member di paket App
+- Backtest berjalan vs rekomendasi populer: 8 titik potong dua mingguan, half-life dipilih di periode tuning lalu diuji di periode setelahnya, CI dengan SE per member (uv run hp backtest-bia)
+- Hasil backtest di halaman modul
 
 **Yang harus dikerjakan**
 
-- [ ] Backtest hit rate vs popularitas
+- [ ] Daftar Buy It Again di paket App memakai half-life hasil backtest (sekarang tetap 30 hari)
 - [ ] Dievaluasi sebagai keputusan, bukan daftar statis
 
 **Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.

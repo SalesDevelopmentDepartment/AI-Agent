@@ -106,6 +106,20 @@ export function portfolio(f) {
       { label: "Evaluasi terakhir", render: (r) => r.last ? `${esc(r.last.verdict)} · ${rp(r.last.est)}` : "belum dievaluasi" }])}`;
 }
 
+export function biaBacktest(r) {
+  if (!r.available) return `<p class="muted small as-empty">Backtest belum tersedia (${esc(r.reason || "")}). Jalankan <code>uv run hp backtest-bia --as-of &lt;tanggal&gt;</code>.</p>`;
+  const h = r.hit_rate, rc = r.recall;
+  return `<div class="as-row">${r.beats_popular ? pill("PASS", "Mengalahkan populer") : pill("POSTPONE", "Belum terbukti")}
+      <span class="small muted">per ${esc(fmtDate(r.as_of))} · ${num(h.n_accounts)} member · horizon ${num(r.horizon_days)} hari · half-life ${num(r.half_life_days)} hari</span></div>
+    <div class="as-kvs"><div class="as-kv"><span>Hit rate@${r.k} personal</span><b>${pct(h.personal)}</b></div>
+      <div class="as-kv"><span>Hit rate@${r.k} populer</span><b>${pct(h.popular)}</b></div>
+      <div class="as-kv"><span>Selisih (CI 95%)</span><b>${pct(h.diff)} (${pct(h.ci[0])} s.d. ${pct(h.ci[1])})</b></div>
+      <div class="as-kv"><span>Recall@${r.k} personal vs populer</span><b>${pct(rc.personal)} vs ${pct(rc.popular)}</b></div></div>
+    ${table(r.per_fold, [{ label: "Titik potong", render: (f) => esc(fmtDate(f.cutoff)) }, { label: "Member", num: true, render: (f) => num(f.n_accounts) },
+      { label: "Hit personal", num: true, render: (f) => pct(f.hit_personal) }, { label: "Hit populer", num: true, render: (f) => pct(f.hit_popular) }])}
+    <p class="small muted">Half-life dipilih dari periode tuning, lalu diuji pada periode setelahnya. Metrik ini mengukur ketepatan prediksi beli ulang, bukan dampak incremental.</p>`;
+}
+
 export function events(list) {
   if (!list?.length) return `<p class="muted small as-empty">Belum ada peristiwa.</p>`;
   return `<div class="as-events">${list.map((e) => `<div class="as-ev ${ALERT.has(e.event) ? "alert" : ""}"><span>${esc(fmtDate(e.date))}</span>

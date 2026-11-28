@@ -34,8 +34,12 @@ MODULES = [
         outputs=["Daftar Buy It Again per member untuk App"],
         flow=[("Kandidat", "SKU yang pernah dibeli berulang."), ("Urutkan", "Frekuensi dan jatuh tempo."), ("Tampilkan", "Sama untuk treatment dan kontrol.")],
         source=["Dokumen §2.1", "Kesepakatan: baseline terkuat grocery; SKU uji tidak dikeluarkan dari Buy It Again"],
-        built=["Daftar Buy It Again per member di paket App"],
-        pending=["Backtest hit rate vs popularitas", "Dievaluasi sebagai keputusan, bukan daftar statis"],
+        built=["Daftar Buy It Again per member di paket App",
+               "Backtest berjalan vs rekomendasi populer: 8 titik potong dua mingguan, half-life dipilih di periode "
+               "tuning lalu diuji di periode setelahnya, CI dengan SE per member (uv run hp backtest-bia)",
+               "Hasil backtest di halaman modul"],
+        pending=["Daftar Buy It Again di paket App memakai half-life hasil backtest (sekarang tetap 30 hari)",
+                 "Dievaluasi sebagai keputusan, bukan daftar statis"],
         deps=["timing"],
     ),
     module(

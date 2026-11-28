@@ -133,3 +133,12 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   undian global per member, member yang ada di beberapa kebijakan dihitung sekali. Nilai tambah total adalah efek
   per member dikali jumlah member produksi; business case memakai batas bawah CI 95%. Kebijakan yang dihentikan
   tetap dihitung karena efek jangka panjangnya, termasuk perilaku menunggu diskon, tidak hilang saat offer berhenti.
+- 2026-11-29: Backtest Buy It Again (BIA) vs rekomendasi populer. Delapan titik potong dua mingguan; setiap titik
+  memakai riwayat 180 hari sebelumnya dan menilai pembelian 14 hari setelahnya. Half-life recency dipilih mesin dari
+  empat titik pertama (tuning) dan diuji pada empat titik berikutnya, sehingga hasil uji tidak ikut memilih
+  parameter. CI 95% memakai SE yang dikelompokkan per member karena member yang sama muncul di beberapa titik. Pada
+  data nyata per 29 Nov 2026 (16.887 member di periode uji Okt-Nov), hit rate@10 personal 80,7% vs populer 54,3%,
+  selisih 26,4 poin (CI 25,8-27,0); recall@10 22,9% vs 7,3%. Half-life terbaik 180 hari (hit rate tuning 7 hari
+  75,7%, 30 hari 78,7%, 180 hari 80,0%, 365 hari 80,0%): pembelian ulang grocery lebih ditentukan frekuensi jangka
+  panjang daripada pembelian terakhir. Daftar di paket App masih memakai 30 hari sampai mesin membaca hasil ini.
+  Metrik ini mengukur ketepatan prediksi, bukan dampak incremental.
