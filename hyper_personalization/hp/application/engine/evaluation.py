@@ -9,6 +9,7 @@ from hp.application.engine.context import EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
 from hp.application.reports.evaluation_report import render_report
+from hp.domain.engine.freshness import covers
 from hp.domain.experiment.decision import DECISIONS, decide
 from hp.domain.experiment.estimation import estimate
 
@@ -24,12 +25,15 @@ def outcomes(ctx: EngineContext, lines, cohorts: list[int], outcome_transform) -
     return outcome_transform(df) if outcome_transform else df
 
 
-def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform) -> dict:
+def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fresh: dict | None = None) -> dict:
     a = ctx.active
     stage = 1 if ctx.state["status"] == "RUNNING_STAGE1" else 2
     due = pd.Timestamp(a["c1_end"] if stage == 1 else a["c2_end"])
     if as_of < due:
         return {"action": "WAIT", "experiment_id": a["experiment_id"], "stage": stage, "evaluate_on": str(due.date())}
+    if fresh is not None and not covers(fresh, due - pd.Timedelta(days=1)):
+        return {"action": "WAIT_DATA", "experiment_id": a["experiment_id"], "stage": stage,
+                "evaluate_on": str(due.date()), "through": fresh["through"]}
     an = a["cfg"]["analysis"]
     df = outcomes(ctx, lines, [1] if stage == 1 else [1, 2], outcome_transform)
     res = estimate(df, an["alpha"], an["n_stages"], stage, an.get("winsor_cap"), an.get("n_bootstrap", 0))

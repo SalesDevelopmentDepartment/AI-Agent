@@ -1,7 +1,7 @@
 import { esc, fmtDate } from "../../core/dom.js";
 import { openMarkdown } from "../../core/modal.js";
 import { card, pageHead } from "../../core/ui.js";
-import { events, fairness, funnel, guardrail, production, registry } from "./assurance_parts.js";
+import { events, fairness, freshness, funnel, guardrail, production, registry } from "./assurance_parts.js";
 
 export async function render(root, ctx) {
   const d = await ctx.store.get("assurance");
@@ -13,7 +13,8 @@ export async function render(root, ctx) {
   const a = d.active;
   const ref = a ? `${esc(a.experiment_id)} · mulai ${esc(fmtDate(a.t0))} · evaluasi ${esc(fmtDate(a.evaluate_on))}` : "tidak ada eksperimen aktif";
   root.innerHTML = `${pageHead("Apakah keputusan mesin aman, adil, dan terukur?", "Guardrail, funnel, fairness, registry, holdout, dan drift dari state mesin terbaru")}
-    <p class="small muted">Eksperimen: ${ref}. Status mesin: <b>${esc(d.status)}</b>.</p>
+    <p class="small muted">Eksperimen: ${ref}. Status mesin: <b>${esc(d.status)}</b>. ${d.data?.stale ? "" : freshness(d.data)}</p>
+    ${d.data?.stale ? freshness(d.data) : ""}
     <div class="row cols-2 mt">
       ${card("Guardrail", guardrail(a), { help: "Stockout SKU uji, opt-out, dan komplain dipantau setiap hari. Guardrail tanpa sumber data dilaporkan, bukan dianggap aman.", sub: "GRD" })}
       ${card("Exposure & funnel", funnel(a), { help: "Ditetapkan oleh mesin, terkirim dari log loyalty, dilihat dari App, ditukar dari transaksi POS.", sub: "EXL" })}

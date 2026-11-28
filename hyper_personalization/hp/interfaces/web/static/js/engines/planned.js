@@ -4,7 +4,7 @@ import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
-import { fairness, funnel, guardrail, production, registry } from "./promotion/assurance_parts.js";
+import { events, fairness, freshness, funnel, guardrail, production, registry } from "./promotion/assurance_parts.js";
 
 const LIVE = {
   guardrail: (d) => guardrail(d.active),
@@ -12,6 +12,8 @@ const LIVE = {
   fairness: (d) => fairness(d.active?.fairness, d.active?.fairness_table),
   holdout: (d) => production(d.production),
   mlops: (d) => registry(d.registry) + production(d.production),
+  operations: (d) => `<div class="small">${freshness(d.data) || "Status data belum tercatat."}</div>`
+    + events(d.events.filter((e) => e.event.startsWith("DATA_"))),
 };
 
 async function liveCard(root, id) {

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.application.engine import evaluation, launch, production
+from hp.application.engine import data_check, evaluation, launch, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.application.engine.exposure_check import monitor_exposure
 from hp.application.engine.guardrail_check import monitor_active
@@ -38,9 +38,12 @@ class DecisionEngine:
     def step(self, ds: dict, lines: pd.DataFrame, prep_info: dict, as_of, outcome_transform=None) -> dict:
         as_of = pd.Timestamp(as_of)
         s = self.state["status"]
+        fresh = data_check.check(self.ctx, lines, as_of)
         if s == "IDLE":
             if self.state.get("next_check") and as_of < pd.Timestamp(self.state["next_check"]):
                 out = {"action": "WAIT", "until": self.state["next_check"]}
+            elif fresh["stale"]:
+                out = data_check.hold(fresh)
             else:
                 out = launch.plan_and_launch(self.ctx, ds, lines, prep_info, as_of)
         elif s in RUNNING:
@@ -49,12 +52,13 @@ class DecisionEngine:
             if guard["suspend"]:
                 out = evaluation.suspend(self.ctx, as_of, guard)
             elif s == "WAIT_COHORT2":
-                out = launch.maybe_launch_cohort2(self.ctx, ds, lines, as_of)
+                out = data_check.hold(fresh) if fresh["stale"] else launch.maybe_launch_cohort2(self.ctx, ds, lines, as_of)
             else:
-                out = evaluation.maybe_evaluate(self.ctx, ds, lines, as_of, outcome_transform)
+                out = evaluation.maybe_evaluate(self.ctx, ds, lines, as_of, outcome_transform, fresh)
         else:
             raise RuntimeError(f"State tidak dikenal: {s}")
-        production.rollouts(self.ctx, ds, lines, as_of)
-        production.holdout_evaluations(self.ctx, lines, as_of)
+        if not fresh["stale"]:
+            production.rollouts(self.ctx, ds, lines, as_of)
+        production.holdout_evaluations(self.ctx, lines, as_of, fresh)
         self.save()
         return out

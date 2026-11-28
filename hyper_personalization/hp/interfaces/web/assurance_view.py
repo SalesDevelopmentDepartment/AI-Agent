@@ -10,7 +10,7 @@ from hp.application.mlops_service import FEATURES, model_card
 
 EVENTS = {"GUARDRAIL_STORE_BLOCK", "GUARDRAIL_UNMONITORED", "DECISION", "DELIVERY_ALERT", "CONTAMINATION",
           "EXPOSURE_UNMONITORED", "FAIRNESS_CHECK", "POLICY_REGISTERED", "DRIFT_CHECK", "DRIFT_ALERT", "HOLDOUT_EVAL",
-          "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH"}
+          "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH", "DATA_STALE", "DATA_RECOVERED"}
 
 
 def _run_dir(state_dir: Path, run: str | None) -> Path | None:
@@ -77,6 +77,6 @@ def assurance(state_dir: Path) -> dict:
         return {"available": False}
     state = json.loads(f.read_text(encoding="utf-8"))
     events = [h for h in state.get("history", []) if h.get("event") in EVENTS]
-    return to_builtin({"available": True, "status": state.get("status"), "active": _active(state_dir, state.get("active")),
+    return to_builtin({"available": True, "status": state.get("status"), "data": state.get("data"), "active": _active(state_dir, state.get("active")),
                        "production": _production(state_dir, state.get("production", [])),
                        "registry": _registry(state), "events": events[-60:][::-1]})

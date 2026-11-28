@@ -10,11 +10,19 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   DECISION: "Keputusan eksperimen", DELIVERY_ALERT: "Pengiriman voucher gagal", CONTAMINATION: "Kontaminasi pembanding",
   EXPOSURE_UNMONITORED: "Funnel belum terpantau", FAIRNESS_CHECK: "Laporan fairness", POLICY_REGISTERED: "Kebijakan terdaftar",
   DRIFT_CHECK: "Pemeriksaan drift", DRIFT_ALERT: "Drift melewati batas", HOLDOUT_EVAL: "Evaluasi global holdout",
-  PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan" };
-const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP"]);
+  PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan",
+  DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali" };
+const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
 export const chips = (list) => list.length ? `<div class="as-chips">${list.map((x) => `<span class="pill plain idle">${esc(UNMON[x] || x)}</span>`).join("")}</div>` : "";
+
+export function freshness(f) {
+  if (!f) return "";
+  const lag = f.lag_days === null || f.lag_days === undefined ? "tidak ada data" : `terlambat ${num(f.lag_days)} hari`;
+  return f.stale ? `<div class="err">Data transaksi lengkap terakhir ${esc(fmtDate(f.through))} (${lag}, batas ${num(f.max_lag_days)} hari). Mesin menahan peluncuran, evaluasi, dan rollout sampai data lengkap kembali.</div>`
+    : `Data transaksi lengkap s.d. <b>${esc(fmtDate(f.through))}</b> (${lag}).`;
+}
 
 export function guardrail(a) {
   if (!a) return `<p class="muted small as-empty">Tidak ada eksperimen yang sedang berjalan.</p>`;

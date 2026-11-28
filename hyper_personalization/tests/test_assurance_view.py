@@ -52,6 +52,7 @@ def test_running_experiment_shows_guardrail_funnel_fairness_and_registry(world, 
     eng.step(ds, lines, info, "2026-04-09")
     d = assurance(tmp_path)
     a = d["active"]
+    assert d["data"]["through"] == "2026-04-08" and not d["data"]["stale"]
     assert d["available"] and a["guardrail"]["checked"] and "stockout" in a["guardrail"]["unmonitored"]
     assert a["exposure"]["funnel"]["delivered_rate"] == pytest.approx(1.0) and "viewed" in a["exposure"]["unmonitored"]
     assert a["fairness"]["overall_access_rate"] > 0 and {"dimension", "access_rate"} <= set(a["fairness_table"][0])

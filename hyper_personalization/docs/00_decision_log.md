@@ -110,3 +110,12 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   tersinkron (dihitung per voucher; per baris log tampak 47% gagal karena percobaan ulang). Tingkat gagal di atas
   batas governance memicu daftar sinkron ulang untuk App team; penukaran oleh kelompok pembanding dicatat sebagai
   kontaminasi. Analisis tetap ITT.
+- 2026-11-28: Data terlambat ditangani mesin tanpa aksi. Sebuah hari dianggap lengkap bila jumlah barisnya minimal
+  50% dari median 28 hari sebelumnya, sehingga hari yang baru terisi sebagian tidak dihitung. Bila data lengkap
+  terakhir lebih dari 2 hari sebelum kemarin, mesin tidak meluncurkan, tidak meluncurkan cohort 2, dan tidak
+  me-rollout kebijakan produksi; guardrail dan funnel tetap dipantau karena sumbernya terpisah. Evaluasi eksperimen
+  menunggu sampai seluruh jendela outcome tercakup data lengkap, dan evaluasi holdout dihitung sampai hari data
+  lengkap terakhir agar kedua kelompok dibandingkan pada jendela yang sama. Alert dan paket tindakan untuk DBA dibuat
+  sekali per kejadian; mesin melanjutkan otomatis saat data masuk. Pada data nyata per 28 Nov 2026, `fact_sales`
+  lengkap sampai 26 Nov (terlambat 1 hari). Uji penerimaan Tahap 1 (`tests/test_tahap1_skenario.py`) mencakup
+  data terlambat, efek negatif, serta stockout, pengiriman gagal, dan opt-out yang terjadi bersamaan.

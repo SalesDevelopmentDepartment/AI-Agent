@@ -47,8 +47,12 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
         ctx.log(as_of, "PRODUCTION_ROLLOUT", category=p["category"], recipients=int(len(pay)))
 
 
-def holdout_evaluations(ctx: EngineContext, lines, as_of) -> None:
+def holdout_evaluations(ctx: EngineContext, lines, as_of, fresh: dict | None = None) -> None:
     every = int(ctx.gov.get("holdout_eval_every_days") or holdout_service.EVAL_EVERY_DAYS)
+    if fresh is not None:
+        if fresh["through"] is None:
+            return
+        as_of = min(pd.Timestamp(as_of), pd.Timestamp(fresh["through"]) + pd.Timedelta(days=1))
     for p in list(ctx.state["production"]):
         if not p.get("rollout_runs") or not holdout_service.due(p, as_of, every):
             continue
