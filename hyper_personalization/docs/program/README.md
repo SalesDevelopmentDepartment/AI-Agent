@@ -152,7 +152,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | HLD Global Holdout | Sudah dibangun | Pemeliharaan |
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5) |
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
-| 3 | BIA Buy It Again | Sebagian dibangun | Backtest hit rate vs popularitas |
+| 3 | BIA Buy It Again | Sebagian dibangun | Daftar Buy It Again di paket App memakai half-life hasil backtest (sekarang tetap 30 hari) |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log |
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
 | 4 | CPL Contact Policy & Slot Eksperimen | Direncanakan | Belum dimulai: bangun alur Slot → Cap → Prioritas |

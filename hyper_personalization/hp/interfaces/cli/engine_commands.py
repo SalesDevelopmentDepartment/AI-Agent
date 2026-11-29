@@ -5,6 +5,7 @@ import shutil
 import time
 from pathlib import Path
 
+from hp.application import bia_backtest_service
 from hp.application.decision_engine import DecisionEngine
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.db.connections import pg_connect
@@ -14,7 +15,7 @@ from hp.infrastructure.db.pg_inventory_source import PgInventorySource
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
 from hp.infrastructure.runtime.code_version import code_version
 from hp.infrastructure.security.secrets import get_secret
-from hp.interfaces.cli.common import load_prepared, to_json
+from hp.interfaces.cli.common import load_prepared, to_json, write_text
 
 
 def build_engine(state_dir, config, governance, allow_demo_secret: bool = False, sources: dict | None = None) -> DecisionEngine:
@@ -61,6 +62,18 @@ def cmd_shadow(a):
     print(to_json({"shadow": True, "dieksekusi": False, "data_quality": info, "keputusan": result}))
 
 
+def cmd_backtest_bia(a):
+    t = time.time()
+    _, lines, _ = load_source(a)
+    r = bia_backtest_service.run(lines, a.as_of)
+    out = Path(a.out)
+    write_text(out / bia_backtest_service.RESULT_FILE, to_json(r))
+    report = bia_backtest_service.report(r)
+    write_text(out / bia_backtest_service.REPORT_FILE, report)
+    print(report)
+    print(f"Selesai ({time.time() - t:.0f} detik) -> {out}")
+
+
 def _common(s, default_state: str) -> None:
     s.add_argument("--source", choices=["csv", "pg"], default="pg")
     s.add_argument("--data", help="folder CSV kanonik (untuk --source csv)")
@@ -80,3 +93,7 @@ def register(sub) -> None:
     s = sub.add_parser("shadow", help="rencana mesin pada data nyata tanpa eksekusi")
     _common(s, "outputs/shadow")
     s.set_defaults(f=cmd_shadow)
+    s = sub.add_parser("backtest-bia", help="backtest Buy It Again vs rekomendasi populer")
+    _common(s, "outputs/shadow")
+    s.add_argument("--out", default="outputs/backtest")
+    s.set_defaults(f=cmd_backtest_bia)

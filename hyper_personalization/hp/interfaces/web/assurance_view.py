@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from hp.application.bia_backtest_service import RESULT_FILE
 from hp.application.explain_service import to_builtin
 from hp.application.mlops_service import FEATURES, model_card
 
@@ -89,3 +90,10 @@ def assurance(state_dir: Path) -> dict:
     return to_builtin({"available": True, "status": state.get("status"), "data": state.get("data"), "active": _active(state_dir, state.get("active")),
                        "production": _production(state_dir, state.get("production", [])),
                        "registry": _registry(state), "portfolio": state.get("portfolio"), "events": events[-60:][::-1]})
+
+
+def bia_backtest(state_dir: Path) -> dict:
+    f = state_dir.parent / "backtest" / RESULT_FILE
+    if not f.exists():
+        return {"available": False, "reason": "backtest belum dijalankan"}
+    return json.loads(f.read_text(encoding="utf-8"))
