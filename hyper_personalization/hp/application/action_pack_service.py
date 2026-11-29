@@ -10,11 +10,11 @@ SUMMARY = "management__summary.md"
 
 def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFrame, experiment_accounts: pd.DataFrame,
                  accounts: pd.DataFrame, lines: pd.DataFrame, t0, eval_date, face_value_max: float, rationale: str,
-                 design_row: dict) -> dict:
+                 design_row: dict, bia_half_life: float = 30.0) -> dict:
     t0 = pd.Timestamp(t0)
     offer, w = cfg["offer"], cfg["windows"]
     pay = offer_payload(recipients, offer, exp_id, t0, w["treatment_days"], cohort)
-    bia = recommend(lines, t0, k=10)
+    bia = recommend(lines, t0, k=10, half_life_days=bia_half_life)
     bia = bia[bia["account_id"].isin(set(experiment_accounts["account_id"]))]
     stock = store_stock_plan(recipients, accounts, lines, offer["category"], t0, w["treatment_days"],
                              offer["max_units_per_voucher"])
@@ -29,7 +29,8 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
           f"- Kategori: {offer['category']} | diskon {offer['discount_pct']}% | maks {offer['max_units_per_voucher']} unit, sekali pakai",
           f"- Desain: {design_row['design']} | MDE theta_H Rp{design_row['MDE_theta_H']:,.0f} | MDE delta_HL Rp{design_row['MDE_delta_HL']:,.0f}",
           f"- Account dalam cohort: {len(experiment_accounts):,} | penerima voucher: {len(pay):,}",
-          f"- Evaluasi otomatis: {fin['evaluation_date']}", "",
+          f"- Evaluasi otomatis: {fin['evaluation_date']}",
+          f"- Buy It Again: half-life recency {bia_half_life:g} hari, hasil backtest mesin", "",
           "## Tindakan per tim", "",
           f"- **App team**: tayangkan `app_team__offer_payload_RESTRICTED.csv` ({len(pay):,} voucher) mulai {t0:%Y-%m-%d}; "
           "Buy It Again dari `app_team__buy_it_again_RESTRICTED.csv` untuk semua account (semua kelompok sama). "

@@ -140,5 +140,8 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   data nyata per 29 Nov 2026 (16.887 member di periode uji Okt-Nov), hit rate@10 personal 80,7% vs populer 54,3%,
   selisih 26,4 poin (CI 25,8-27,0); recall@10 22,9% vs 7,3%. Half-life terbaik 180 hari (hit rate tuning 7 hari
   75,7%, 30 hari 78,7%, 180 hari 80,0%, 365 hari 80,0%): pembelian ulang grocery lebih ditentukan frekuensi jangka
-  panjang daripada pembelian terakhir. Daftar di paket App masih memakai 30 hari sampai mesin membaca hasil ini.
-  Metrik ini mengukur ketepatan prediksi, bukan dampak incremental.
+  panjang daripada pembelian terakhir. Metrik ini mengukur ketepatan prediksi, bukan dampak incremental.
+- 2026-11-29: Mesin memakai hasil backtest BIA sendiri. Saat menyiapkan paket App, mesin menjalankan backtest bila
+  hasil terakhir berumur 28 hari atau lebih, mencatat `BIA_TUNED`, dan membuat daftar Buy It Again dengan half-life
+  terpilih. Bila riwayat kurang, mesin memakai half-life sebelumnya (awal 30 hari). Daftar ini sama untuk semua
+  kelompok eksperimen sehingga perubahan half-life tidak mencemari pengukuran promosi.

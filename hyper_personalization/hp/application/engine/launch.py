@@ -6,7 +6,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import planning_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import fairness_check, model_registry
+from hp.application.engine import bia_tuning, fairness_check, model_registry
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
@@ -83,10 +83,11 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
     if blocked:
         home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
         rec = rec[~rec["account_id"].astype(str).map(home).isin(blocked)]
+    bia = bia_tuning.current(ctx, lines, t0)
     ctx.storage.write(run, packs.launch_files(
         exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
         accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
-        rationale=a["rationale"], design_row=a["design_row"]))
+        rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"]))
 
 
 def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:

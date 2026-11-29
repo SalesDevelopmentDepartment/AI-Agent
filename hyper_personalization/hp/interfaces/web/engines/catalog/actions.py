@@ -37,9 +37,9 @@ MODULES = [
         built=["Daftar Buy It Again per member di paket App",
                "Backtest berjalan vs rekomendasi populer: 8 titik potong dua mingguan, half-life dipilih di periode "
                "tuning lalu diuji di periode setelahnya, CI dengan SE per member (uv run hp backtest-bia)",
-               "Hasil backtest di halaman modul"],
-        pending=["Daftar Buy It Again di paket App memakai half-life hasil backtest (sekarang tetap 30 hari)",
-                 "Dievaluasi sebagai keputusan, bukan daftar statis"],
+               "Hasil backtest di halaman modul",
+               "Mesin mengulang backtest setiap 28 hari dan daftar Buy It Again di paket App memakai half-life terpilih"],
+        pending=["Dievaluasi sebagai keputusan, bukan daftar statis"],
         deps=["timing"],
     ),
     module(

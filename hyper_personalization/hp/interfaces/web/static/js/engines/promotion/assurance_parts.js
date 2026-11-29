@@ -13,7 +13,7 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan",
   DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali",
   PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
-  PORTFOLIO_EVAL: "Nilai kumulatif vs holdout" };
+  PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan" };
 const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
@@ -107,7 +107,7 @@ export function portfolio(f) {
 }
 
 export function biaBacktest(r) {
-  if (!r.available) return `<p class="muted small as-empty">Backtest belum tersedia (${esc(r.reason || "")}). Jalankan <code>uv run hp backtest-bia --as-of &lt;tanggal&gt;</code>.</p>`;
+  if (!r.available) return `<p class="muted small as-empty">Backtest belum tersedia (${esc(r.reason || "")}). Mesin menjalankannya saat menyiapkan paket App.</p>`;
   const h = r.hit_rate, rc = r.recall;
   return `<div class="as-row">${r.beats_popular ? pill("PASS", "Mengalahkan populer") : pill("POSTPONE", "Belum terbukti")}
       <span class="small muted">per ${esc(fmtDate(r.as_of))} · ${num(h.n_accounts)} member · horizon ${num(r.horizon_days)} hari · half-life ${num(r.half_life_days)} hari</span></div>
@@ -117,7 +117,7 @@ export function biaBacktest(r) {
       <div class="as-kv"><span>Recall@${r.k} personal vs populer</span><b>${pct(rc.personal)} vs ${pct(rc.popular)}</b></div></div>
     ${table(r.per_fold, [{ label: "Titik potong", render: (f) => esc(fmtDate(f.cutoff)) }, { label: "Member", num: true, render: (f) => num(f.n_accounts) },
       { label: "Hit personal", num: true, render: (f) => pct(f.hit_personal) }, { label: "Hit populer", num: true, render: (f) => pct(f.hit_popular) }])}
-    <p class="small muted">Half-life dipilih dari periode tuning, lalu diuji pada periode setelahnya. Metrik ini mengukur ketepatan prediksi beli ulang, bukan dampak incremental.</p>`;
+    <p class="small muted">Half-life dipilih dari periode tuning, lalu diuji pada periode setelahnya. ${r.source === "mesin" ? "Daftar Buy It Again di paket App memakai half-life ini; mesin mengulang backtest setiap 28 hari." : "Hasil backtest manual."} Metrik ini mengukur ketepatan prediksi beli ulang, bukan dampak incremental.</p>`;
 }
 
 export function events(list) {
