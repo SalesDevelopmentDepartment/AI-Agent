@@ -65,3 +65,22 @@ def test_ui_reads_saved_backtest(tmp_path, result):
     (tmp_path / "backtest" / bia_backtest_service.RESULT_FILE).write_text(json.dumps(result), encoding="utf-8")
     assert bia_backtest(state)["half_life_days"] == result["half_life_days"]
     assert "mengalahkan" in bia_backtest_service.report(result)
+
+
+def test_engine_tunes_half_life_and_uses_it_in_app_pack(tmp_path, lines):
+    from hp.application.engine import bia_tuning
+    from hp.application.engine.context import EngineContext
+    from hp.domain.engine.state import new_state
+    from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
+    ctx = EngineContext(FileEngineStorage(tmp_path), {}, {}, b"s", state=new_state())
+    first = bia_tuning.current(ctx, lines, AS_OF)
+    assert first["available"] and first["half_life_days"] == backtest(lines, AS_OF)["half_life_days"]
+    assert bia_tuning.current(ctx, lines, pd.Timestamp(AS_OF) + pd.Timedelta(days=7)) is first
+    assert len([h for h in ctx.state["history"] if h["event"] == "BIA_TUNED"]) == 1
+    ctx.storage.save_state(ctx.state)
+    assert bia_backtest(tmp_path)["source"] == "mesin"
+    later = bia_tuning.current(ctx, lines, pd.Timestamp(AS_OF) + pd.Timedelta(days=28))
+    assert later["as_of"] != first["as_of"]
+    (tmp_path / "short").mkdir()
+    short = EngineContext(FileEngineStorage(tmp_path / "short"), {}, {}, b"s", state=new_state())
+    assert bia_tuning.current(short, lines, lines["ts"].min() + pd.Timedelta(days=20))["half_life_days"] == 30.0

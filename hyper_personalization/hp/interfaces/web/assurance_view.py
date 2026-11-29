@@ -12,7 +12,7 @@ from hp.application.mlops_service import FEATURES, model_card
 EVENTS = {"GUARDRAIL_STORE_BLOCK", "GUARDRAIL_UNMONITORED", "DECISION", "DELIVERY_ALERT", "CONTAMINATION",
           "EXPOSURE_UNMONITORED", "FAIRNESS_CHECK", "POLICY_REGISTERED", "DRIFT_CHECK", "DRIFT_ALERT", "HOLDOUT_EVAL",
           "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH", "DATA_STALE", "DATA_RECOVERED",
-          "PRODUCTION_STORE_BLOCK", "PRODUCTION_GUARDRAIL_UNMONITORED", "PORTFOLIO_EVAL"}
+          "PRODUCTION_STORE_BLOCK", "PRODUCTION_GUARDRAIL_UNMONITORED", "PORTFOLIO_EVAL", "BIA_TUNED"}
 
 
 def _run_dir(state_dir: Path, run: str | None) -> Path | None:
@@ -92,8 +92,19 @@ def assurance(state_dir: Path) -> dict:
                        "registry": _registry(state), "portfolio": state.get("portfolio"), "events": events[-60:][::-1]})
 
 
-def bia_backtest(state_dir: Path) -> dict:
-    f = state_dir.parent / "backtest" / RESULT_FILE
+def _engine_backtest(state_dir: Path) -> Path | None:
+    f = state_dir / "engine_state.json"
     if not f.exists():
+        return None
+    d = _run_dir(state_dir, (json.loads(f.read_text(encoding="utf-8")).get("bia") or {}).get("run"))
+    return d / RESULT_FILE if d and (d / RESULT_FILE).exists() else None
+
+
+def bia_backtest(state_dir: Path) -> dict:
+    found = []
+    for f, source in ((_engine_backtest(state_dir), "mesin"), (state_dir.parent / "backtest" / RESULT_FILE, "manual")):
+        if f and f.exists():
+            found.append(json.loads(f.read_text(encoding="utf-8")) | {"source": source})
+    if not found:
         return {"available": False, "reason": "backtest belum dijalankan"}
-    return json.loads(f.read_text(encoding="utf-8"))
+    return max(found, key=lambda r: (bool(r.get("available")), r.get("as_of") or "", r["source"] == "mesin"))
