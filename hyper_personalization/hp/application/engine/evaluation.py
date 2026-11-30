@@ -4,7 +4,7 @@ import pandas as pd
 
 from hp.application import action_pack_service as packs
 from hp.application.dataset_service import build_outcomes
-from hp.application.engine import launch, model_registry
+from hp.application.engine import fairness_check, launch, model_registry
 from hp.application.engine.context import EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
@@ -44,6 +44,8 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fres
     report = render_report(res, dec, f"Evaluasi {a['experiment_id']} tahap {stage}")
     if a.get("exposure"):
         report += "\n## Exposure dan funnel\n\n" + "\n".join(a["exposure"]["summary"]) + "\n"
+    report += "\n## Dampak per kelompok (fairness)\n\n" + "\n".join(
+        fairness_check.benefit(ctx, ds, lines, as_of, run, df, stage)) + "\n"
     ctx.log(as_of, f"EVALUATE_STAGE{stage}", experiment_id=a["experiment_id"], decision=dec["code"],
             theta_H_net=res["primary"]["est"], ci=list(res["primary"]["ci"]))
     if dec["code"] == "CONTINUE_TO_NEXT_STAGE":

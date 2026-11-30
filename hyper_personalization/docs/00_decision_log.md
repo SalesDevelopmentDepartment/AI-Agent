@@ -145,3 +145,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   hasil terakhir berumur 28 hari atau lebih, mencatat `BIA_TUNED`, dan membuat daftar Buy It Again dengan half-life
   terpilih. Bila riwayat kurang, mesin memakai half-life sebelumnya (awal 30 hari). Daftar ini sama untuk semua
   kelompok eksperimen sehingga perubahan half-life tidak mencemari pengukuran promosi.
+- 2026-11-30: Fairness diperluas dari akses ke dampak (FAI). Setiap evaluasi eksperimen menghitung dampak bersih offer
+  per kelompok (region, format toko, masa member, kuartil belanja) pada member target: treatment vs kontrol di dalam
+  kelompok yang sama, CUPED, dikurangi biaya. Atribut kelompok diambil per tanggal peluncuran agar tidak terpengaruh
+  hasil. Perbedaan antarkelompok diuji dengan uji heterogenitas (Cochran Q); kelompok minimal `min_group_size` member
+  dengan CI dampak sepenuhnya di bawah nol ditandai "dirugikan" dan dilaporkan, tidak mengubah keputusan eksperimen.
+  Nilai diskon yang benar-benar ditukar per kelompok menunggu data redeem POS.

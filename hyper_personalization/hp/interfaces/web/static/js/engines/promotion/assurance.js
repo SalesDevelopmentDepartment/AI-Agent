@@ -1,7 +1,7 @@
 import { esc, fmtDate } from "../../core/dom.js";
 import { openMarkdown } from "../../core/modal.js";
 import { card, pageHead } from "../../core/ui.js";
-import { events, fairness, freshness, funnel, guardrail, portfolio, production, registry } from "./assurance_parts.js";
+import { events, fairness, fairnessBenefit, freshness, funnel, guardrail, portfolio, production, registry } from "./assurance_parts.js";
 
 export async function render(root, ctx) {
   const d = await ctx.store.get("assurance");
@@ -20,6 +20,7 @@ export async function render(root, ctx) {
       ${card("Exposure & funnel", funnel(a), { help: "Ditetapkan oleh mesin, terkirim dari log loyalty, dilihat dari App, ditukar dari transaksi POS.", sub: "EXL" })}
     </div>
     <div class="mt">${card("Fairness", fairness(a?.fairness, a?.fairness_table), { help: "Akses ke offer di antara member yang memenuhi syarat per kelompok. Coverage ditampilkan terpisah.", sub: "FAI" })}</div>
+    <div class="mt">${card("Dampak per kelompok", fairnessBenefit(d.fairness_benefit), { help: "Dampak bersih offer per kelompok dari evaluasi eksperimen terakhir. Kelompok dengan dampak negatif signifikan ditandai.", sub: "FAI" })}</div>
     <div class="mt">${card("Registry kebijakan", registry(d.registry), { help: "Setiap kebijakan yang diluncurkan tercatat dengan versi kode, konfigurasi, data, desain, dan rencana rollback.", sub: "MLO" })}</div>
     <div class="mt">${card("Nilai kumulatif vs global holdout", portfolio(d.portfolio), { help: "Seluruh kebijakan produksi, termasuk yang sudah dihentikan, dibandingkan dengan global holdout yang tidak pernah menerima offer personal. Business case memakai batas bawah CI.", sub: "HLD · EXE" })}</div>
     <div class="row cols-2 mt">
