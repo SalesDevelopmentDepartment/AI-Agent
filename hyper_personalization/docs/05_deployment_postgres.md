@@ -78,6 +78,27 @@ Environment variable: `HP_MSSQL_HOST/DB/USER/PASS`, `HP_PG_HOST/DB/USER/PASS` (u
 
 Backfill awal identity map: `CALL ml_stg.sp_hp_refresh_identity_map(20250101, <kemarin>)`.
 
+Urutan 1-5 dijalankan sekaligus oleh `uv run hp daily`:
+
+- Kunci `outputs/ops/daily.lock` mencegah dua run berjalan bersamaan.
+- Langkah mesin dilewati bila tanggal yang sama sudah dijalankan (`--force` untuk mengulang).
+- Bila sinkron atau refresh gagal, langkah berikutnya tidak dijalankan (tanpa aksi) dan alert dikirim.
+- Riwayat run di `outputs/ops/runs.jsonl`, tampil di halaman modul OPS.
+
+Pendaftaran jadwal (sekali, oleh DBA di server mesin, setelah env var di bawah di-set sebagai variabel sistem):
+`powershell -ExecutionPolicy Bypass -File scriptsegister_daily_task.ps1 -At 06:00`
+
+| Env var | Wajib | Isi |
+|---|---|---|
+| `HP_PG_HOST/DB/USER/PASS` | ya | user `hp_engine` |
+| `HP_HMAC_SECRET` | ya | secret pseudonimisasi produksi |
+| `HP_MSSQL_HOST/DB/USER/PASS` | untuk sinkron member | user RO |
+| `HP_ALERT_WEBHOOK` | opsional | URL incoming webhook chat tim (Google Chat, Slack, Teams) |
+| `HP_SMTP_HOST`, `HP_SMTP_PORT`, `HP_ALERT_EMAIL_TO` | opsional | server SMTP internal dan penerima alert |
+| `HP_SMTP_USER/PASS`, `HP_SMTP_FROM`, `HP_SMTP_STARTTLS` | opsional | bila SMTP butuh login |
+
+Uji kanal alert: `uv run hp alert-test`. Alert selalu juga ditulis ke `outputs/ops/alerts/`.
+
 ## Hasil uji end-to-end (26 Nov 2026, schema `pg_temp`, data nyata, PII dikosongkan)
 
 | Uji | Hasil |

@@ -187,3 +187,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   member yang berbelanja dalam 28 hari terakhir; kontribusi per Rp1 diskon tambahan bila diskon tambahan signifikan;
   dan eksposur voucher maksimum eksperimen dan produksi. Diskon diambil dari `discount_total` transaksi POS sehingga
   dapat diukur sebelum `promo_id` tercatat; nilai voucher yang ditukar dan CLV menyusul.
+- 2026-11-30: Operasi harian (OPS) memakai satu perintah `hp daily` dengan urutan sinkron member, refresh tabel mesin,
+  dan langkah mesin. Run aman diulang: kunci file mencegah run ganda, langkah mesin dilewati bila tanggal yang sama
+  sudah dijalankan, dan kegagalan sumber data menghentikan langkah berikutnya tanpa aksi. Alert keluar lewat webhook
+  chat dan/atau SMTP internal yang dikonfigurasi lewat env var (tanpa layanan berbayar), selalu juga ke outbox lokal.
+  Yang dikirim sebagai alert hanya kegagalan langkah dan peristiwa berat; keputusan rutin masuk ringkasan harian.
+  Pendaftaran Task Scheduler dilakukan DBA dengan `scripts/register_daily_task.ps1`.
