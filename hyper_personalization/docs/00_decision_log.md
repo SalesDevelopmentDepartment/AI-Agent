@@ -162,3 +162,7 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-11-30: ID eksperimen memakai slug kategori (huruf besar, karakter selain huruf dan angka menjadi `-`), misalnya
   `PEPITO-PROMO-01-C02-011-DAIRY-PRODUCT`, karena nama departemen di data nyata mengandung spasi dan ID dipakai
   sebagai kunci `promo_id` POS. Nama folder run juga disanitasi. Kategori asli tetap dipakai untuk membaca data.
+- 2026-11-30: Perintah `hp replay` menjalankan mesin hari demi hari pada data historis; setiap langkah hanya melihat
+  transaksi sebelum tanggalnya. Opsi `--inject-effect` menambahkan efek simulasi ke outcome eksperimen agar jalur
+  produksi dapat diuji; evaluasi global holdout tetap memakai transaksi asli. Status member, consent, dan stok toko
+  memakai potret tanggal akhir, sehingga replay menguji mekanisme, bukan merekonstruksi histori secara persis.

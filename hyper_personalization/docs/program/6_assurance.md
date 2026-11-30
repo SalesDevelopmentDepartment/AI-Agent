@@ -49,6 +49,7 @@ Kerangka eksperimen yang dipakai semua mesin aksi: acak berstrata, ITT, CUPED, d
 - CUPED per strata
 - O'Brien-Fleming 2 tahap dan gatekeeping
 - Aturan keputusan termasuk batas efek minimum
+- Replay hari demi hari pada data historis tanpa eksekusi, dengan opsi efek simulasi (uv run hp replay)
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
