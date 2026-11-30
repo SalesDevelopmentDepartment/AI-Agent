@@ -57,10 +57,14 @@ def evaluate(lines: pd.DataFrame, population: pd.DataFrame, category: str, since
             "waiting_for_discount": bool(full_price["ci"][1] < 0)}
 
 
+def merged_population(policies: list[dict]) -> pd.DataFrame:
+    return _population(pd.concat([p["population"] for p in policies], ignore_index=True))
+
+
 def portfolio(lines: pd.DataFrame, policies: list[dict], as_of, secret: bytes) -> dict:
     as_of = pd.Timestamp(as_of)
     since = min(pd.Timestamp(p["since"]) for p in policies)
-    pop = _population(pd.concat([p["population"] for p in policies], ignore_index=True))
+    pop = merged_population(policies)
     total = _effect(_pseudonymous_lines(lines, secret), pop, since, as_of, since - (as_of - since))
     n = int((~pop["holdout"]).sum())
     rows = [{k: p.get(k) for k in ("category", "experiment_id", "since", "status", "ended", "reason")}

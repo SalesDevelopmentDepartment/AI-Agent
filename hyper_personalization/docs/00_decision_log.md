@@ -182,3 +182,8 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   menjadi 13-19), sedangkan pengurangan median seluruh toko menurunkannya menjadi 2. Karena median juga menyerap
   promo yang menaikkan stockout merata, median kenaikan seluruh toko diuji terpisah: bila melewati batas secara
   signifikan, mesin mencatat `GUARDRAIL_STOCKOUT_SYSTEMIC` dan melaporkannya tanpa memblokir toko secara massal.
+- 2026-11-30: Ringkasan eksekutif (EXE) memuat ekonomi pelanggan produksi vs global holdout: selisih penjualan
+  bersih, diskon yang diterima, dan kontribusi bersih per member (ITT, CUPED) beserta totalnya; retensi sebagai porsi
+  member yang berbelanja dalam 28 hari terakhir; kontribusi per Rp1 diskon tambahan bila diskon tambahan signifikan;
+  dan eksposur voucher maksimum eksperimen dan produksi. Diskon diambil dari `discount_total` transaksi POS sehingga
+  dapat diukur sebelum `promo_id` tercatat; nilai voucher yang ditukar dan CLV menyusul.

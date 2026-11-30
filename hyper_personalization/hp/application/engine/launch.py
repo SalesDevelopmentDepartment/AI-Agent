@@ -6,7 +6,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import planning_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry
+from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
@@ -93,6 +93,7 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"])
     ctx.storage.write(run, files)
     contact_policy.record_offer(ctx, run, files[contact_policy.PAYLOAD], f"{a['experiment_id']} cohort {cohort}")
+    production.add_spend(ctx, "experiment", len(files[contact_policy.PAYLOAD]), a["face_value_max"])
 
 
 def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:

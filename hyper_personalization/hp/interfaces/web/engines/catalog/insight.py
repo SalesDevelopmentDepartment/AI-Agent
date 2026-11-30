@@ -52,9 +52,12 @@ MODULES = [
         source=["Dokumen §2.11 Executive Management, §9.2 business KPIs"],
         built=["Ringkasan keputusan per siklus untuk manajemen", "Platform Decision Intelligence ini",
                "Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, "
-               "dengan batas bawah CI untuk business case"],
+               "dengan batas bawah CI untuk business case",
+               "Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, "
+               "retensi aktif 28 hari, kontribusi per Rp1 diskon, dan eksposur voucher maksimum"],
         pending=["Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi",
-                 "Biaya diskon, retensi, dan CLV dalam ringkasan eksekutif"],
+                 "Diskon dari voucher yang benar-benar ditukar (butuh promo_id POS)",
+                 "CLV dalam ringkasan eksekutif (butuh model churn)"],
         deps=["holdout", "churn"],
     ),
 ]
