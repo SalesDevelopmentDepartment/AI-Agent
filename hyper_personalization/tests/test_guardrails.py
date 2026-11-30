@@ -2,6 +2,7 @@ import copy
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -133,3 +134,37 @@ def test_rate_diff_is_not_significant_when_control_group_is_tiny():
     ev = pd.DataFrame({"account_id": [str(i) for i in range(5)], "date": "2026-01-02", "kind": "opt_out"})
     r = rate_diff(asg, ev, "opt_out", "2026-01-01", "2026-01-10")
     assert r["control_rate"] == 0 and r["diff"] > 0.05 and r["lower"] < 0
+
+
+def _noisy_inventory(stores, skus, start, days, base_rate, spike_store=None, spike_from=None, seed=0):
+    rng = np.random.default_rng(seed)
+    idx = pd.MultiIndex.from_product([stores, skus, pd.date_range(start, periods=days)],
+                                     names=["store_id", "sku", "date"]).to_frame(index=False)
+    day_shock = {d: rng.random() < base_rate for d in idx["date"].unique()}
+    oos = idx["date"].map(day_shock).to_numpy() & (rng.random(len(idx)) < 0.8)
+    if spike_store is not None:
+        oos = oos | ((idx["store_id"] == spike_store) & (idx["date"] >= pd.Timestamp(spike_from))).to_numpy()
+    idx["on_hand"] = np.where(oos, 0.0, 5.0)
+    idx.loc[idx["date"] == idx["date"].min(), "on_hand"] = 5.0
+    return idx
+
+
+def test_natural_stockout_fluctuation_does_not_block_stores():
+    stores, skus = [f"T{i:02d}" for i in range(40)], [f"s{i}" for i in range(8)]
+    inv = _noisy_inventory(stores, skus, "2026-01-01", 42, 0.3, seed=4)
+    r = monitor(assignment=pd.DataFrame({"account_id": ["1"], "z_offer": [1]}), test_skus=skus, start="2026-01-29",
+                as_of="2026-02-12", thresholds=GOV["guardrails"], inventory=FrameInventorySource(inv), feedback=None)
+    assert r["metrics"]["stores_stockout_above_limit"] > 0 and not r["blocked_stores"]
+
+
+def test_sustained_stockout_spike_is_still_blocked_and_released_after_recovery():
+    stores, skus = [f"T{i:02d}" for i in range(10)], [f"s{i}" for i in range(8)]
+    inv = _noisy_inventory(stores, skus, "2026-01-01", 42, 0.1, spike_store="T03", spike_from="2026-01-29", seed=2)
+    args = dict(assignment=pd.DataFrame({"account_id": ["1"], "z_offer": [1]}), test_skus=skus,
+                thresholds=GOV["guardrails"], inventory=FrameInventorySource(inv), feedback=None)
+    assert monitor(start="2026-01-29", as_of="2026-02-12", **args)["blocked_stores"] == ["T03"]
+    inv.loc[(inv["store_id"] == "T03") & (inv["date"] >= "2026-02-12"), "on_hand"] = 5.0
+    inv2 = pd.concat([inv, _noisy_inventory(stores, skus, "2026-02-12", 14, 0.1, seed=3)]).drop_duplicates(
+        ["store_id", "sku", "date"])
+    args["inventory"] = FrameInventorySource(inv2)
+    assert "T03" not in monitor(start="2026-02-12", as_of="2026-02-26", **args)["blocked_stores"]

@@ -5,6 +5,7 @@ import math
 import pandas as pd
 
 ONE_SIDED_Z95 = 1.6449
+MIN_STOCKOUT_DAYS = 3
 
 
 def _window(df: pd.DataFrame, start, end) -> pd.DataFrame:
@@ -32,6 +33,15 @@ def store_stockout(inventory: pd.DataFrame, test_skus: list[str], start, end) ->
     return pd.DataFrame({"stockout_day_share": g.mean(), "sku_days": g.size()}).reset_index()
 
 
+def daily_store_share(inventory: pd.DataFrame, test_skus: list[str], start, end) -> pd.DataFrame:
+    test = inventory[inventory["sku"].isin(test_skus)]
+    inv = _window(test, start, end).merge(ranged_pairs(test), on=["store_id", "sku"])
+    if inv.empty:
+        return pd.DataFrame(columns=["store_id", "date", "share"])
+    return (inv.assign(oos=inv["on_hand"] <= 0).groupby(["store_id", "date"])["oos"].mean()
+            .rename("share").reset_index())
+
+
 def store_stockout_change(inventory: pd.DataFrame, test_skus: list[str], baseline_start, start, end) -> pd.DataFrame:
     during = store_stockout(inventory, test_skus, start, end)
     base = store_stockout(inventory, test_skus, baseline_start, start).rename(
@@ -39,7 +49,23 @@ def store_stockout_change(inventory: pd.DataFrame, test_skus: list[str], baselin
     out = during.merge(base, on="store_id", how="left")
     out["baseline_share"] = out["baseline_share"].fillna(0.0)
     out["increase"] = out["stockout_day_share"] - out["baseline_share"]
+    db = daily_store_share(inventory, test_skus, baseline_start, start).groupby("store_id")["share"]
+    dd = daily_store_share(inventory, test_skus, start, end).groupby("store_id")["share"]
+    n0 = out["store_id"].map(db.size()).fillna(0)
+    n1 = out["store_id"].map(dd.size()).fillna(0)
+    sd = out["store_id"].map(db.std(ddof=1)).fillna(0.0)
+    se = sd * ((1 / n0.where(n0 > 0)) + (1 / n1.where(n1 > 0))) ** 0.5
+    out["days"] = n1.astype(int)
+    out["se"] = se.fillna(0.0)
+    out["increase_lower95"] = out["increase"] - ONE_SIDED_Z95 * out["se"]
     return out
+
+
+def stockout_harmful(per_store: pd.DataFrame, limit: float | None) -> pd.Series:
+    if limit is None or per_store.empty:
+        return pd.Series(False, index=per_store.index)
+    return ((per_store["increase"] > limit) & (per_store["increase_lower95"] > 0)
+            & (per_store["days"] >= MIN_STOCKOUT_DAYS))
 
 
 def rate_diff(assignment: pd.DataFrame, events: pd.DataFrame, kind: str, start, end) -> dict | None:

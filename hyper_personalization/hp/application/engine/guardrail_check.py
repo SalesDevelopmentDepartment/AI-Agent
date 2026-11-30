@@ -16,8 +16,11 @@ def monitor_active(ctx: EngineContext, ds, as_of) -> dict:
                      thresholds=ctx.gov.get("guardrails", {}), inventory=ctx.inventory, feedback=ctx.feedback)
     before = set(a.get("blocked_stores", []))
     new = sorted(set(result["blocked_stores"]) - before)
-    a["blocked_stores"] = sorted(before | set(new))
+    released = sorted(before - set(result["blocked_stores"]))
+    a["blocked_stores"] = sorted(result["blocked_stores"])
     a["guardrail"] = result
+    if released:
+        ctx.log(as_of, "GUARDRAIL_STORE_RELEASE", experiment_id=a["experiment_id"], stores=released)
     if new:
         run = ctx.storage.new_run(as_of, "guardrail")
         files = {"app_team__blocked_stores.csv": pd.DataFrame({"store_id": new})}

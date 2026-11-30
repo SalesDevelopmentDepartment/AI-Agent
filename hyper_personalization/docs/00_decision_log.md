@@ -166,3 +166,13 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   transaksi sebelum tanggalnya. Opsi `--inject-effect` menambahkan efek simulasi ke outcome eksperimen agar jalur
   produksi dapat diuji; evaluasi global holdout tetap memakai transaksi asli. Status member, consent, dan stok toko
   memakai potret tanggal akhir, sehingga replay menguji mekanisme, bukan merekonstruksi histori secara persis.
+- 2026-11-30: Guardrail stockout diperketat agar tidak bereaksi pada fluktuasi alami. Replay data nyata dengan efek
+  simulasi menunjukkan aturan lama memblokir sekitar 41 toko FRUIT dalam sebulan tanpa promo nyata, karena blokir
+  menumpuk permanen dan hanya membandingkan kenaikan dengan batas. Aturan baru: toko diblokir bila kenaikan porsi
+  stockout melewati `max_stockout_increase_test_skus` dan batas bawah satu sisi 95%-nya di atas nol, dengan SE dari
+  variasi porsi stockout harian toko itu selama baseline 28 hari. Daftar blokir dihitung ulang setiap hari; toko yang
+  pulih dilepas (`GUARDRAIL_STORE_RELEASE`, `PRODUCTION_STORE_RELEASE`). Untuk produksi, blokir pada hari rollout
+  berasal dari jendela rollout sebelumnya. Blokir baru dapat terjadi setelah minimal 3 hari data dalam jendela.
+  Replay ulang: penerima produksi 2.903, 2.063, 2.396, 723 (sebelumnya 2.903, 1.256, 1.099, 169); toko terblokir di
+  akhir periode 2 (sebelumnya 41). Sisa keterbatasan: guardrail per toko belum membedakan guncangan pasokan yang
+  serentak di banyak toko dari dampak promo, karena belum ada pembanding.

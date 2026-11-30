@@ -43,8 +43,12 @@ def monitor_production(ctx: EngineContext, ds, as_of) -> None:
                          feedback=ctx.feedback)
         before = set(p.get("blocked_stores", []))
         new = sorted(set(result["blocked_stores"]) - before)
-        p["blocked_stores"] = sorted(before | set(new))
+        released = sorted(before - set(result["blocked_stores"]))
+        p["blocked_stores"] = sorted(result["blocked_stores"])
         p["guardrail"] = result
+        if released:
+            ctx.log(as_of, "PRODUCTION_STORE_RELEASE", category=p["category"], experiment_id=p["experiment_id"],
+                    stores=released)
         if new:
             run = ctx.storage.new_run(as_of, f"production_guardrail_{p['category']}")
             files = {"app_team__blocked_stores.csv": pd.DataFrame({"store_id": new})}

@@ -14,7 +14,8 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali",
   PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
   PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan",
-  FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi", CONTACT_CAP_BREACH: "Batas frekuensi kontak terlampaui" };
+  FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi", CONTACT_CAP_BREACH: "Batas frekuensi kontak terlampaui",
+  GUARDRAIL_STORE_RELEASE: "Blokir toko dilepas", PRODUCTION_STORE_RELEASE: "Blokir toko produksi dilepas" };
 const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK", "CONTACT_CAP_BREACH"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
