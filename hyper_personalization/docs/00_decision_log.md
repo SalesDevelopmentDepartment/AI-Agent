@@ -193,3 +193,13 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   chat dan/atau SMTP internal yang dikonfigurasi lewat env var (tanpa layanan berbayar), selalu juga ke outbox lokal.
   Yang dikirim sebagai alert hanya kegagalan langkah dan peristiwa berat; keputusan rutin masuk ringkasan harian.
   Pendaftaran Task Scheduler dilakukan DBA dengan `scripts/register_daily_task.ps1`.
+- 2026-11-30: Aktivasi aplikasi diterima sebagai consent pemasaran (dikonfirmasi pemilik proyek). Run harian
+  produksi memakai `--assume-app-consent`: member aktif aplikasi tanpa catatan consent dianggap setuju, member yang
+  tercatat menolak (`marketing_consent = false`) tetap dikecualikan. Data opt-out dari aplikasi dipetakan ke
+  `dim_member.marketing_consent = false` begitu tersedia. Saat run pertama tanpa flag ini, consent kosong untuk
+  seluruh 26.069 member aplikasi sehingga mesin memutuskan NO_GO.
+- 2026-11-30: Run harian berhenti bila sumber tidak terbaca. `core.fact_sales` dan tabel `core` lain memakai RLS,
+  dan role `hp_engine` tanpa policy membaca 0 baris tanpa error; run pertama mengosongkan `hp_member_profile` dan
+  mesin hanya menahan diri. Script grant DBA kini membuat policy `rls_hp_engine`; sebelum refresh, `hp daily`
+  memastikan sumber terbaca dan membatalkan refresh bila kosong; langkah mesin gagal dengan alert bila member atau
+  transaksi yang dimuat kosong.

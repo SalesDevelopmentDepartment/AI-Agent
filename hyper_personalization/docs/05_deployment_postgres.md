@@ -58,7 +58,7 @@ FROM public.dim_member;
 
 | # | Script | Dijalankan sebagai | Isi |
 |---|---|---|---|
-| 1 | `sql/postgres/00_grants_for_dba.sql` | superuser | Role `hp_engine` + hak minimum. Ganti `<<DITETAPKAN_DBA>>` |
+| 1 | `sql/postgres/00_grants_for_dba.sql` | superuser | Role `hp_engine` + hak minimum, termasuk policy RLS `rls_hp_engine` di tabel `core` yang memakai RLS (tanpa policy, `hp_engine` membaca 0 baris tanpa error). Ganti `<<DITETAPKAN_DBA>>` |
 | 2 | `sql/postgres/01_dim_member.sql` | `dwh_owner` / superuser | Desain ulang `dim_member` (tabel lama kosong, tanpa dependent), staging, `fn_norm_phone`, `sp_refresh_dim_member` |
 | 3 | `sql/postgres/02_engine_tables.sql` | superuser atau `hp_engine` | Tabel & procedure mesin di `ml_stg` (prefix `hp_`); owner otomatis diset ke `hp_engine` |
 | 4 | (sudah termasuk di script #1 dan #3) | — | Hak baca hasil mesin untuk `sdd_pepito`, `analis_ro` |
@@ -82,11 +82,14 @@ Urutan 1-5 dijalankan sekaligus oleh `uv run hp daily`:
 
 - Kunci `outputs/ops/daily.lock` mencegah dua run berjalan bersamaan.
 - Langkah mesin dilewati bila tanggal yang sama sudah dijalankan (`--force` untuk mengulang).
+- Sebelum refresh, run memastikan `core.fact_sales`, `core.fact_inventory_daily`, `core.dim_store`, dan `public.dim_member` terbaca oleh `hp_engine`; bila salah satu terbaca 0 baris, refresh dibatalkan agar tabel mesin tidak dikosongkan.
+- Langkah mesin gagal (bukan menahan diam-diam) bila member atau transaksi yang dimuat kosong.
 - Bila sinkron atau refresh gagal, langkah berikutnya tidak dijalankan (tanpa aksi) dan alert dikirim.
 - Riwayat run di `outputs/ops/runs.jsonl`, tampil di halaman modul OPS.
 
 Pendaftaran jadwal (sekali, oleh DBA di server mesin, setelah env var di bawah di-set sebagai variabel sistem):
-`powershell -ExecutionPolicy Bypass -File scriptsegister_daily_task.ps1 -At 06:00`
+`powershell -ExecutionPolicy Bypass -File scripts
+egister_daily_task.ps1 -At 06:00`
 
 | Env var | Wajib | Isi |
 |---|---|---|

@@ -16,6 +16,13 @@ from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
 from hp.interfaces.cli.engine_commands import build_engine, load_source, sources_for
 
 RUNS_FILE = "runs.jsonl"
+VISIBILITY_SQL = {
+    "core.fact_sales": "SELECT count(*) FROM (SELECT 1 FROM core.fact_sales WHERE date_key BETWEEN %(k_from)s AND %(k_to)s LIMIT 1) x",
+    "core.fact_inventory_daily": "SELECT count(*) FROM (SELECT 1 FROM core.fact_inventory_daily "
+                                 "WHERE date_key BETWEEN %(k_inv)s AND %(k_to)s LIMIT 1) x",
+    "core.dim_store": "SELECT count(*) FROM (SELECT 1 FROM core.dim_store LIMIT 1) x",
+    "public.dim_member": "SELECT count(*) FROM (SELECT 1 FROM public.dim_member WHERE is_active LIMIT 1) x",
+}
 
 
 def _sync_member():
@@ -32,6 +39,22 @@ def _sync_member():
         ms.close()
 
 
+def _key(ts: pd.Timestamp) -> int:
+    return int(ts.strftime("%Y%m%d"))
+
+
+def _check_sources(con, as_of: pd.Timestamp) -> dict:
+    y = as_of - pd.Timedelta(days=1)
+    params = {"k_from": _key(y - pd.Timedelta(days=7)), "k_to": _key(y), "k_inv": _key(y - pd.Timedelta(days=14))}
+    counts = {}
+    with con.cursor() as cur:
+        for name, sql in VISIBILITY_SQL.items():
+            cur.execute(sql, params)
+            counts[name] = int(cur.fetchone()[0])
+    ops_service.require_sources(counts, os.environ.get("HP_PG_USER", "pengguna ini"))
+    return counts
+
+
 def _refresh(as_of: pd.Timestamp):
     y = as_of - pd.Timedelta(days=1)
     quarter = as_of.year * 10 + (as_of.month - 1) // 3 + 1
@@ -41,6 +64,7 @@ def _refresh(as_of: pd.Timestamp):
              ("CALL ml_stg.sp_hp_refresh_member_division_quarter(%s)", (quarter,))]
     con = pg_connect()
     try:
+        _check_sources(con, as_of)
         with con.cursor() as cur:
             for sql, params in calls:
                 cur.execute(sql, params)
@@ -56,6 +80,7 @@ def _engine_step(a, as_of: pd.Timestamp, prev: dict):
     a.as_of = str(as_of.date())
     engine = build_engine(a.state, a.config, a.governance, sources=sources_for(a))
     ds, lines, info = load_source(a)
+    ops_service.require_engine_data(len(ds["accounts"]), len(lines))
     return engine.step(ds, lines, info, as_of)
 
 
