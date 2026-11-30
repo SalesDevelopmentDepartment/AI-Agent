@@ -159,3 +159,6 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   eksperimen. Karena pengecualian dilakukan sebelum randomisasi, estimasi eksperimen tetap tidak bias; harganya adalah
   populasi eksperimen yang lebih kecil selama kebijakan produksi berjalan. Ledger diperiksa setiap siklus; pelanggaran
   batas dicatat sebagai `CONTACT_CAP_BREACH`.
+- 2026-11-30: ID eksperimen memakai slug kategori (huruf besar, karakter selain huruf dan angka menjadi `-`), misalnya
+  `PEPITO-PROMO-01-C02-011-DAIRY-PRODUCT`, karena nama departemen di data nyata mengandung spasi dan ID dipakai
+  sebagai kunci `promo_id` POS. Nama folder run juga disanitasi. Kategori asli tetap dipakai untuk membaca data.
