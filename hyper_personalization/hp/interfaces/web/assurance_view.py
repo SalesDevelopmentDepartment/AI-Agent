@@ -12,7 +12,7 @@ from hp.application.mlops_service import FEATURES, model_card
 EVENTS = {"GUARDRAIL_STORE_BLOCK", "GUARDRAIL_UNMONITORED", "DECISION", "DELIVERY_ALERT", "CONTAMINATION",
           "EXPOSURE_UNMONITORED", "FAIRNESS_CHECK", "POLICY_REGISTERED", "DRIFT_CHECK", "DRIFT_ALERT", "HOLDOUT_EVAL",
           "PRODUCTION_STOP", "PRODUCTION_ROLLOUT", "LAUNCH", "DATA_STALE", "DATA_RECOVERED",
-          "PRODUCTION_STORE_BLOCK", "PRODUCTION_GUARDRAIL_UNMONITORED", "PORTFOLIO_EVAL", "BIA_TUNED"}
+          "PRODUCTION_STORE_BLOCK", "PRODUCTION_GUARDRAIL_UNMONITORED", "PORTFOLIO_EVAL", "BIA_TUNED", "FAIRNESS_BENEFIT"}
 
 
 def _run_dir(state_dir: Path, run: str | None) -> Path | None:
@@ -89,7 +89,7 @@ def assurance(state_dir: Path) -> dict:
     events = [h for h in state.get("history", []) if h.get("event") in EVENTS]
     return to_builtin({"available": True, "status": state.get("status"), "data": state.get("data"), "active": _active(state_dir, state.get("active")),
                        "production": _production(state_dir, state.get("production", [])),
-                       "registry": _registry(state), "portfolio": state.get("portfolio"), "events": events[-60:][::-1]})
+                       "registry": _registry(state), "portfolio": state.get("portfolio"), "fairness_benefit": state.get("fairness_benefit"), "events": events[-60:][::-1]})
 
 
 def _engine_backtest(state_dir: Path) -> Path | None:

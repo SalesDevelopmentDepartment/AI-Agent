@@ -146,7 +146,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 |---|---|---|---|
 | 1 | EXL Exposure & Funnel | Sebagian dibangun | Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP) |
 | 1 | EXP Mesin Eksperimen | Sudah dibangun | Pemeliharaan |
-| 1 | FAI Fairness Monitor | Sebagian dibangun | Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL) |
+| 1 | FAI Fairness Monitor | Sebagian dibangun | Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL) |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
 | 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
 | 1 | HLD Global Holdout | Sudah dibangun | Pemeliharaan |

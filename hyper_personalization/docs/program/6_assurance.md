@@ -304,10 +304,11 @@ Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerim
 - Peringatan ketimpangan dengan aturan 80% dan uji signifikansi, untuk ditinjau pemilik governance
 - Pemeriksaan kedalaman diskon seragam; harga dasar tidak dipersonalisasi
 - Tabel fairness dan coverage di tab Pemantauan dan halaman modul
+- Dampak bersih offer per kelompok di setiap evaluasi eksperimen, dengan uji heterogenitas dan penandaan kelompok yang dirugikan
 
 **Yang harus dikerjakan**
 
-- [ ] Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL)
+- [ ] Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL)
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

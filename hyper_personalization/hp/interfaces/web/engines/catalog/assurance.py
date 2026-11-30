@@ -101,8 +101,10 @@ MODULES = [
                "Coverage dilaporkan terpisah dari fairness",
                "Peringatan ketimpangan dengan aturan 80% dan uji signifikansi, untuk ditinjau pemilik governance",
                "Pemeriksaan kedalaman diskon seragam; harga dasar tidak dipersonalisasi",
-               "Tabel fairness dan coverage di tab Pemantauan dan halaman modul"],
-        pending=["Manfaat inkremental yang diterima per kelompok (butuh redeem dari EXL)"],
+               "Tabel fairness dan coverage di tab Pemantauan dan halaman modul",
+               "Dampak bersih offer per kelompok di setiap evaluasi eksperimen, dengan uji heterogenitas dan "
+               "penandaan kelompok yang dirugikan"],
+        pending=["Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL)"],
         deps=["promotion"],
     ),
     module(

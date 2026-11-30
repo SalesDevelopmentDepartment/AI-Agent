@@ -13,7 +13,8 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   PRODUCTION_STOP: "Kebijakan produksi dihentikan", PRODUCTION_ROLLOUT: "Rollout produksi", LAUNCH: "Eksperimen diluncurkan",
   DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali",
   PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
-  PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan" };
+  PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan",
+  FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi" };
 const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
@@ -65,6 +66,21 @@ export function fairness(f, rows) {
     { label: "Eligible", num: true, render: (r) => num(r.n_eligible) },
     { label: "Akses", num: true, render: (r) => pct(r.access_rate) },
     { label: "Rasio", num: true, render: (r) => `${r.flagged ? "⚠ " : ""}${num(r.access_ratio, 2)}` }]) : "");
+}
+
+export function fairnessBenefit(b) {
+  if (!b) return `<p class="muted small as-empty">Dampak per kelompok dihitung saat eksperimen dievaluasi.</p>`;
+  const het = Object.entries(b.heterogeneity || {}).filter(([, h]) => h.df).map(([k, h]) =>
+    `<div class="as-kv"><span>${esc(k)}</span><b>${h.p_value < 0.05 ? "berbeda nyata" : "tidak berbeda nyata"} (p ${num(h.p_value, 3)})</b></div>`).join("");
+  return `<div class="as-row">${b.flags.length ? pill("POSTPONE", `${b.flags.length} kelompok dirugikan`) : pill("PASS", "Tidak ada kelompok dirugikan")}
+      <span class="small muted">${esc(b.experiment_id)} tahap ${num(b.stage)} · per ${esc(fmtDate(b.as_of))} · ${num(b.n_targeted)} member target</span></div>
+    ${b.flags.map((x) => `<div class="err">${esc(x)}</div>`).join("")}
+    ${het ? `<div class="as-kvs">${het}</div>` : ""}
+    ${table(b.table, [{ label: "Dimensi", key: "dimension" }, { label: "Kelompok", key: "group" },
+      { label: "Member", num: true, render: (r) => num(r.n_accounts) },
+      { label: "Dampak bersih", num: true, render: (r) => `${r.flagged ? "⚠ " : ""}${rp(r.effect_net)}`, help: "Selisih kontribusi bersih treatment vs kontrol di kelompok ini, per member, setelah biaya." },
+      { label: "CI 95%", num: true, render: (r) => `${rp(r.ci_low)} s.d. ${rp(r.ci_high)}` }])}
+    <p class="small muted">Nilai diskon yang benar-benar ditukar per kelompok menyusul setelah data redeem POS tersedia.</p>`;
 }
 
 export function registry(list) {

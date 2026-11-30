@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from hp.domain.fairness.benefit import flag_harm, group_effects, heterogeneity
 from hp.domain.fairness.metrics import access_table, coverage_table, flag_disparities
 
 DIMENSIONS = {"region": "Region", "store_type": "Format toko", "tenure_band": "Masa menjadi member",
@@ -68,4 +69,42 @@ def summary_lines(r: dict) -> list[str]:
         lines.append("- Tidak ada kelompok dengan ketimpangan akses yang melewati batas.")
     lines.append("- Coverage (siapa yang dapat dijangkau) dilaporkan terpisah di `data_science__fairness.csv` "
                  "dan bukan ukuran fairness.")
+    return lines
+
+
+def benefit_report(attrs: pd.DataFrame, outcomes: pd.DataFrame, thresholds: dict) -> dict:
+    f = outcomes.merge(attrs, on="account_id", how="left")
+    min_size = int(thresholds.get("min_group_size", 100))
+    rows, flags, hetero = [], [], {}
+    for col, label in DIMENSIONS.items():
+        if col not in f.columns or f[col].isna().all():
+            continue
+        t = flag_harm(group_effects(f, col), min_size)
+        if t.empty:
+            continue
+        h = heterogeneity(t)
+        hetero[label] = h
+        t.insert(0, "dimension", label)
+        rows.append(t)
+        flags += [f"{label} '{r.group}': dampak bersih Rp{r.effect_net:,.0f} per member "
+                  f"(CI 95% Rp{r.ci_low:,.0f} s.d. Rp{r.ci_high:,.0f}, {int(r.n_accounts):,} member)"
+                  for r in t[t["flagged"]].itertuples()]
+    table = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()
+    return {"table": table, "flags": flags, "heterogeneity": hetero, "min_group_size": min_size,
+            "n_targeted": int((f["s_flag"] == 1).sum())}
+
+
+def benefit_lines(r: dict) -> list[str]:
+    lines = [f"- Dampak bersih offer per kelompok dihitung pada {r['n_targeted']:,} member target "
+             "(treatment vs kontrol di kelompok yang sama, CUPED, dikurangi biaya)."]
+    for label, h in r["heterogeneity"].items():
+        if h["df"]:
+            verdict = "berbeda nyata" if h["p_value"] < 0.05 else "tidak berbeda nyata"
+            lines.append(f"- {label}: dampak antarkelompok {verdict} (uji heterogenitas p = {h['p_value']:.3f}).")
+    if r["flags"]:
+        lines.append(f"- **Kelompok dirugikan** (dampak negatif signifikan, minimal {r['min_group_size']:,} member):")
+        lines += [f"  - {x}" for x in r["flags"]]
+    else:
+        lines.append("- Tidak ada kelompok dengan dampak negatif yang signifikan.")
+    lines.append("- Nilai diskon yang benar-benar ditukar per kelompok menyusul setelah data redeem POS tersedia.")
     return lines
