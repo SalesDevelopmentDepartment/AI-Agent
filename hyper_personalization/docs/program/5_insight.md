@@ -176,11 +176,13 @@ KPI bisnis incremental lintas mesin: kontribusi tambahan, biaya diskon, retensi,
 - Ringkasan keputusan per siklus untuk manajemen
 - Platform Decision Intelligence ini
 - Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, dengan batas bawah CI untuk business case
+- Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, retensi aktif 28 hari, kontribusi per Rp1 diskon, dan eksposur voucher maksimum
 
 **Yang harus dikerjakan**
 
 - [ ] Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi
-- [ ] Biaya diskon, retensi, dan CLV dalam ringkasan eksekutif
+- [ ] Diskon dari voucher yang benar-benar ditukar (butuh promo_id POS)
+- [ ] CLV dalam ringkasan eksekutif (butuh model churn)
 
 **Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
 

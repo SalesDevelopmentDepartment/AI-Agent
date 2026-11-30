@@ -5,7 +5,7 @@ import copy
 import pandas as pd
 
 from hp.application import action_pack_service as packs
-from hp.application import holdout_service
+from hp.application import economics_service, holdout_service
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import contact_policy, fairness_check, model_registry
 from hp.application.engine.context import MAPPING_FILE, EngineContext
@@ -46,6 +46,7 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
              "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
         ctx.storage.write(run, files)
         contact_policy.record_offer(ctx, run, pay, p["experiment_id"] + "-PROD")
+        add_spend(ctx, "production", len(pay), p.get("face_value_max") or 0.0)
         eligible = scored.loc[scored["eligible"], "account_id"].astype(str)
         eligible = eligible[~global_holdout_mask(eligible, ctx.secret, share)]
         p["fairness"] = fairness_check.check(ctx, ds, lines, as_of, run, eligible, pay["account_id"],
@@ -103,9 +104,18 @@ def portfolio(ctx: EngineContext, lines, as_of) -> None:
     if not policies:
         return
     res = holdout_service.portfolio(lines, policies, as_of, ctx.secret)
+    res["economics"] = economics_service.economics(lines, holdout_service.merged_population(policies), res["since"],
+                                                   as_of, ctx.secret, ctx.state.get("spend"))
     run = ctx.storage.new_run(as_of, "holdout_portfolio")
+    md = holdout_service.portfolio_lines(res) + economics_service.summary_lines(res["economics"])
     ctx.storage.write(run, {"holdout_portfolio.json": res, "management__portfolio.md": packs.status_files(
-        "Nilai kumulatif personalisasi vs global holdout", holdout_service.portfolio_lines(res))[packs.SUMMARY]})
+        "Nilai kumulatif personalisasi vs global holdout", md)[packs.SUMMARY]})
     ctx.state["portfolio"] = res
     ctx.log(as_of, "PORTFOLIO_EVAL", verdict=res["verdict"], n_policies=res["n_policies"],
             est=res["per_member"]["est"], ci=res["per_member"]["ci"])
+
+
+def add_spend(ctx: EngineContext, kind: str, vouchers: int, face_value: float) -> None:
+    s = ctx.state.setdefault("spend", {})
+    s[f"{kind}_vouchers"] = int(s.get(f"{kind}_vouchers", 0)) + int(vouchers)
+    s[f"{kind}_max_rp"] = float(s.get(f"{kind}_max_rp", 0.0)) + float(vouchers) * float(face_value)

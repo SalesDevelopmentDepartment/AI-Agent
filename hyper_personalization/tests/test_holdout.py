@@ -163,8 +163,12 @@ def test_engine_writes_portfolio_after_holdout_evaluation(world, tmp_path):
     eng.step(*world, pd.Timestamp(p["since"]) + pd.Timedelta(days=28))
     f = eng.state["portfolio"]
     assert f["n_policies"] == 1 and f["policies"][0]["status"] == "produksi" and f["policies"][0]["last"]
-    assert list(tmp_path.glob("*holdout_portfolio*/management__portfolio.md"))
+    md = list(tmp_path.glob("*holdout_portfolio*/management__portfolio.md"))
+    assert md and "Ekonomi pelanggan" in md[0].read_text(encoding="utf-8")
     assert [h for h in eng.state["history"] if h["event"] == "PORTFOLIO_EVAL"]
+    e, s = f["economics"], eng.state["spend"]
+    assert {"contribution", "discount_total", "net_sales"} <= set(e["measures"]) and "est" in e["active_rate"]
+    assert s["experiment_vouchers"] > 0 and s["production_vouchers"] > 0 and s["production_max_rp"] > 0
 
 
 def test_stopped_policy_stays_in_portfolio(world, tmp_path, monkeypatch):
@@ -184,3 +188,28 @@ def test_stopped_policy_stays_in_portfolio(world, tmp_path, monkeypatch):
     assert ended["reason"] == "holdout_negative" and ended["holdout_results"]
     row = eng.state["portfolio"]["policies"][0]
     assert row["status"] == "dihentikan (holdout negatif)" and row["ended"]
+
+
+def test_economics_separates_sales_discount_contribution_and_retention():
+    from hp.application import economics_service
+    rng = np.random.default_rng(3)
+    treated, held = [f"t{i}" for i in range(400)], [f"h{i}" for i in range(400)]
+    rows = []
+    for a in treated + held:
+        t = a.startswith("t")
+        rows.append((a, "2026-01-10", 1000 + rng.normal(0, 50), "fruit", -20.0, 5000.0))
+        if t or rng.random() < 0.7:
+            rows.append((a, "2026-02-20", (1200 if t else 1000) + rng.normal(0, 50), "fruit", -(120.0 if t else 20.0),
+                         6000.0 if t else 5000.0))
+    lines = pd.DataFrame(rows, columns=["account_id", "ts", "contribution", "category", "discount_total", "net_sales"])
+    lines["ts"] = pd.to_datetime(lines["ts"])
+    pop = holdout_service.merged_population([{"population": _population(treated, held)}])
+    spend = {"experiment_vouchers": 10, "experiment_max_rp": 1000.0, "production_vouchers": 40, "production_max_rp": 4000.0}
+    r = economics_service.economics(lines, pop, "2026-02-01", "2026-03-01", SECRET, spend)
+    m = r["measures"]
+    assert m["discount_total"]["est"] > 50 and m["discount_total"]["ci"][0] > 0
+    assert m["contribution"]["est"] > 0 and m["net_sales"]["est"] > 0
+    assert r["active_rate"]["production"] == 1.0 and r["active_rate"]["ci"][0] > 0
+    assert r["contribution_per_discount"] == pytest.approx(m["contribution"]["est"] / m["discount_total"]["est"])
+    text = "\n".join(economics_service.summary_lines(r))
+    assert "Retensi" in text and "Rp5.000" in text and "Setiap Rp1 diskon" in text

@@ -133,7 +133,24 @@ export function portfolio(f) {
       <div class="as-kv"><span>Batas bawah (business case)</span><b>${rp(inc.ci[0])}</b></div></div>
     ${table(f.policies, [{ label: "Kebijakan", key: "category" }, { label: "Status", render: (r) => esc(r.status) },
       { label: "Sejak", render: (r) => esc(fmtDate(r.since)) }, { label: "Member", num: true, render: (r) => num(r.n_members) },
-      { label: "Evaluasi terakhir", render: (r) => r.last ? `${esc(r.last.verdict)} · ${rp(r.last.est)}` : "belum dievaluasi" }])}`;
+      { label: "Evaluasi terakhir", render: (r) => r.last ? `${esc(r.last.verdict)} · ${rp(r.last.est)}` : "belum dievaluasi" }])}
+    ${economics(f.economics)}`;
+}
+
+function economics(e) {
+  if (!e) return "";
+  const rows = Object.values(e.measures || {});
+  const a = e.active_rate, s = e.spend || {};
+  const ratio = e.contribution_per_discount === null || e.contribution_per_discount === undefined ? "belum terukur" : rp(e.contribution_per_discount);
+  return `<div class="as-sub"><span class="small muted">Ekonomi pelanggan per member, produksi vs global holdout</span>
+    ${table(rows, [{ label: "Ukuran", key: "label" }, { label: "Selisih", num: true, render: (r) => rp(r.est) },
+      { label: "CI 95%", num: true, render: (r) => `${rp(r.ci[0])} s.d. ${rp(r.ci[1])}` },
+      { label: "Total produksi", num: true, render: (r) => rp(r.est * e.n_production) }])}
+    <div class="as-kvs"><div class="as-kv"><span>${esc(a.label)}: produksi vs holdout</span><b>${pct(a.production)} vs ${pct(a.holdout)}</b></div>
+      <div class="as-kv"><span>Selisih retensi (CI 95%)</span><b>${num(a.est * 100, 1)} poin (${num(a.ci[0] * 100, 1)} s.d. ${num(a.ci[1] * 100, 1)})</b></div>
+      <div class="as-kv"><span>Kontribusi per Rp1 diskon tambahan</span><b>${ratio}</b></div>
+      <div class="as-kv"><span>Eksposur diskon maksimum</span><b>${rp((s.experiment_max_rp || 0) + (s.production_max_rp || 0))}</b></div></div>
+    <p class="small muted">Dari transaksi POS (ITT). Voucher yang benar-benar ditukar menyusul setelah promo_id POS tercatat; CLV menunggu model churn.</p></div>`;
 }
 
 export function biaBacktest(r) {
