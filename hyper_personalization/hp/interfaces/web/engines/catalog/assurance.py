@@ -82,9 +82,10 @@ MODULES = [
                "Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman",
                "Guardrail rollout produksi: stockout memblokir toko dari rollout berikutnya; opt-out dan complaint "
                "penerima vs global holdout menghentikan kebijakan produksi otomatis",
-               "Penghentian produksi tercatat di registry dan model card"],
-        pending=["Sumber event opt-out dan complaint dari App (bersama EXL dan APP)",
-                 "Guardrail frekuensi kontak (bersama CPL)"],
+               "Penghentian produksi tercatat di registry dan model card",
+               "Guardrail frekuensi kontak dari CPL: ledger kontak diperiksa setiap siklus, pelanggaran batas "
+               "dicatat sebagai CONTACT_CAP_BREACH"],
+        pending=["Sumber event opt-out dan complaint dari App (bersama EXL dan APP)"],
         deps=["experiment"],
     ),
     module(

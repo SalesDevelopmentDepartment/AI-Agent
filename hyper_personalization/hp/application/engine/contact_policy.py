@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import pandas as pd
+
+from hp.application.engine.context import EngineContext
+from hp.domain.contact.policy import OTHER_SLOT, active_locks, blocked, cap_breaches, free_slot, offer_counts, slot_of
+
+PAYLOAD = "app_team__offer_payload_RESTRICTED.csv"
+RESERVED_UNTIL = pd.Timestamp("2200-01-01")
+DEFAULTS = {"max_offers_per_window": 2, "window_days": 28, "one_action_at_a_time": True, "experiment_slots": 1}
+
+
+def rules(ctx: EngineContext) -> dict:
+    return {**DEFAULTS, **(ctx.gov.get("contact_policy") or {})}
+
+
+def record_offer(ctx: EngineContext, run: str, pay: pd.DataFrame, ref: str) -> None:
+    if pay.empty:
+        return
+    book = ctx.state.setdefault("contacts", [])
+    book.append({"run": run, "ref": ref, "start": str(pay["valid_from"].min()), "end": str(pay["valid_to"].max()),
+                 "n": int(len(pay))})
+    r = rules(ctx)
+    keep_from = pd.Timestamp(pay["valid_from"].min()) - pd.Timedelta(days=2 * int(r["window_days"]))
+    live = _reserved_until(ctx)
+    ctx.state["contacts"] = [b for b in book if pd.Timestamp(b["end"]) >= keep_from or b["run"] in live]
+
+
+def _reserved_until(ctx: EngineContext) -> dict:
+    return {p["rollout_runs"][-1]: RESERVED_UNTIL for p in ctx.state.get("production", []) if p.get("rollout_runs")}
+
+
+def offers(ctx: EngineContext) -> pd.DataFrame:
+    parts, reserved = [], _reserved_until(ctx)
+    for b in ctx.state.get("contacts", []):
+        p = ctx.storage.read_frame(b["run"], PAYLOAD, dtype={"account_id": "string"})
+        end = pd.to_datetime(p["valid_to"]) + pd.Timedelta(days=1)
+        if b["run"] in reserved:
+            end = end.clip(lower=reserved[b["run"]])
+        parts.append(pd.DataFrame({"account_id": p["account_id"].astype(str), "start": p["valid_from"],
+                                   "end": end.dt.strftime("%Y-%m-%d"), "source": b["ref"]}))
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["account_id", "start", "end", "source"])
+
+
+def locks(ctx: EngineContext, as_of, offer_rows: pd.DataFrame) -> pd.DataFrame:
+    parts = [offer_rows]
+    a = ctx.active
+    if a:
+        _, mp = ctx.assignment()
+        parts.append(pd.DataFrame({"account_id": mp["account_id"].astype(str), "start": a["t0_c1"],
+                                   "end": str((pd.Timestamp(as_of) + pd.Timedelta(days=1)).date()),
+                                   "source": a["experiment_id"]}))
+    return pd.concat(parts, ignore_index=True)
+
+
+def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str | None = None) -> dict:
+    r = rules(ctx)
+    rows = offers(ctx)
+    lk = locks(ctx, as_of, rows)
+    b = blocked(lk[lk["source"] != own], rows, as_of, int(r["max_offers_per_window"]), int(r["window_days"]),
+                bool(r["one_action_at_a_time"]))
+    if slot is not None and int(r["experiment_slots"]) > 1:
+        ids = ds["accounts"]["account_id"].astype(str)
+        other = ids[slot_of(ids, ctx.secret, int(r["experiment_slots"])) != slot]
+        b = pd.concat([b, pd.Series(OTHER_SLOT, index=other[~other.isin(b.index)].to_numpy(), dtype=object)])
+    key = f"{pd.Timestamp(as_of).date()}|{len(b)}|{int(pd.util.hash_pandas_object(b.sort_index(), index=True).sum()) if len(b) else 0}"
+    return {**ds, "contact_policy": {"as_of": str(pd.Timestamp(as_of).date()), "blocked": b, "key": key}}
+
+
+def allocate_slot(ctx: EngineContext) -> int:
+    used = [ctx.active["slot"]] if ctx.active and ctx.active.get("slot") is not None else []
+    return free_slot(used, int(rules(ctx)["experiment_slots"])) or 0
+
+
+def monitor(ctx: EngineContext, as_of) -> dict:
+    r = rules(ctx)
+    rows = offers(ctx)
+    cap, win = int(r["max_offers_per_window"]), int(r["window_days"])
+    counts = offer_counts(rows, as_of, win)
+    breaches = cap_breaches(rows, cap, win)
+    lk = active_locks(locks(ctx, as_of, rows), as_of)
+    out = {"as_of": str(pd.Timestamp(as_of).date()), "max_offers_per_window": cap, "window_days": win,
+           "one_action_at_a_time": bool(r["one_action_at_a_time"]), "experiment_slots": int(r["experiment_slots"]),
+           "members_contacted": int(len(counts)), "members_at_cap": int((counts >= cap).sum()),
+           "max_offers_member": int(counts.max()) if len(counts) else 0,
+           "members_locked": int(lk["account_id"].nunique()) if len(lk) else 0,
+           "locked_by": {str(k): int(v) for k, v in lk.groupby("source")["account_id"].nunique().items()} if len(lk) else {},
+           "breaches": breaches}
+    prev = (ctx.state.get("contact") or {}).get("breaches", 0)
+    if breaches and not prev:
+        ctx.log(as_of, "CONTACT_CAP_BREACH", members=breaches, max_offers_per_window=cap, window_days=win)
+    ctx.state["contact"] = out
+    return out

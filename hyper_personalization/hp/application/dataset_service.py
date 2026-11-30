@@ -51,6 +51,7 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
     catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                              t["affinity_lookback_days"])
     elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+    _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
     scored = policy.score_and_select(elig, catf, t, secret, cfg["experiment_id"])
@@ -60,6 +61,15 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
             "n_selected_s1": scored.attrs["n_selected"], "n_target_s1": scored.attrs["n_target"],
             "derived_post_days": post}
     return scored, meta
+
+
+def _contact_exclusions(elig: pd.DataFrame, cp: dict | None, as_of) -> None:
+    if not cp or pd.Timestamp(cp["as_of"]) != pd.Timestamp(as_of).normalize() or cp["blocked"].empty:
+        return
+    reason = elig["account_id"].astype(str).map(cp["blocked"])
+    hit = reason.notna() & elig["eligible"]
+    elig.loc[hit, "eligible"] = False
+    elig.loc[hit, "ineligible_reason"] = reason[hit]
 
 
 def outcome_window(cfg: dict, t0, post_days: int) -> tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]:
@@ -72,7 +82,7 @@ _HIST_CACHE: dict = {}
 
 
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
-    key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"],
+    key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus")], sort_keys=True))
     if key not in _HIST_CACHE:
         if len(_HIST_CACHE) > 256:

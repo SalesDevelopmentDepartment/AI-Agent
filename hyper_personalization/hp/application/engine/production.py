@@ -7,7 +7,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import holdout_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import fairness_check, model_registry
+from hp.application.engine import contact_policy, fairness_check, model_registry
 from hp.application.engine.context import MAPPING_FILE, EngineContext
 from hp.application.engine.production_guardrail import HOLDOUT_LOG, stop
 from hp.domain.experiment.holdout import global_holdout_mask
@@ -22,7 +22,8 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
             continue
         cfg = copy.deepcopy(p["cfg"])
         cfg["eligibility"]["global_holdout_share"] = None
-        scored, meta = build_targeting(ds, lines, cfg, as_of, ctx.secret)
+        allowed = contact_policy.apply(ctx, ds, as_of, own=p["experiment_id"] + "-PROD")
+        scored, meta = build_targeting(allowed, lines, cfg, as_of, ctx.secret)
         e = scored[scored["eligible"] & (scored["s_flag"] == 1)].copy()
         ids = e["account_id"].astype(str).to_numpy()
         e["holdout"] = global_holdout_mask(ids, ctx.secret, share)
@@ -44,6 +45,7 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
              f"toko diblokir guardrail {len(blocked)}.",
              "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
         ctx.storage.write(run, files)
+        contact_policy.record_offer(ctx, run, pay, p["experiment_id"] + "-PROD")
         eligible = scored.loc[scored["eligible"], "account_id"].astype(str)
         eligible = eligible[~global_holdout_mask(eligible, ctx.secret, share)]
         p["fairness"] = fairness_check.check(ctx, ds, lines, as_of, run, eligible, pay["account_id"],

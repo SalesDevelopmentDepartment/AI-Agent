@@ -4,7 +4,7 @@ from hp.interfaces.web.engines.catalog.builder import module
 
 MODULES = [
     module(
-        "contact", "CPL", "Contact Policy & Slot Eksperimen", "orchestration", 4, "planned",
+        "contact", "CPL", "Contact Policy & Slot Eksperimen", "orchestration", 4, "partial",
         question="Berapa banyak pesan yang boleh diterima pelanggan, dan bagaimana beberapa eksperimen berjalan tanpa saling mencemari?",
         summary="Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen yang saling eksklusif.",
         metric="Opt-out & kontaminasi antareksperimen", channel="Semua kanal",
@@ -12,6 +12,16 @@ MODULES = [
         outputs=["Alokasi slot eksperimen", "Daftar kontak yang diizinkan"],
         flow=[("Slot", "Pelanggan dibagi ke slot eksklusif."), ("Cap", "Batas frekuensi per periode."), ("Prioritas", "Arbitrase sederhana.")],
         source=["Dokumen §8.3 frequency cap", "Kesepakatan: contact policy dan eksperimen paralel, Tahap 4"],
+        built=["Ledger kontak dari setiap payload offer eksperimen dan produksi",
+               "Satu aksi utama: anggota eksperimen aktif (kedua kelompok) tidak disentuh rollout produksi; penerima "
+               "offer yang masih berlaku dan penerima rollout terakhir kebijakan produksi tidak masuk eksperimen baru",
+               "Frequency cap per member per periode (governance contact_policy), diterapkan sebelum randomisasi "
+               "sehingga eksperimen tetap tidak bias",
+               "Slot eksperimen eksklusif berbasis HMAC, dialokasikan per eksperimen",
+               "Pemantauan kontak per siklus di tab Pemantauan dan halaman modul"],
+        pending=["Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun",
+                 "Slot paralel aktif saat lebih dari satu eksperimen berjalan bersamaan",
+                 "Opt-out menurut frekuensi kontak (butuh event opt-out dari App)"],
         deps=["c360"],
     ),
     module(

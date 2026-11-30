@@ -10,11 +10,12 @@ Z95 = 1.96
 def access_table(frame: pd.DataFrame, group_col: str) -> pd.DataFrame:
     d = frame[frame["eligible"]].copy()
     d["voucher_value"] = d["recipient"] * d["face_value"]
+    d["discount_received"] = d["discount_pct"].where(d["recipient"])
     g = d.groupby(group_col, dropna=False)
     out = pd.DataFrame({
         "n_eligible": g.size(),
         "n_recipient": g["recipient"].sum(),
-        "discount_pct_avg": g.apply(lambda x: x.loc[x["recipient"], "discount_pct"].mean(), include_groups=False),
+        "discount_pct_avg": g["discount_received"].mean(),
         "voucher_value_per_eligible": g["voucher_value"].mean(),
     }).reset_index().rename(columns={group_col: "group"})
     out["group"] = out["group"].fillna("tidak diketahui").astype(str)

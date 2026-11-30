@@ -151,3 +151,11 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   hasil. Perbedaan antarkelompok diuji dengan uji heterogenitas (Cochran Q); kelompok minimal `min_group_size` member
   dengan CI dampak sepenuhnya di bawah nol ditandai "dirugikan" dan dilaporkan, tidak mengubah keputusan eksperimen.
   Nilai diskon yang benar-benar ditukar per kelompok menunggu data redeem POS.
+- 2026-11-30: Contact policy (CPL). Mesin mencatat setiap payload offer (eksperimen dan produksi) di ledger kontak dan
+  menerapkan tiga aturan sebelum randomisasi atau rollout: (1) satu aksi utama, yaitu anggota eksperimen aktif di
+  kedua kelompok tidak disentuh rollout produksi, sedangkan penerima offer yang masih berlaku dan penerima rollout
+  terakhir kebijakan produksi tidak masuk eksperimen baru; (2) frequency cap, maksimal 2 offer per member per 28 hari
+  (governance `contact_policy`); (3) slot eksperimen eksklusif berbasis HMAC, satu slot selama mesin menjalankan satu
+  eksperimen. Karena pengecualian dilakukan sebelum randomisasi, estimasi eksperimen tetap tidak bias; harganya adalah
+  populasi eksperimen yang lebih kecil selama kebijakan produksi berjalan. Ledger diperiksa setiap siklus; pelanggaran
+  batas dicatat sebagai `CONTACT_CAP_BREACH`.

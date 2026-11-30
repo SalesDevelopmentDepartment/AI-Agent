@@ -13,7 +13,7 @@ Rujukan dokumen strategi: Dokumen §8. Jumlah modul: 4.
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/cpl-contact` |
 | Ukuran keberhasilan | Opt-out & kontaminasi antareksperimen |
@@ -41,6 +41,20 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 
 - Alokasi slot eksperimen
 - Daftar kontak yang diizinkan
+
+**Sudah dibangun**
+
+- Ledger kontak dari setiap payload offer eksperimen dan produksi
+- Satu aksi utama: anggota eksperimen aktif (kedua kelompok) tidak disentuh rollout produksi; penerima offer yang masih berlaku dan penerima rollout terakhir kebijakan produksi tidak masuk eksperimen baru
+- Frequency cap per member per periode (governance contact_policy), diterapkan sebelum randomisasi sehingga eksperimen tetap tidak bias
+- Slot eksperimen eksklusif berbasis HMAC, dialokasikan per eksperimen
+- Pemantauan kontak per siklus di tab Pemantauan dan halaman modul
+
+**Yang harus dikerjakan**
+
+- [ ] Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun
+- [ ] Slot paralel aktif saat lebih dari satu eksperimen berjalan bersamaan
+- [ ] Opt-out menurut frekuensi kontak (butuh event opt-out dari App)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 

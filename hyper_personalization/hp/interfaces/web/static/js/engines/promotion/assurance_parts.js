@@ -14,8 +14,8 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   DATA_STALE: "Data transaksi terlambat", DATA_RECOVERED: "Data transaksi lengkap kembali",
   PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
   PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan",
-  FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi" };
-const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK"]);
+  FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi", CONTACT_CAP_BREACH: "Batas frekuensi kontak terlampaui" };
+const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK", "CONTACT_CAP_BREACH"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
 export const chips = (list) => list.length ? `<div class="as-chips">${list.map((x) => `<span class="pill plain idle">${esc(UNMON[x] || x)}</span>`).join("")}</div>` : "";
@@ -81,6 +81,18 @@ export function fairnessBenefit(b) {
       { label: "Dampak bersih", num: true, render: (r) => `${r.flagged ? "⚠ " : ""}${rp(r.effect_net)}`, help: "Selisih kontribusi bersih treatment vs kontrol di kelompok ini, per member, setelah biaya." },
       { label: "CI 95%", num: true, render: (r) => `${rp(r.ci_low)} s.d. ${rp(r.ci_high)}` }])}
     <p class="small muted">Nilai diskon yang benar-benar ditukar per kelompok menyusul setelah data redeem POS tersedia.</p>`;
+}
+
+export function contact(c) {
+  if (!c) return `<p class="muted small as-empty">Ledger kontak terisi setelah mesin mengirim offer pertama.</p>`;
+  const by = Object.entries(c.locked_by || {}).map(([k, v]) => ({ source: k, n: v }));
+  return `<div class="as-row">${c.breaches ? pill("SUSPEND", `${num(c.breaches)} member melewati batas`) : pill("PASS", "Batas frekuensi terjaga")}
+      <span class="small muted">per ${esc(fmtDate(c.as_of))} · maks ${num(c.max_offers_per_window)} offer per ${num(c.window_days)} hari · ${c.one_action_at_a_time ? "satu aksi utama" : "aksi paralel diizinkan"} · ${num(c.experiment_slots)} slot</span></div>
+    <div class="as-kvs"><div class="as-kv"><span>Member menerima offer dalam periode</span><b>${num(c.members_contacted)}</b></div>
+      <div class="as-kv"><span>Member di batas</span><b>${num(c.members_at_cap)}</b></div>
+      <div class="as-kv"><span>Offer terbanyak per member</span><b>${num(c.max_offers_member)}</b></div>
+      <div class="as-kv"><span>Member terkunci aksi lain</span><b>${num(c.members_locked)}</b></div></div>
+    ${by.length ? table(by, [{ label: "Dikunci oleh", key: "source" }, { label: "Member", num: true, render: (r) => num(r.n) }]) : ""}`;
 }
 
 export function registry(list) {
