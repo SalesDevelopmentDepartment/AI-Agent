@@ -78,10 +78,12 @@ MODULES = [
         source=["Dokumen §11.1 guardrails", "Kesepakatan: Tahap 1"],
         built=["Aturan SUSPEND_GUARDRAIL", "Pemantauan harian selama eksperimen di siklus mesin",
                "Status guardrail di tab Pemantauan dan halaman modul",
-               "Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari, blokir offer baru per toko",
+               "Stockout SKU uji dari stok harian nyata: kenaikan vs baseline 28 hari yang melewati batas dan variasi "
+               "harian toko itu (satu sisi 95%), blokir offer baru per toko yang dinilai ulang setiap hari",
                "Opt-out dan complaint: selisih penerima vs pembanding dengan uji satu sisi 95% (SE gabungan), suspend otomatis",
                "Guardrail tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman",
-               "Guardrail rollout produksi: stockout memblokir toko dari rollout berikutnya; opt-out dan complaint "
+               "Guardrail rollout produksi: stockout memblokir toko dari rollout berikutnya dan dilepas saat stok pulih; "
+               "opt-out dan complaint "
                "penerima vs global holdout menghentikan kebijakan produksi otomatis",
                "Penghentian produksi tercatat di registry dan model card",
                "Guardrail frekuensi kontak dari CPL: ledger kontak diperiksa setiap siklus, pelanggaran batas "
