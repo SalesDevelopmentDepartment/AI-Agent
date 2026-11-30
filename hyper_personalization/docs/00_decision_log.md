@@ -176,3 +176,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   Replay ulang: penerima produksi 2.903, 2.063, 2.396, 723 (sebelumnya 2.903, 1.256, 1.099, 169); toko terblokir di
   akhir periode 2 (sebelumnya 41). Sisa keterbatasan: guardrail per toko belum membedakan guncangan pasokan yang
   serentak di banyak toko dari dampak promo, karena belum ada pembanding.
+- 2026-11-30: Guardrail stockout membandingkan setiap toko dengan median kenaikan toko lain. Offer memakai semua SKU
+  kategori, sehingga tidak ada SKU pembanding di kategori yang sama. Pengukuran di data nyata (lima jendela rollout
+  FRUIT tanpa promo nyata): pembanding kategori lain di toko yang sama tidak menurunkan blokir palsu (6 Okt: 15 toko
+  menjadi 13-19), sedangkan pengurangan median seluruh toko menurunkannya menjadi 2. Karena median juga menyerap
+  promo yang menaikkan stockout merata, median kenaikan seluruh toko diuji terpisah: bila melewati batas secara
+  signifikan, mesin mencatat `GUARDRAIL_STOCKOUT_SYSTEMIC` dan melaporkannya tanpa memblokir toko secara massal.

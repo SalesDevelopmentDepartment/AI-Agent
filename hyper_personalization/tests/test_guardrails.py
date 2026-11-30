@@ -9,7 +9,7 @@ import pytest
 from hp.application.dataset_service import offer_skus
 from hp.application.decision_engine import DecisionEngine
 from hp.application.engine import launch
-from hp.application.guardrail_service import monitor
+from hp.application.guardrail_service import monitor, summary_lines
 from hp.domain.guardrails.rules import rate_diff, store_stockout_change
 from hp.domain.sales.transactions import prepare_lines
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -168,3 +168,15 @@ def test_sustained_stockout_spike_is_still_blocked_and_released_after_recovery()
         ["store_id", "sku", "date"])
     args["inventory"] = FrameInventorySource(inv2)
     assert "T03" not in monitor(start="2026-02-12", as_of="2026-02-26", **args)["blocked_stores"]
+
+
+def test_store_wide_shift_is_reported_as_systemic_not_mass_blocked():
+    stores, skus = [f"T{i:02d}" for i in range(20)], [f"s{i}" for i in range(8)]
+    inv = _noisy_inventory(stores, skus, "2026-01-01", 42, 0.05, seed=5)
+    late = inv["date"] >= pd.Timestamp("2026-01-29")
+    shock = np.random.default_rng(9).random(late.sum()) < 0.3
+    inv.loc[late[late].index[shock], "on_hand"] = 0.0
+    r = monitor(assignment=pd.DataFrame({"account_id": ["1"], "z_offer": [1]}), test_skus=skus, start="2026-01-29",
+                as_of="2026-02-12", thresholds=GOV["guardrails"], inventory=FrameInventorySource(inv), feedback=None)
+    assert r["systemic_stockout"]["flag"] and len(r["blocked_stores"]) <= 2
+    assert any("sistemik" in x for x in summary_lines(r))

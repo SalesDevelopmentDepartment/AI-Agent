@@ -49,6 +49,11 @@ def monitor_production(ctx: EngineContext, ds, as_of) -> None:
         if released:
             ctx.log(as_of, "PRODUCTION_STORE_RELEASE", category=p["category"], experiment_id=p["experiment_id"],
                     stores=released)
+        systemic = bool((result.get("systemic_stockout") or {}).get("flag"))
+        if systemic and not p.get("stockout_systemic"):
+            ctx.log(as_of, "GUARDRAIL_STOCKOUT_SYSTEMIC", category=p["category"], experiment_id=p["experiment_id"],
+                    median_increase=result["systemic_stockout"]["median"])
+        p["stockout_systemic"] = systemic
         if new:
             run = ctx.storage.new_run(as_of, f"production_guardrail_{p['category']}")
             files = {"app_team__blocked_stores.csv": pd.DataFrame({"store_id": new})}
