@@ -22,6 +22,23 @@ class StepFailed(Exception):
     pass
 
 
+def source_problems(counts: dict) -> list[str]:
+    return [name for name, n in counts.items() if not n]
+
+
+def require_sources(counts: dict, user: str) -> None:
+    missing = source_problems(counts)
+    if missing:
+        raise StepFailed(f"Sumber terbaca 0 baris oleh {user}: {', '.join(missing)}. Periksa policy RLS untuk role ini "
+                         "(sql/postgres/00_grants_for_dba.sql) atau ETL harian. Refresh dibatalkan agar tabel mesin tidak kosong.")
+
+
+def require_engine_data(n_accounts: int, n_lines: int) -> None:
+    if not n_accounts or not n_lines:
+        raise StepFailed(f"Data mesin kosong: {n_accounts} member, {n_lines} baris transaksi. Mesin tidak dijalankan; "
+                         "periksa policy RLS dan isi tabel sumber.")
+
+
 def run_steps(steps: list, log) -> dict:
     out = {"started": pd.Timestamp.now().isoformat(timespec="seconds"), "steps": [], "ok": True}
     for name, fn in steps:

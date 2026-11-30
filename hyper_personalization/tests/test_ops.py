@@ -92,3 +92,67 @@ def test_daily_skips_engine_when_today_already_ran_and_logs_the_run(tmp_path, mo
     outbox = list((tmp_path / "ops" / "alerts").glob("*.jsonl"))
     assert outbox and "Ringkasan harian" in outbox[0].read_text(encoding="utf-8")
     assert not (tmp_path / "ops" / "daily.lock").exists() and pd.Timestamp(run["as_of"]) == pd.Timestamp("2026-11-30")
+
+
+class FakeCursor:
+    def __init__(self, rows, log):
+        self.rows, self.log = rows, log
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, sql, params=None):
+        self.log.append(sql)
+
+    def fetchone(self):
+        sql = self.log[-1]
+        return (next((n for name, n in self.rows.items() if name in sql), 1),)
+
+
+class FakeCon:
+    def __init__(self, rows):
+        self.log, self.rows, self.committed, self.closed = [], rows, False, False
+
+    def cursor(self):
+        return FakeCursor(self.rows, self.log)
+
+    def commit(self):
+        self.committed = True
+
+    def close(self):
+        self.closed = True
+
+
+def test_refresh_is_aborted_when_sales_are_invisible_to_the_engine_role(monkeypatch):
+    con = FakeCon({"core.fact_sales": 0, "core.dim_store": 0})
+    monkeypatch.setattr(ops_commands, "pg_connect", lambda: con)
+    with pytest.raises(ops_service.StepFailed) as e:
+        ops_commands._refresh(pd.Timestamp("2026-11-30"))
+    assert "core.fact_sales" in str(e.value) and "core.dim_store" in str(e.value) and "RLS" in str(e.value)
+    assert not any("CALL" in s for s in con.log) and not con.committed and con.closed
+
+
+def test_refresh_runs_procedures_when_sources_are_visible(monkeypatch):
+    con = FakeCon({})
+    monkeypatch.setattr(ops_commands, "pg_connect", lambda: con)
+    out = ops_commands._refresh(pd.Timestamp("2026-11-30"))
+    assert out["procedures"] == 3 and sum("CALL" in s for s in con.log) == 3 and con.committed
+
+
+def test_engine_step_fails_instead_of_holding_when_data_is_empty(tmp_path, monkeypatch):
+    stepped = []
+    engine = SimpleNamespace(step=lambda *a: stepped.append(a))
+    monkeypatch.setattr(ops_commands, "build_engine", lambda *a, **k: engine)
+    monkeypatch.setattr(ops_commands, "sources_for", lambda a: {})
+    monkeypatch.setattr(ops_commands, "load_source",
+                        lambda a: ({"accounts": pd.DataFrame({"account_id": ["1"]})}, pd.DataFrame(), {}))
+    a = SimpleNamespace(state=str(tmp_path), config="c", governance="g", force=False, as_of=None)
+    with pytest.raises(ops_service.StepFailed) as e:
+        ops_commands._engine_step(a, pd.Timestamp("2026-11-30"), {})
+    assert "0 baris transaksi" in str(e.value) and not stepped
+    run = ops_service.run_steps([("engine", lambda: ops_commands._engine_step(a, pd.Timestamp("2026-11-30"), {}))],
+                                log=lambda r: None)
+    assert not run["ok"] and "Data mesin kosong" in ops_service.alerts(run, [])[0]["body"]
