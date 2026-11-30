@@ -14,7 +14,8 @@ MODULES = [
         outputs=["Estimasi efek dan interval", "Keputusan scale, redesign, atau stop"],
         flow=[("Rancang", "MDE, power, alokasi."), ("Acak", "Berstrata, HMAC."), ("Estimasi", "CUPED per strata."), ("Putuskan", "Aturan terkunci.")],
         source=["Dokumen §9.3", "Kesepakatan: metodologi eksperimen terkunci setelah diskusi"],
-        built=["Randomisasi berstrata dan HMAC", "CUPED per strata", "O'Brien-Fleming 2 tahap dan gatekeeping", "Aturan keputusan termasuk batas efek minimum"],
+        built=["Randomisasi berstrata dan HMAC", "CUPED per strata", "O'Brien-Fleming 2 tahap dan gatekeeping", "Aturan keputusan termasuk batas efek minimum",
+               "Replay hari demi hari pada data historis tanpa eksekusi, dengan opsi efek simulasi (uv run hp replay)"],
     ),
     module(
         "governance", "GOV", "Governance & Audit Trail", L, 1, "built",
