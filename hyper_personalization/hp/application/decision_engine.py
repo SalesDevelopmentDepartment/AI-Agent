@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.application.engine import data_check, evaluation, launch, production
+from hp.application.engine import contact_policy, data_check, evaluation, launch, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.application.engine.exposure_check import monitor_exposure
 from hp.application.engine.guardrail_check import monitor_active
@@ -62,5 +62,6 @@ class DecisionEngine:
         if not fresh["stale"]:
             production.rollouts(self.ctx, ds, lines, as_of)
         production.holdout_evaluations(self.ctx, lines, as_of, fresh)
+        contact_policy.monitor(self.ctx, as_of)
         self.save()
         return out

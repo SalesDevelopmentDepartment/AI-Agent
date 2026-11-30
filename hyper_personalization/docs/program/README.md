@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 15 |
-| Direncanakan | 16 |
+| Sebagian dibangun | 16 |
+| Direncanakan | 15 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -99,7 +99,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | CMP Complementary Recommendation | Direncanakan | Tristan Ramdhani |
 | DSC Product Discovery | Direncanakan | Tristan Ramdhani |
 | LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Adi |
-| CPL Contact Policy & Slot Eksperimen | Direncanakan | Tristan Ramdhani |
+| CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Tristan Ramdhani |
 | MIN Merchandising Insight | Direncanakan | Adi |
 | STO Insight Toko untuk Store Ops | Sebagian dibangun | Adi |
 
@@ -155,7 +155,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log |
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
-| 4 | CPL Contact Policy & Slot Eksperimen | Direncanakan | Belum dimulai: bangun alur Slot → Cap → Prioritas |
+| 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
 | 4 | WBK Win-back | Direncanakan | Belum dimulai: bangun alur Deteksi → Intervensi → Eksperimen → Evaluasi |
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |

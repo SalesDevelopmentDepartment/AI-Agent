@@ -6,7 +6,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import planning_service
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import bia_tuning, fairness_check, model_registry
+from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
@@ -23,6 +23,8 @@ def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
 
 def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     fails = data_gates(prep_info, _identity_share(lines, prep_info), ctx.gov)
+    slot = contact_policy.allocate_slot(ctx)
+    ds = contact_policy.apply(ctx, ds, as_of, slot)
     plan = planning_service.plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret,
                                        ctx.state["excluded"], fails)
     run = ctx.storage.new_run(as_of, "plan")
@@ -59,7 +61,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
                            "plan_dir": run, "post_days": post, "t0_c1": str(as_of.date()),
                            "c1_end": str(c1_end.date()), "t0_c2": None, "c2_end": None,
                            "policy_version": meta["policy_version"], "face_value_max": plan["face_value_max"],
-                           "design_row": plan["design_row"], "rationale": plan["rationale"]}
+                           "design_row": plan["design_row"], "rationale": plan["rationale"], "slot": slot}
     ctx.state["status"] = "RUNNING_STAGE1"
     ctx.state["next_check"] = None
     model_registry.register_launch(ctx, ds, lines, prep_info, as_of, run, scored, plan, cfg, meta["policy_version"])
@@ -84,10 +86,12 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
         rec = rec[~rec["account_id"].astype(str).map(home).isin(blocked)]
     bia = bia_tuning.current(ctx, lines, t0)
-    ctx.storage.write(run, packs.launch_files(
+    files = packs.launch_files(
         exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
         accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
-        rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"]))
+        rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"])
+    ctx.storage.write(run, files)
+    contact_policy.record_offer(ctx, run, files[contact_policy.PAYLOAD], f"{a['experiment_id']} cohort {cohort}")
 
 
 def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:
