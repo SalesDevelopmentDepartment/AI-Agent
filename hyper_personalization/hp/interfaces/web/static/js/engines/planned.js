@@ -4,7 +4,7 @@ import { card, pill } from "../core/ui.js";
 import { flowDiagram } from "../core/charts.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
-import { biaBacktest, contact, events, fairness, fairnessBenefit, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
+import { biaBacktest, contact, events, opsRuns, fairness, fairnessBenefit, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
 
 const LIVE = {
   guardrail: (d) => guardrail(d.active) + d.production.map((p) => `<div class="as-sub"><span class="small muted">Produksi ${esc(p.category)}</span>${guardStatus(p.guardrail, "rollout")}</div>`).join(""),
@@ -16,6 +16,7 @@ const LIVE = {
   contact: (d) => contact(d.contact) + events(d.events.filter((e) => e.event === "CONTACT_CAP_BREACH")),
   mlops: (d) => registry(d.registry) + production(d.production),
   operations: (d) => `<div class="small">${freshness(d.data) || "Status data belum tercatat."}</div>`
+    + `<div class="as-sub"><span class="small muted">Run harian terakhir</span>${opsRuns(d.ops)}</div>`
     + events(d.events.filter((e) => e.event.startsWith("DATA_"))),
 };
 

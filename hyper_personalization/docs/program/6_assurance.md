@@ -463,11 +463,14 @@ Penjadwalan harian, aman dijalankan ulang, fallback ke tanpa aksi saat data gaga
 - Evaluasi menunggu sampai jendela outcome tercakup data lengkap; holdout dievaluasi sampai hari data lengkap terakhir
 - Alert data terlambat sekali per kejadian dengan paket tindakan untuk DBA
 - Status kesegaran data di tab Pemantauan dan halaman modul
+- Run harian uv run hp daily: sinkron member, refresh tabel mesin, langkah mesin; kunci agar tidak berjalan ganda, mesin tidak dijalankan dua kali untuk tanggal yang sama, berhenti tanpa aksi saat sumber data gagal
+- Alert ke kanal tim lewat webhook chat dan email SMTP internal (env var), selalu juga ke outbox; ringkasan harian keputusan mesin
+- Skrip Task Scheduler scripts/register_daily_task.ps1 dan riwayat run harian di halaman modul
 
 **Yang harus dikerjakan**
 
-- [ ] Penjadwalan otomatis oleh DBA
-- [ ] Alert keluar ke kanal tim (email atau chat)
+- [ ] Pendaftaran jadwal di server mesin oleh DBA (scripts/register_daily_task.ps1)
+- [ ] URL webhook chat atau server SMTP internal dari tim IT
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

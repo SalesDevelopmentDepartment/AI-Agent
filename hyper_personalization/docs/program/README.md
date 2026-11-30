@@ -174,7 +174,7 @@ Fondasi data, model skor, insight bisnis, privasi, operasi harian
 
 | Tahap | Modul | Status | Pekerjaan berikutnya |
 |---|---|---|---|
-| 1 | OPS Keandalan Operasi | Sebagian dibangun | Penjadwalan otomatis oleh DBA |
+| 1 | OPS Keandalan Operasi | Sebagian dibangun | Pendaftaran jadwal di server mesin oleh DBA (scripts/register_daily_task.ps1) |
 | 1 | PRV Privasi & Consent | Sebagian dibangun | Konfirmasi legal atas consent app sebagai dasar penawaran |
 | 1 | RDY Data Readiness Gate | Sudah dibangun | Pemeliharaan |
 | 2 | C36 Customer 360 & Identitas | Sebagian dibangun | Pemetaan consent dan preferensi resmi |

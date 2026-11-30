@@ -63,5 +63,6 @@ class DecisionEngine:
             production.rollouts(self.ctx, ds, lines, as_of)
         production.holdout_evaluations(self.ctx, lines, as_of, fresh)
         contact_policy.monitor(self.ctx, as_of)
+        self.state["last_step"] = str(as_of.date())
         self.save()
         return out

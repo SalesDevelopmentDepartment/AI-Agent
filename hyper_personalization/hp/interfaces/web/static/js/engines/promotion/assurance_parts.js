@@ -97,6 +97,14 @@ export function contact(c) {
     ${by.length ? table(by, [{ label: "Dikunci oleh", key: "source" }, { label: "Member", num: true, render: (r) => num(r.n) }]) : ""}`;
 }
 
+export function opsRuns(list) {
+  if (!list?.length) return `<p class="muted small as-empty">Belum ada run harian. Jadwalkan <code>scripts/register_daily_task.ps1</code> di server mesin.</p>`;
+  return table(list, [{ label: "Tanggal", render: (r) => esc(fmtDate(r.as_of)) },
+    { label: "Status", render: (r) => r.ok ? pill("PASS", "Berhasil") : pill("SUSPEND", "Gagal") },
+    { label: "Langkah", render: (r) => r.steps.map((s) => `${esc(s.step)} ${esc(s.status)}${s.error ? `: ${esc(s.error)}` : ""}`).join("<br>") },
+    { label: "Alert", render: (r) => r.alerts.length ? r.alerts.map(esc).join("<br>") : "—" }]);
+}
+
 export function registry(list) {
   if (!list?.length) return `<p class="muted small as-empty">Belum ada kebijakan yang terdaftar.</p>`;
   return table(list, [

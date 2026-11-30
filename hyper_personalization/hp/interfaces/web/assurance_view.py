@@ -83,6 +83,16 @@ def _production(state_dir: Path, items: list) -> list:
     return out
 
 
+def ops_runs(state_dir: Path, limit: int = 10) -> list:
+    f = state_dir.parent / "ops" / "runs.jsonl"
+    if not f.exists():
+        return []
+    rows = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()][-limit:]
+    return [{"as_of": r.get("as_of"), "ok": r.get("ok"), "finished": r.get("finished"),
+             "steps": [{k: s.get(k) for k in ("step", "status", "seconds", "error")} for s in r.get("steps", [])],
+             "alerts": [a.get("title") for a in r.get("alerts", [])]} for r in reversed(rows)]
+
+
 def assurance(state_dir: Path) -> dict:
     f = state_dir / "engine_state.json"
     if not f.exists():
@@ -91,7 +101,7 @@ def assurance(state_dir: Path) -> dict:
     events = [h for h in state.get("history", []) if h.get("event") in EVENTS]
     return to_builtin({"available": True, "status": state.get("status"), "data": state.get("data"), "active": _active(state_dir, state.get("active")),
                        "production": _production(state_dir, state.get("production", [])),
-                       "registry": _registry(state), "portfolio": state.get("portfolio"), "fairness_benefit": state.get("fairness_benefit"), "contact": state.get("contact"), "events": events[-60:][::-1]})
+                       "registry": _registry(state), "portfolio": state.get("portfolio"), "fairness_benefit": state.get("fairness_benefit"), "contact": state.get("contact"), "ops": ops_runs(state_dir), "events": events[-60:][::-1]})
 
 
 def _engine_backtest(state_dir: Path) -> Path | None:
