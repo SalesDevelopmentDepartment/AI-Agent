@@ -11,6 +11,7 @@ from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineC
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
+from hp.domain.shared.identifiers import slug
 
 
 def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
@@ -44,7 +45,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
 
     ctx.state["cycle"] += 1
     cfg = plan["cfg"]
-    exp_id = f"{cfg['experiment_id']}-C{ctx.state['cycle']:02d}-{plan['category'].upper()}"
+    exp_id = f"{cfg['experiment_id']}-C{ctx.state['cycle']:02d}-{slug(plan['category'], upper=True)}"
     cfg["experiment_id"] = exp_id
     scored, meta = build_targeting(ds, lines, cfg, as_of, ctx.secret)
     e = scored[scored["eligible"]].reset_index(drop=True)

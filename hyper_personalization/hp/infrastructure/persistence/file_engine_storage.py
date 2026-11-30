@@ -8,8 +8,13 @@ import numpy as np
 import pandas as pd
 
 from hp.application.ports import Artifact
+from hp.domain.shared.identifiers import slug
 
 STATE_FILE = "engine_state.json"
+
+
+def _safe(tag: str) -> str:
+    return "_".join(slug(part) for part in str(tag).split("_"))
 
 
 def to_jsonable(o):
@@ -36,7 +41,7 @@ class FileEngineStorage:
                                             encoding="utf-8")
 
     def new_run(self, as_of: pd.Timestamp, tag: str) -> str:
-        d = self.root / f"{pd.Timestamp(as_of):%Y-%m-%d}_{tag}"
+        d = self.root / f"{pd.Timestamp(as_of):%Y-%m-%d}_{_safe(tag)}"
         d.mkdir(parents=True, exist_ok=True)
         return str(d)
 
