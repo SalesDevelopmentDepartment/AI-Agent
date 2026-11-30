@@ -6,6 +6,7 @@ import pandas as pd
 
 ONE_SIDED_Z95 = 1.6449
 MIN_STOCKOUT_DAYS = 3
+MIN_PEER_STORES = 10
 
 
 def _window(df: pd.DataFrame, start, end) -> pd.DataFrame:
@@ -61,11 +62,31 @@ def store_stockout_change(inventory: pd.DataFrame, test_skus: list[str], baselin
     return out
 
 
+def relative_to_peers(per_store: pd.DataFrame) -> pd.DataFrame:
+    out = per_store.copy()
+    ready = out[out["days"] >= MIN_STOCKOUT_DAYS] if "days" in out else out
+    peer = float(ready["increase"].median()) if len(ready) >= MIN_PEER_STORES else 0.0
+    out["peer_median"] = peer
+    out["excess"] = out["increase"] - peer
+    out["excess_lower95"] = out["increase_lower95"] - peer
+    return out
+
+
+def systemic_stockout(per_store: pd.DataFrame, limit: float | None) -> dict:
+    ready = per_store[per_store["days"] >= MIN_STOCKOUT_DAYS]["increase"] if len(per_store) else pd.Series(dtype=float)
+    if limit is None or len(ready) < MIN_PEER_STORES:
+        return {"flag": False, "median": None, "mean": None, "lower95": None, "n_stores": int(len(ready))}
+    mean, se = float(ready.mean()), float(ready.std(ddof=1)) / len(ready) ** 0.5
+    med = float(ready.median())
+    return {"flag": bool(med > limit and mean - ONE_SIDED_Z95 * se > 0), "median": med, "mean": mean,
+            "lower95": mean - ONE_SIDED_Z95 * se, "n_stores": int(len(ready))}
+
+
 def stockout_harmful(per_store: pd.DataFrame, limit: float | None) -> pd.Series:
     if limit is None or per_store.empty:
         return pd.Series(False, index=per_store.index)
-    return ((per_store["increase"] > limit) & (per_store["increase_lower95"] > 0)
-            & (per_store["days"] >= MIN_STOCKOUT_DAYS))
+    p = relative_to_peers(per_store)
+    return (p["excess"] > limit) & (p["excess_lower95"] > 0) & (p["days"] >= MIN_STOCKOUT_DAYS)
 
 
 def rate_diff(assignment: pd.DataFrame, events: pd.DataFrame, kind: str, start, end) -> dict | None:

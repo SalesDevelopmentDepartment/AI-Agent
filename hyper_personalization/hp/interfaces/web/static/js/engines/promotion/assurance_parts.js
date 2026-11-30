@@ -15,8 +15,9 @@ const EVENT = { GUARDRAIL_STORE_BLOCK: "Toko diblokir dari offer baru", GUARDRAI
   PRODUCTION_STORE_BLOCK: "Toko diblokir dari rollout produksi", PRODUCTION_GUARDRAIL_UNMONITORED: "Guardrail produksi belum terpantau",
   PORTFOLIO_EVAL: "Nilai kumulatif vs holdout", BIA_TUNED: "Half-life Buy It Again ditetapkan",
   FAIRNESS_BENEFIT: "Dampak per kelompok dievaluasi", CONTACT_CAP_BREACH: "Batas frekuensi kontak terlampaui",
-  GUARDRAIL_STORE_RELEASE: "Blokir toko dilepas", PRODUCTION_STORE_RELEASE: "Blokir toko produksi dilepas" };
-const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK", "CONTACT_CAP_BREACH"]);
+  GUARDRAIL_STORE_RELEASE: "Blokir toko dilepas", PRODUCTION_STORE_RELEASE: "Blokir toko produksi dilepas",
+  GUARDRAIL_STOCKOUT_SYSTEMIC: "Stockout naik serentak di banyak toko" };
+const ALERT = new Set(["GUARDRAIL_STORE_BLOCK", "DELIVERY_ALERT", "CONTAMINATION", "DRIFT_ALERT", "PRODUCTION_STOP", "DATA_STALE", "PRODUCTION_STORE_BLOCK", "CONTACT_CAP_BREACH", "GUARDRAIL_STOCKOUT_SYSTEMIC"]);
 const LEVEL = { stabil: "pos", waspada: "warn", alert: "neg", "tidak terukur": "idle" };
 
 export const chips = (list) => list.length ? `<div class="as-chips">${list.map((x) => `<span class="pill plain idle">${esc(UNMON[x] || x)}</span>`).join("")}</div>` : "";

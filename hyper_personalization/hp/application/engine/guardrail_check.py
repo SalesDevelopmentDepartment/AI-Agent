@@ -21,6 +21,11 @@ def monitor_active(ctx: EngineContext, ds, as_of) -> dict:
     a["guardrail"] = result
     if released:
         ctx.log(as_of, "GUARDRAIL_STORE_RELEASE", experiment_id=a["experiment_id"], stores=released)
+    systemic = bool((result.get("systemic_stockout") or {}).get("flag"))
+    if systemic and not a.get("stockout_systemic"):
+        ctx.log(as_of, "GUARDRAIL_STOCKOUT_SYSTEMIC", experiment_id=a["experiment_id"],
+                median_increase=result["systemic_stockout"]["median"])
+    a["stockout_systemic"] = systemic
     if new:
         run = ctx.storage.new_run(as_of, "guardrail")
         files = {"app_team__blocked_stores.csv": pd.DataFrame({"store_id": new})}

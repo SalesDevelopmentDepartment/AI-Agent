@@ -3,7 +3,8 @@ from __future__ import annotations
 import pandas as pd
 
 from hp.application.ports import FeedbackSource, InventorySource
-from hp.domain.guardrails.rules import MIN_STOCKOUT_DAYS, harmful, rate_diff, stockout_harmful, store_stockout_change
+from hp.domain.guardrails.rules import (MIN_STOCKOUT_DAYS, harmful, rate_diff, relative_to_peers, stockout_harmful,
+                                       store_stockout_change, systemic_stockout)
 
 FEEDBACK = {"opt_out": "max_opt_out_rate_diff", "complaint": "max_complaint_rate_diff"}
 BASELINE_DAYS = 28
@@ -27,6 +28,8 @@ def monitor(*, assignment: pd.DataFrame, test_skus: list[str], start, as_of, thr
             hit = stockout_harmful(per_store, limit)
             result["blocked_stores"] = sorted(per_store.loc[hit, "store_id"].astype(str).tolist())
             result["metrics"]["stores_stockout_above_limit"] = int((per_store["increase"] > limit).sum()) if limit is not None else 0
+            result["metrics"]["stockout_peer_median"] = float(relative_to_peers(per_store)["peer_median"].iloc[0])
+            result["systemic_stockout"] = systemic_stockout(per_store, limit)
     events = feedback.events(start, end) if feedback is not None and end > start else None
     for kind, key in FEEDBACK.items():
         if events is None:
@@ -48,8 +51,14 @@ def summary_lines(result: dict) -> list[str]:
     lines = [f"- Tanggal pemantauan: {result['as_of']}."]
     for k, v in result["metrics"].items():
         lines.append(f"- {k}: {v:.4f}")
+    sysm = result.get("systemic_stockout") or {}
+    if sysm.get("flag"):
+        lines.append(f"- **Stockout sistemik**: median kenaikan stockout SKU uji di {sysm['n_stores']} toko "
+                     f"{sysm['median']:.1%} melewati batas. Bisa berasal dari promo atau pasokan; toko tidak diblokir "
+                     "massal, ditinjau bersama data penukaran.")
     if result["blocked_stores"]:
-        lines.append("- Toko diblokir dari offer baru karena porsi hari stockout SKU uji naik melewati batas dan "
+        lines.append("- Toko diblokir dari offer baru karena kenaikan porsi hari stockout SKU uji di atas median toko lain "
+                     "melewati batas dan "
                      f"melampaui variasi harian toko itu selama baseline {BASELINE_DAYS} hari (satu sisi 95%, minimal "
                      f"{MIN_STOCKOUT_DAYS} hari data): "
                      f"{', '.join(result['blocked_stores'])}. Blokir dinilai ulang setiap hari.")
