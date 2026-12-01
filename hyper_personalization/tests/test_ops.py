@@ -1,4 +1,6 @@
 import json
+import os
+import time
 from types import SimpleNamespace
 
 import pandas as pd
@@ -44,7 +46,9 @@ def test_run_lock_blocks_a_second_run_and_clears_stale_locks(tmp_path):
                 pass
     assert not lock.exists()
     lock.write_text("{}")
-    with RunLock(lock, stale_hours=0):
+    old = time.time() - 7 * 3600
+    os.utime(lock, (old, old))
+    with RunLock(lock, stale_hours=6):
         assert lock.exists()
 
 
@@ -85,7 +89,7 @@ def test_daily_skips_engine_when_today_already_ran_and_logs_the_run(tmp_path, mo
     a = SimpleNamespace(as_of="2026-11-30", state=str(state), ops=str(tmp_path / "ops"), skip_sync=True,
                         skip_refresh=True, force=False, digest=True, config="config/pilot_config.json",
                         governance="config/governance.json", activation="config/activation.json",
-                        assume_app_consent=False, source="pg", data=None)
+                        assume_app_consent=False, source="pg", data=None, skip_backup=True)
     ops_commands.cmd_daily(a)
     run = json.loads((tmp_path / "ops" / ops_commands.RUNS_FILE).read_text(encoding="utf-8").splitlines()[-1])
     assert run["ok"] and run["steps"][0]["status"] == "skipped" and run["alerts"] == []

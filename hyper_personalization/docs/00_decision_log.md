@@ -203,3 +203,17 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   mesin hanya menahan diri. Script grant DBA kini membuat policy `rls_hp_engine`; sebelum refresh, `hp daily`
   memastikan sumber terbaca dan membatalkan refresh bila kosong; langkah mesin gagal dengan alert bila member atau
   transaksi yang dimuat kosong.
+- 2026-11-30: Status mesin produksi dicadangkan di PostgreSQL (`ml_stg.hp_engine_file`). Status eksperimen hanya
+  ada di folder `outputs/engine` server mesin, sehingga kehilangan folder merusak eksperimen yang berjalan dan UI
+  di mesin lain tidak dapat menampilkan pilot. Setiap run harian menyalin file yang berubah; `hp state-restore`
+  memulihkan dan menolak menimpa status lokal yang lebih baru. File `RESTRICTED` (ID member asli) hanya terbaca
+  oleh `hp_engine`; UI membaca sisanya lewat RLS dan tidak pernah menampilkan PII.
+- 2026-12-01: Kampanye nyata ditunda karena aplikasi membership dikelola pihak ketiga yang belum dapat mengirim
+  voucher personal. Manajemen membutuhkan bukti sebelum menyetujui mesin, sehingga pembuktian dilakukan lewat
+  simulasi. Respons member direkayasa di atas transaksi nyata: member yang membeli di data nyata dianggap tetap
+  membeli (voucher menjadi subsidi), member lain dapat terdorong membeli dengan peluang dari kalibrasi promo historis
+  (log-odds pembelian kategori per toko-minggu terhadap kedalaman diskon) dan frekuensi belanjanya sendiri. Seluruh
+  evaluasi, holdout, dan ekonomi mesin berjalan tanpa diubah di atas transaksi rekaan itu. Run harian berjalan
+  dengan `--simulate` di folder status terpisah (`outputs/simulation`) agar kunci kontak dan riwayat eksperimen
+  nyata tidak tercemar; semua alert diberi label `[SIMULASI]`. Klaim yang dibawa ke manajemen adalah keputusan mesin
+  lebih baik daripada cara promosi lain di bawah asumsi perilaku yang sama, bukan besar efek promosi yang sebenarnya.
