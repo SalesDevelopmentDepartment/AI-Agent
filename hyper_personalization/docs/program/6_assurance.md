@@ -357,11 +357,11 @@ Pseudonimisasi, data minimum, consent per tujuan, dan hak pelanggan sesuai UU PD
 - Pseudonimisasi HMAC
 - Filter consent di targeting
 - UI hanya menampilkan agregat
+- Aktivasi aplikasi diterima sebagai consent penawaran; member yang tercatat menolak tetap dikecualikan
 
 **Yang harus dikerjakan**
 
-- [ ] Konfirmasi legal atas consent app sebagai dasar penawaran
-- [ ] Consent per tujuan dari sumber resmi
+- [ ] Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -466,10 +466,13 @@ Penjadwalan harian, aman dijalankan ulang, fallback ke tanpa aksi saat data gaga
 - Run harian uv run hp daily: sinkron member, refresh tabel mesin, langkah mesin; kunci agar tidak berjalan ganda, mesin tidak dijalankan dua kali untuk tanggal yang sama, berhenti tanpa aksi saat sumber data gagal
 - Alert ke kanal tim lewat webhook chat dan email SMTP internal (env var), selalu juga ke outbox; ringkasan harian keputusan mesin
 - Skrip Task Scheduler scripts/register_daily_task.ps1 dan riwayat run harian di halaman modul
+- Run berhenti dengan alert bila sumber terbaca kosong (misalnya policy RLS hilang): refresh dibatalkan sebelum tabel mesin dikosongkan, langkah mesin gagal bila member atau transaksi kosong
+- Panduan aktivasi DBA di docs/09_aktivasi_run_harian.md
+- Cadangan status mesin dan riwayat run ke PostgreSQL setiap run (hanya file yang berubah), hp state-restore untuk memulihkan, dan UI yang menampilkan pilot produksi dari cadangan tanpa file RESTRICTED
 
 **Yang harus dikerjakan**
 
-- [ ] Pendaftaran jadwal di server mesin oleh DBA (scripts/register_daily_task.ps1)
+- [ ] Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA
 - [ ] URL webhook chat atau server SMTP internal dari tim IT
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.

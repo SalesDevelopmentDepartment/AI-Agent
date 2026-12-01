@@ -122,8 +122,9 @@ MODULES = [
         outputs=["Data terpseudonimisasi", "Filter consent pada setiap keputusan"],
         flow=[("Minimalkan", "Hanya data yang perlu."), ("Saring", "Consent per tujuan."), ("Lindungi", "Pseudonim dan akses terbatas.")],
         source=["Dokumen §10.2 pelindungan data pribadi", "Kesepakatan: PII tidak pernah tampil di UI"],
-        built=["Pseudonimisasi HMAC", "Filter consent di targeting", "UI hanya menampilkan agregat"],
-        pending=["Konfirmasi legal atas consent app sebagai dasar penawaran", "Consent per tujuan dari sumber resmi"],
+        built=["Pseudonimisasi HMAC", "Filter consent di targeting", "UI hanya menampilkan agregat",
+               "Aktivasi aplikasi diterima sebagai consent penawaran; member yang tercatat menolak tetap dikecualikan"],
+        pending=["Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent"],
         deps=["c360"],
     ),
     module(
@@ -162,8 +163,13 @@ MODULES = [
                "sumber data gagal",
                "Alert ke kanal tim lewat webhook chat dan email SMTP internal (env var), selalu juga ke outbox; "
                "ringkasan harian keputusan mesin",
-               "Skrip Task Scheduler scripts/register_daily_task.ps1 dan riwayat run harian di halaman modul"],
-        pending=["Pendaftaran jadwal di server mesin oleh DBA (scripts/register_daily_task.ps1)",
+               "Skrip Task Scheduler scripts/register_daily_task.ps1 dan riwayat run harian di halaman modul",
+               "Run berhenti dengan alert bila sumber terbaca kosong (misalnya policy RLS hilang): refresh dibatalkan "
+               "sebelum tabel mesin dikosongkan, langkah mesin gagal bila member atau transaksi kosong",
+               "Panduan aktivasi DBA di docs/09_aktivasi_run_harian.md",
+               "Cadangan status mesin dan riwayat run ke PostgreSQL setiap run (hanya file yang berubah), "
+               "hp state-restore untuk memulihkan, dan UI yang menampilkan pilot produksi dari cadangan tanpa file RESTRICTED"],
+        pending=["Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA",
                  "URL webhook chat atau server SMTP internal dari tim IT"],
         deps=["readiness"],
     ),

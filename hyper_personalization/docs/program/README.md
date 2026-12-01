@@ -153,7 +153,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5) |
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
 | 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
-| 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log |
+| 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
@@ -174,8 +174,8 @@ Fondasi data, model skor, insight bisnis, privasi, operasi harian
 
 | Tahap | Modul | Status | Pekerjaan berikutnya |
 |---|---|---|---|
-| 1 | OPS Keandalan Operasi | Sebagian dibangun | Pendaftaran jadwal di server mesin oleh DBA (scripts/register_daily_task.ps1) |
-| 1 | PRV Privasi & Consent | Sebagian dibangun | Konfirmasi legal atas consent app sebagai dasar penawaran |
+| 1 | OPS Keandalan Operasi | Sebagian dibangun | Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA |
+| 1 | PRV Privasi & Consent | Sebagian dibangun | Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent |
 | 1 | RDY Data Readiness Gate | Sudah dibangun | Pemeliharaan |
 | 2 | C36 Customer 360 & Identitas | Sebagian dibangun | Pemetaan consent dan preferensi resmi |
 | 2 | SEG Segmentasi Pelanggan | Sebagian dibangun | K-Means, GMM, atau HDBSCAN sebagai pembanding RFM |

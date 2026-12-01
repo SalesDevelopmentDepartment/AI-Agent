@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+from hp.domain.simulation.response import odds_lift
+
+STRATEGY_LABELS = {
+    "tanpa_promo": "Tanpa promo",
+    "massal": "Promo massal ke semua member eligible",
+    "acak": "Promo ke member acak (jumlah sama dengan target mesin)",
+    "target_tanpa_uji": "Promo bertarget langsung tanpa uji",
+    "mesin": "Mesin: uji dulu, scale bila terbukti, stop bila tidak",
+}
+DECISION_LABELS = {
+    "SCALE_UP_CONTROLLED": "scale-up", "STOP_NEGATIVE": "stop (rugi)", "STOP_NEGLIGIBLE": "stop (efek kecil)",
+    "UNDERPOWERED": "belum cukup bukti", "REDESIGN_BELOW_HURDLE": "redesign",
+}
+PARAM_LABELS = {
+    "slope_multiplier": "Pengali respons hasil kalibrasi", "view_rate": "Member yang melihat voucher",
+    "delivery_failure_rate": "Voucher gagal terkirim", "redeem_if_buying": "Pembeli rutin yang memakai voucher",
+    "new_trip_share": "Pembelian tambahan yang berupa kunjungan baru", "pull_forward_share": "Pembelian yang hanya dimajukan",
+}
+
+
+def rp(v: float) -> str:
+    sign = "-" if v < 0 else ""
+    v = abs(v)
+    if v >= 1e9:
+        return f"{sign}Rp{v / 1e9:,.2f} M"
+    if v >= 1e6:
+        return f"{sign}Rp{v / 1e6:,.1f} jt"
+    return f"{sign}Rp{v:,.0f}"
+
+
+def _pct(v) -> str:
+    return "-" if v is None else f"{v:.0%}"
+
+
+def _headline(name: str, label: str, a: dict) -> str:
+    s = a["strategies"]
+    m, mass, tgt = s["mesin"], s["massal"], s["target_tanpa_uji"]
+    scale = a["decisions"].get("SCALE_UP_CONTROLLED", 0.0)
+    verdict = "menguntungkan" if a["true_theta_mean"] > 0 else "merugikan"
+    return (f"- **{label}**: promosi yang dipilih sebenarnya {verdict} ({rp(a['true_theta_mean'])} per member target). "
+            f"Mesin memutuskan scale-up pada {scale:.0%} simulasi. Hasil sepanjang horizon: mesin {rp(m['mean'])}, "
+            f"promo massal {rp(mass['mean'])}, promo bertarget tanpa uji {rp(tgt['mean'])}.")
+
+
+def _detection(rows: list[dict]) -> list[str]:
+    if not rows:
+        return []
+    out = ["## Uji deteksi pada data nyata", "",
+           "Kelompok penerima diacak ulang pada transaksi nyata, lalu efek yang besarnya diketahui ditambahkan ke "
+           "member target penerima. Efek nol mengukur alarm palsu; efek sebesar MDE mengukur daya deteksi.", "",
+           "| Mulai | Kategori | Efek ditambahkan per member | Mesin scale | Mesin stop |", "|---|---|---|---|---|"]
+    for d in rows:
+        for r in d["rows"]:
+            label = "nol" if r["multiple"] == 0 else f"{r['multiple']:g}x MDE ({rp(r['effect_rp'])})"
+            out.append(f"| {d['t0']} | {d['category']} | {label} | {r['scale']:.0%} | {r['stop']:.0%} |")
+    return out
+
+
+def render(result: dict) -> str:
+    out = ["# Pembuktian mesin hyper-personalization melalui simulasi", "",
+           "> **SIMULASI.** Angka di laporan ini bukan hasil kampanye nyata. Transaksi member diambil dari data nyata; "
+           "respons member terhadap voucher direkayasa oleh model simulasi yang dikalibrasi dari promo historis.", "",
+           f"Data sampai {result['data_through']}. {result['seeds']} pengulangan per titik mulai per skenario, "
+           f"horizon {result['horizon_days']} hari.", "", "## Ringkasan", ""]
+    for name, sc in result["scenarios"].items():
+        if sc["aggregate"].get("n"):
+            out.append(_headline(name, sc["label"], sc["aggregate"]))
+    out += ["", "Yang dibuktikan: dengan asumsi perilaku member yang sama, keputusan mesin dibandingkan dengan cara "
+            "promosi lain. Yang tidak dibuktikan: besar efek promosi yang sebenarnya, karena itu hanya bisa diukur "
+            "lewat kampanye nyata.", "", "## Hasil per strategi (kontribusi bersih tambahan, horizon penuh)", ""]
+    for name, sc in result["scenarios"].items():
+        a = sc["aggregate"]
+        if not a.get("n"):
+            continue
+        out += [f"### {sc['label']}", "", "| Strategi | Rata-rata | Rentang 90% | Peluang rugi | Diskon keluar |",
+                "|---|---|---|---|---|"]
+        for s, label in STRATEGY_LABELS.items():
+            v = a["strategies"][s]
+            out.append(f"| {label} | {rp(v['mean'])} | {rp(v['p05'])} s.d. {rp(v['p95'])} | {v['prob_loss']:.0%} | "
+                       f"{rp(v['discount'])} |")
+        out.append("")
+    out += ["## Ketepatan keputusan mesin", "",
+            "| Skenario | Efek sebenarnya per member target | Layak scale | Scale saat layak | Merugikan | "
+            "Scale saat merugikan | Keputusan |", "|---|---|---|---|---|---|---|"]
+    for name, sc in result["scenarios"].items():
+        a = sc["aggregate"]
+        if not a.get("n"):
+            continue
+        dec = ", ".join(f"{DECISION_LABELS.get(k, k)} {v:.0%}" for k, v in sorted(a["decisions"].items(), key=lambda x: -x[1]))
+        out.append(f"| {sc['label']} | {rp(a['true_theta_mean'])} | {a['share_worth_scaling']:.0%} | "
+                   f"{_pct(a['scale_when_worth'])} | {a['share_harmful']:.0%} | {_pct(a['scale_when_harmful'])} | {dec} |")
+    out += ["", "Layak scale: efek sebenarnya minimal sebesar efek terkecil yang direncanakan dapat dideteksi (MDE). "
+            "Scale saat merugikan adalah kesalahan yang membakar anggaran; angka ini harus mendekati nol. Efek di antara "
+            "nol dan MDE terlalu kecil untuk dibuktikan, sehingga mesin wajar berhenti.", ""]
+    out += _detection(result.get("detection", []))
+    out += ["",
+            "## Titik mulai yang diuji", "", "| Mulai | Kategori | Diskon | Desain | Member eligible | Target | Keterangan |",
+            "|---|---|---|---|---|---|---|"]
+    for s in result["starts"]:
+        if s["status"] == "GO":
+            note = "dua tahap" if s["covers_stage2"] else "tahap 1 saja (data belum cukup)"
+            out.append(f"| {s['t0']} | {s['category']} | {s['discount_pct']}% | {s['design']} | {s['n_eligible']:,} | "
+                       f"{s['n_target']:,} | {note} |")
+        else:
+            out.append(f"| {s['t0']} | - | - | - | - | - | {s['status']}: {'; '.join(s.get('reasons', []))} |")
+    cal = result["calibration"]
+    out += ["", "## Kalibrasi respons dari promo historis", "", f"Metode: {cal['method']}. "
+            f"Kemiringan gabungan {cal['pooled_slope']:.2f} dari {cal['pooled_cells']:,} sel toko-minggu-kategori"
+            + (" (data kurang, memakai nilai bawaan)." if cal.get("pooled_from_default") else "."), "",
+            "| Kategori | Sel | Kemiringan | Lift peluang beli pada diskon 5% / 10% / 15% |", "|---|---|---|---|"]
+    used = {s["category"] for s in result["starts"] if s["status"] == "GO"}
+    for c, v in sorted(cal["categories"].items()):
+        if c in used:
+            lifts = " / ".join(f"{odds_lift(v['slope'], d, 1.0):.2f}x" for d in (5, 10, 15))
+            out.append(f"| {c} | {v['cells']:,} | {v['slope']:.2f} | {lifts} |")
+    out += ["", "## Asumsi per skenario", "", "| Asumsi | " + " | ".join(sc["label"] for sc in result["scenarios"].values())
+            + " |", "|---|" + "---|" * len(result["scenarios"])]
+    for k, label in PARAM_LABELS.items():
+        vals = [sc["params"][k] for sc in result["scenarios"].values()]
+        fmt = (lambda x: f"{x:.1f}x") if k == "slope_multiplier" else (lambda x: f"{x:.0%}")
+        out.append(f"| {label} | " + " | ".join(fmt(x) for x in vals) + " |")
+    out += ["", "## Cara membaca dan batasan", "",
+            "- Member yang tetap akan membeli tanpa voucher ditentukan dari transaksi nyata mereka. Voucher untuk member "
+            "ini adalah subsidi: biaya tanpa tambahan penjualan.",
+            "- Pembelian tambahan hanya terjadi pada member yang tidak membeli di data nyata, dengan peluang dari "
+            "kalibrasi promo historis dan frekuensi belanja member itu sendiri.",
+            "- Nilai produksi diasumsikan sama tiap siklus selama horizon; mesin yang berhenti dianggap tidak "
+            "menghasilkan apa-apa sesudahnya (konservatif, karena mesin sebenarnya mencoba kategori lain).",
+            "- Keputusan mesin memakai aturan statistik yang sama dengan produksi: dua tahap O'Brien-Fleming, CUPED, "
+            "dan hurdle dari governance.", "- Hasil nyata bisa berbeda. Simulasi menunjukkan bahwa mesin melindungi "
+            "anggaran saat promosi tidak efektif dan menangkap nilai saat promosi efektif."]
+    return "\n".join(out) + "\n"

@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
 import pandas as pd
 
 from hp.infrastructure.vcs.git_activity import GitActivity
@@ -8,7 +14,24 @@ from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
 
 
+def _follow_production(state: str, every: int, mirror: str) -> None:
+    from hp.interfaces.cli.ops_commands import restore_state
+    target = SimpleNamespace(state=state, ops=str(Path(state).parent / "ops"), mirror=mirror)
+
+    def loop():
+        while True:
+            try:
+                restore_state(target, force=True)
+            except Exception as e:
+                print(f"Gagal menarik status produksi: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            time.sleep(every)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def cmd_ui(a):
+    if a.state_from_pg:
+        _follow_production(a.state, a.sync_every, a.pg_mirror)
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent)
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
@@ -30,5 +53,9 @@ def register(sub) -> None:
     s.add_argument("--editor", action="append", default=[], help="IP lain yang boleh menyimpan perubahan governance")
     s.add_argument("--auto-pull", action="store_true", help="perbarui salinan server dari main secara otomatis (fast-forward)")
     s.add_argument("--sync-every", type=int, default=120, help="detik antar sinkronisasi dengan remote")
+    s.add_argument("--state-from-pg", action="store_true",
+                   help="tarik status mesin produksi dari cadangan PostgreSQL ke folder --state secara berkala")
+    s.add_argument("--pg-mirror", choices=["promotion", "simulation"], default="promotion",
+                   help="cadangan yang ditarik --state-from-pg")
     s.add_argument("--no-git", action="store_true", help="matikan pembacaan progres dari git")
     s.set_defaults(f=cmd_ui)

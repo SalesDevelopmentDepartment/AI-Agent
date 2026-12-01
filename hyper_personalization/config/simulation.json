@@ -1,0 +1,51 @@
+{
+  "seed": 20261201,
+  "calibration_lookback_days": 365,
+  "calibration_refresh_days": 28,
+  "default_slope": 2.0,
+  "scenarios": {
+    "nol": {
+      "label": "Efek nol",
+      "slope_multiplier": 0.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.0,
+      "pull_forward_share": 0.0
+    },
+    "pesimis": {
+      "label": "Pesimis",
+      "slope_multiplier": 0.5,
+      "delivery_failure_rate": 0.1,
+      "view_rate": 0.3,
+      "redeem_if_buying": 0.7,
+      "new_trip_share": 0.1,
+      "pull_forward_share": 0.3
+    },
+    "dasar": {
+      "label": "Dasar",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15
+    },
+    "optimis": {
+      "label": "Optimis",
+      "slope_multiplier": 1.5,
+      "delivery_failure_rate": 0.03,
+      "view_rate": 0.7,
+      "redeem_if_buying": 0.5,
+      "new_trip_share": 0.4,
+      "pull_forward_share": 0.05
+    }
+  },
+  "daily_scenario": "dasar",
+  "proof": {
+    "seeds": 200,
+    "horizon_days": 182,
+    "start_every_days": 28,
+    "max_starts": 6
+  }
+}

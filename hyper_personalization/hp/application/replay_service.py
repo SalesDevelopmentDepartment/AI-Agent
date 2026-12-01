@@ -18,12 +18,13 @@ def injected_effect(rp_per_member: float):
 
 
 def replay(engine, ds: dict, lines: pd.DataFrame, info: dict, start, end, every_days: int = 1,
-           inject_rp: float | None = None, on_step=None) -> dict:
+           inject_rp: float | None = None, on_step=None, prepare=None) -> dict:
     transform = injected_effect(inject_rp) if inject_rp else None
     actions, slowest = Counter(), (None, 0.0)
     for day in pd.date_range(pd.Timestamp(start).normalize(), pd.Timestamp(end).normalize(), freq=f"{every_days}D"):
         t = time.time()
-        out = engine.step(ds, lines[lines["date"] < day], info, day, transform)
+        seen = lines[lines["date"] < day]
+        out = engine.step(ds, prepare(seen, day) if prepare else seen, info, day, transform)
         sec = time.time() - t
         actions[out["action"]] += 1
         if sec > slowest[1]:

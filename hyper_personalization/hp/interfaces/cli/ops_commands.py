@@ -6,16 +6,22 @@ from pathlib import Path
 
 import pandas as pd
 
-from hp.application import ops_service
+from hp.application import ops_service, state_backup_service
 from hp.application.member_sync_service import sync_members
 from hp.infrastructure.db.connections import mssql_connect, pg_connect
 from hp.infrastructure.db.member_repository import MssqlMemberSource, PostgresMemberSink
 from hp.infrastructure.ops.notifier import Notifier
 from hp.infrastructure.ops.run_lock import AlreadyRunning, RunLock
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
+from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
 from hp.interfaces.cli.engine_commands import build_engine, load_source, sources_for
+from hp.interfaces.cli.simulation_commands import SIM_STATE, world_for
 
 RUNS_FILE = "runs.jsonl"
+ENGINE_MIRROR = "promotion"
+SIM_MIRROR = "simulation"
+OPS_MIRROR = "ops"
+ENGINE_STATE = "outputs/engine"
 VISIBILITY_SQL = {
     "core.fact_sales": "SELECT count(*) FROM (SELECT 1 FROM core.fact_sales WHERE date_key BETWEEN %(k_from)s AND %(k_to)s LIMIT 1) x",
     "core.fact_inventory_daily": "SELECT count(*) FROM (SELECT 1 FROM core.fact_inventory_daily "
@@ -78,14 +84,50 @@ def _engine_step(a, as_of: pd.Timestamp, prev: dict):
     if prev.get("last_step") == str(as_of.date()) and not a.force:
         return {"skipped": True, "reason": f"mesin sudah dijalankan untuk {as_of.date()}"}
     a.as_of = str(as_of.date())
-    engine = build_engine(a.state, a.config, a.governance, sources=sources_for(a))
     ds, lines, info = load_source(a)
     ops_service.require_engine_data(len(ds["accounts"]), len(lines))
-    return engine.step(ds, lines, info, as_of)
+    if not getattr(a, "simulate", None):
+        return build_engine(a.state, a.config, a.governance, sources=sources_for(a)).step(ds, lines, info, as_of)
+    world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of)
+    engine = build_engine(a.state, a.config, a.governance, sources=sources_for(a) | world.sources())
+    out = engine.step(ds, world.augment(lines, as_of), info, as_of)
+    return {**out, "simulasi": {"skenario": a.simulate, **world.summary()}}
+
+
+def _mirror(a) -> str:
+    return getattr(a, "mirror", None) or (SIM_MIRROR if getattr(a, "simulate", None) else ENGINE_MIRROR)
+
+
+def _trees(a) -> dict:
+    return {_mirror(a): LocalTree(a.state), OPS_MIRROR: LocalTree(a.ops, include={RUNS_FILE})}
+
+
+def backup_state(a, only: tuple | None = None) -> dict:
+    con = pg_connect()
+    try:
+        out = {name: state_backup_service.sync(tree, PgFileStore(con, name))
+               for name, tree in _trees(a).items() if only is None or name in only}
+        con.commit()
+        return out
+    finally:
+        con.close()
+
+
+def restore_state(a, force: bool = False) -> dict:
+    con = pg_connect(readonly=True)
+    try:
+        trees = _trees(a)
+        if not force:
+            state_backup_service.guard_restore(trees[_mirror(a)], PgFileStore(con, _mirror(a)))
+        return {name: state_backup_service.sync(PgFileStore(con, name), tree) for name, tree in trees.items()}
+    finally:
+        con.close()
 
 
 def cmd_daily(a):
     as_of = pd.Timestamp(a.as_of).normalize() if a.as_of else pd.Timestamp.now().normalize()
+    if getattr(a, "simulate", None) and a.state == ENGINE_STATE:
+        a.state = SIM_STATE
     ops = Path(a.ops)
     notifier = Notifier(ops / "alerts")
     prev = FileEngineStorage(a.state).load_state() or {}
@@ -96,6 +138,8 @@ def cmd_daily(a):
     if not a.skip_refresh:
         steps.append(("refresh_tables", lambda: _refresh(as_of)))
     steps.append(("engine", lambda: _engine_step(a, as_of, prev)))
+    if not getattr(a, "skip_backup", False):
+        steps.append(("backup_state", lambda: backup_state(a, only=(_mirror(a),))))
     try:
         with RunLock(ops / "daily.lock"):
             run = ops_service.run_steps(steps, lambda row: print(json.dumps(
@@ -107,12 +151,18 @@ def cmd_daily(a):
     after = (FileEngineStorage(a.state).load_state() or {}).get("history", [])
     new_events = after[len(before):] if len(after) >= len(before) else after
     run["as_of"] = str(as_of.date())
-    run["alerts"] = [notifier.send(x) | {"title": x["title"]} for x in ops_service.alerts(run, new_events)]
+    tag = (lambda x: x | {"title": f"[SIMULASI] {x['title']}"}) if getattr(a, "simulate", None) else (lambda x: x)
+    run["alerts"] = [notifier.send(tag(x)) | {"title": tag(x)["title"]} for x in ops_service.alerts(run, new_events)]
     if a.digest:
-        notifier.send(ops_service.digest(run, new_events, as_of))
+        notifier.send(tag(ops_service.digest(run, new_events, as_of)))
     ops.mkdir(parents=True, exist_ok=True)
     with (ops / RUNS_FILE).open("a", encoding="utf-8") as h:
         h.write(json.dumps(run, ensure_ascii=False, default=str) + "\n")
+    if not getattr(a, "skip_backup", False):
+        try:
+            backup_state(a, only=(OPS_MIRROR,))
+        except Exception as e:
+            notifier.send({"level": "warning", "title": "Cadangan riwayat run gagal", "body": f"{type(e).__name__}: {e}"})
     print(f"Selesai: {'berhasil' if run['ok'] else 'GAGAL'}, {len(run['alerts'])} alert, kanal {notifier.channels()}")
     if not run["ok"]:
         raise SystemExit(1)
@@ -122,6 +172,18 @@ def cmd_alert_test(a):
     n = Notifier(Path(a.ops) / "alerts")
     print(json.dumps({"channels": n.channels(), "sent": n.send(
         {"level": "info", "title": "Uji alert", "body": "Pesan uji dari mesin hyper-personalization."})}, ensure_ascii=False))
+
+
+def cmd_state_backup(a):
+    print(json.dumps(backup_state(a), ensure_ascii=False))
+
+
+def cmd_state_restore(a):
+    try:
+        print(json.dumps(restore_state(a, force=a.force), ensure_ascii=False))
+    except state_backup_service.NewerLocalState as e:
+        print(e)
+        raise SystemExit(1)
 
 
 def register(sub) -> None:
@@ -137,7 +199,20 @@ def register(sub) -> None:
     s.add_argument("--skip-refresh", action="store_true")
     s.add_argument("--force", action="store_true", help="jalankan mesin walau hari ini sudah dijalankan")
     s.add_argument("--digest", action="store_true", help="kirim ringkasan harian selain alert")
+    s.add_argument("--skip-backup", action="store_true", help="jangan salin status mesin ke PostgreSQL")
+    s.add_argument("--simulate", default=None, metavar="SKENARIO",
+                   help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
+    s.add_argument("--sim-config", default="config/simulation.json")
     s.set_defaults(f=cmd_daily, source="pg", data=None)
     s = sub.add_parser("alert-test", help="kirim pesan uji ke kanal alert yang dikonfigurasi")
     s.add_argument("--ops", default="outputs/ops")
     s.set_defaults(f=cmd_alert_test)
+    for name, fn, text in (("state-backup", cmd_state_backup, "salin status mesin dan riwayat run ke PostgreSQL"),
+                           ("state-restore", cmd_state_restore, "kembalikan status mesin dari cadangan PostgreSQL")):
+        s = sub.add_parser(name, help=text)
+        s.add_argument("--state", default="outputs/engine")
+        s.add_argument("--ops", default="outputs/ops")
+        s.add_argument("--mirror", choices=[ENGINE_MIRROR, SIM_MIRROR], default=ENGINE_MIRROR)
+        if name == "state-restore":
+            s.add_argument("--force", action="store_true", help="timpa walau status lokal lebih baru")
+        s.set_defaults(f=fn)

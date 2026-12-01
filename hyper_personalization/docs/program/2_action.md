@@ -55,10 +55,12 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 - Eksperimen 2 cohort dengan aturan keputusan
 - Paket tindakan per tim
 - Shadow mode pada data nyata
+- Mode simulasi: respons member terhadap voucher direkayasa di atas transaksi nyata (dikalibrasi dari promo historis), run harian hp daily --simulate dengan status terpisah di outputs/simulation
+- Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata
 
 **Yang harus dikerjakan**
 
-- [ ] Integrasi App dan exposure log
+- [ ] Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)
 - [ ] Pilot live pertama
 
 **Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.

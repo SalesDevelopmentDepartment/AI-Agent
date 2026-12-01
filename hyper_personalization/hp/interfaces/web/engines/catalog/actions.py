@@ -21,8 +21,12 @@ MODULES = [
               ("Eksekusi", "Paket tindakan untuk App, Store Ops, Finance, dan manajemen."),
               ("Evaluasi", "Scale up, redesign, atau hentikan berdasarkan bukti.")],
         source=["Dokumen §2.2, §11.1 pilot pertama", "Kesepakatan: metodologi eksperimen terkunci, mesin memutuskan dan tim mengeksekusi"],
-        built=["Perencanaan siklus dan gate detektabilitas", "Eksperimen 2 cohort dengan aturan keputusan", "Paket tindakan per tim", "Shadow mode pada data nyata"],
-        pending=["Integrasi App dan exposure log", "Pilot live pertama"],
+        built=["Perencanaan siklus dan gate detektabilitas", "Eksperimen 2 cohort dengan aturan keputusan", "Paket tindakan per tim", "Shadow mode pada data nyata",
+               "Mode simulasi: respons member terhadap voucher direkayasa di atas transaksi nyata (dikalibrasi dari "
+               "promo historis), run harian hp daily --simulate dengan status terpisah di outputs/simulation",
+               "Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan "
+               "bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata"],
+        pending=["Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)", "Pilot live pertama"],
         deps=["c360", "readiness", "affinity", "timing", "experiment"],
     ),
     module(

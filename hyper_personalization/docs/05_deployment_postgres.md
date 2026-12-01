@@ -63,6 +63,7 @@ FROM public.dim_member;
 | 3 | `sql/postgres/02_engine_tables.sql` | superuser atau `hp_engine` | Tabel & procedure mesin di `ml_stg` (prefix `hp_`); owner otomatis diset ke `hp_engine` |
 | 4 | (sudah termasuk di script #1 dan #3) | — | Hak baca hasil mesin untuk `sdd_pepito`, `analis_ro` |
 | 5 | `sql/postgres/03_fix_engine_ownership.sql` | superuser | **Hanya untuk instalasi 26 Nov 2026**: script #3 versi awal dijalankan sebagai `postgres`, sehingga `hp_engine` tidak bisa menulis ke tabel mesin. Script ini memindahkan owner ke `hp_engine` dan memberi hak baca |
+| 6 | `sql/postgres/04_engine_state_backup.sql` | superuser | Tabel `ml_stg.hp_engine_file` untuk cadangan status mesin. Owner `hp_engine`; `sdd_pepito` hanya membaca file tanpa `RESTRICTED` (RLS); `analis_ro` tidak punya akses |
 
 ## Jadwal harian (server mesin)
 
@@ -86,6 +87,8 @@ Urutan 1-5 dijalankan sekaligus oleh `uv run hp daily`:
 - Langkah mesin gagal (bukan menahan diam-diam) bila member atau transaksi yang dimuat kosong.
 - Bila sinkron atau refresh gagal, langkah berikutnya tidak dijalankan (tanpa aksi) dan alert dikirim.
 - Riwayat run di `outputs/ops/runs.jsonl`, tampil di halaman modul OPS.
+- Setelah langkah mesin, status mesin (`outputs/engine`) dan riwayat run disalin ke `ml_stg.hp_engine_file`; hanya file yang berubah yang diunggah. Bila folder hilang: `uv run hp state-restore` (menolak menimpa status lokal yang lebih baru kecuali `--force`).
+- UI menampilkan pilot produksi dengan `uv run hp ui --state outputs/engine --state-from-pg`: status ditarik dari cadangan setiap `--sync-every` detik, tanpa file `RESTRICTED`.
 
 Pendaftaran jadwal (sekali, oleh DBA di server mesin, setelah env var di bawah di-set sebagai variabel sistem):
 `powershell -ExecutionPolicy Bypass -File scripts
