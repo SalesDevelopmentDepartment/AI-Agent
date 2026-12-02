@@ -45,11 +45,12 @@ Kanal aktivasi pertama: App menayangkan offer dan Buy It Again, lalu mencatat se
 
 - Payload voucher dan Buy It Again per member
 - Instruksi pencatatan exposure untuk tim App
+- Spesifikasi integrasi untuk vendor aplikasi (docs/12_spesifikasi_integrasi_app.md): tiga tingkat, format file voucher dan event, aturan tampilan dan penukaran, uji penerimaan
 
 **Yang harus dikerjakan**
 
-- [ ] Integrasi App dan uji delivery
-- [ ] Exposure log terisi dan dibaca mesin
+- [ ] Integrasi App dan uji delivery oleh vendor (Tingkat 1)
+- [ ] Impor file event aplikasi ke ml_stg.hp_offer_exposure setelah format disepakati vendor
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
