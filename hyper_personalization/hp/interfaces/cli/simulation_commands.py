@@ -47,13 +47,16 @@ def calibration(state, lines, as_of, cfg: dict) -> dict:
     return cal
 
 
-def world_for(state: str, sim_config: str, name: str | None, ds: dict, lines, as_of) -> SimulatedWorld:
+def world_for(state: str, sim_config: str, name: str | None, ds: dict, lines, as_of,
+              extra_roots: list[str] = ()) -> SimulatedWorld:
     cfg = load_config(sim_config)
     _, sc = scenario(cfg, name)
-    files.mark(state)
+    for root in (state, *extra_roots):
+        files.mark(root)
     home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
     return SimulatedWorld(sc, calibration(state, lines, as_of, cfg), int(cfg["seed"]),
-                          lambda: files.run_payloads(state), FileEngineStorage(state), home)
+                          lambda: [p for r in (state, *extra_roots) for p in files.run_payloads(r)],
+                          FileEngineStorage(state), home)
 
 
 def _load(a, as_of, lookback_days: int):

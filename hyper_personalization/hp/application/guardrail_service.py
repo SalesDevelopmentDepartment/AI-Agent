@@ -16,7 +16,9 @@ def monitor(*, assignment: pd.DataFrame, test_skus: list[str], start, as_of, thr
     result = {"as_of": str(end.date()), "metrics": {}, "suspend": [], "blocked_stores": [], "unmonitored": [],
               "stores": []}
     limit = thresholds.get("max_stockout_increase_test_skus")
-    if inventory is None:
+    if not test_skus:
+        result["not_applicable"] = ["stockout"]
+    elif inventory is None:
         result["unmonitored"].append("stockout")
     elif end > start:
         baseline_start = start - pd.Timedelta(days=BASELINE_DAYS)

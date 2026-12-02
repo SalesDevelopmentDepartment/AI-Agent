@@ -12,7 +12,7 @@ def voucher_id(exp: str, pid: str, cohort: int) -> str:
 def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from, valid_days: int,
                   cohort: int | str) -> pd.DataFrame:
     vf = pd.Timestamp(valid_from)
-    return pd.DataFrame({
+    out = pd.DataFrame({
         "account_id": recipients["account_id"].to_numpy(),
         "voucher_id": [voucher_id(exp_id, p, cohort) for p in recipients["account_pid"]],
         "experiment_id": exp_id, "cohort": cohort, "category": offer["category"],
@@ -20,6 +20,9 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
         "channel": "in_app_offer", "valid_from": str(vf.date()),
         "valid_to": str((vf + pd.Timedelta(days=valid_days - 1)).date()),
     })
+    if offer.get("max_discount_rp"):
+        out["max_discount_rp"] = float(offer["max_discount_rp"])
+    return out
 
 
 def store_stock_plan(recipients: pd.DataFrame, accounts: pd.DataFrame, lines: pd.DataFrame, category: str,

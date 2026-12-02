@@ -17,6 +17,7 @@ const PARAMS = [
   ["new_trip_share", "Pembelian tambahan berupa kunjungan baru", (x) => pct(x, 0)],
   ["pull_forward_share", "Pembelian yang hanya dimajukan", (x) => pct(x, 0)],
 ];
+const PROGRAM_LABEL = { PRM: "Promosi personal (PRM)", WBK: "Win-back (WBK)" };
 const EVENT_LABEL = { LAUNCH: "Eksperimen diluncurkan", LAUNCH_COHORT2: "Kohort 2 diluncurkan", DECISION: "Keputusan",
   PRODUCTION_ROLLOUT: "Rollout produksi", PRODUCTION_STOP: "Produksi dihentikan" };
 const SIM_BANNER = `<div class="insight sim-banner"><div><div class="t">SIMULASI</div>
@@ -113,9 +114,13 @@ function dailySection(d) {
       Jalankan <code>uv run hp daily --assume-app-consent --simulate dasar</code> di server mesin.</div>`);
   }
   const rows = d.rows || [], last = rows[rows.length - 1] || {};
-  const act = d.active ? `Eksperimen aktif <b>${esc(d.active.experiment_id)}</b> · ${esc(title(d.active.category || ""))} · kohort 1 ${esc(fmtDate(d.active.t0_c1))} – ${esc(fmtDate(d.active.c1_end))}` : "Tidak ada eksperimen aktif";
-  const prod = d.production.length ? ` · Produksi: ${d.production.map((p) => `${esc(title(p.category))} sejak ${esc(fmtDate(p.since))}`).join(", ")}` : "";
-  return `<p class="small muted">Status mesin <b>${esc(d.status || "—")}</b>, langkah terakhir ${esc(fmtDate(d.last_step))}${last.scenario ? `, skenario <b>${esc(last.scenario)}</b>` : ""}. ${act}${prod}.</p>
+  const programs = d.programs?.length ? d.programs : [{ code: "PRM", status: d.status, last_step: d.last_step, active: d.active, production: d.production }];
+  const line = (p) => {
+    const act = p.active ? `eksperimen aktif <b>${esc(p.active.experiment_id)}</b> · kohort 1 ${esc(fmtDate(p.active.t0_c1))} – ${esc(fmtDate(p.active.c1_end))}` : "tidak ada eksperimen aktif";
+    const prod = p.production.length ? ` · produksi: ${p.production.map((x) => `${esc(title(x.category))} sejak ${esc(fmtDate(x.since))}`).join(", ")}` : "";
+    return `<div><b>${esc(PROGRAM_LABEL[p.code] || p.code)}</b>: status <b>${esc(p.status || "—")}</b>, langkah terakhir ${esc(fmtDate(p.last_step))}, ${act}${prod}.</div>`;
+  };
+  return `<div class="small muted">${last.scenario ? `<div>Skenario simulasi <b>${esc(last.scenario)}</b>.</div>` : ""}${programs.map(line).join("")}</div>
     <div class="row cols-3 mt">
       ${kpi("Voucher diterbitkan", num(last.vouchers), `${num(last.delivered)} terkirim · ${num(last.viewed)} dilihat`)}
       ${kpi("Pembelian tambahan", num(last.incremental), `${num(last.subsidized)} voucher jadi subsidi`, "Tambahan: member yang tidak membeli di data nyata tetapi terdorong voucher. Subsidi: pembeli rutin yang memakai voucher.")}
@@ -129,7 +134,7 @@ function dailySection(d) {
         { label: "Tambahan", num: true, render: (e) => num(e.incremental) }, { label: "Subsidi", num: true, render: (e) => num(e.subsidized) },
         { label: "Kontribusi", num: true, render: (e) => esc(rpShort(e.contribution_delta_rp)) }]) : `<div class="empty">Belum ada voucher yang berlaku.</div>`)}
       ${card("Keputusan mesin", d.events.length ? `<div class="timeline">${d.events.slice().reverse().map((e) => `<div class="ev"><div class="d">${esc(fmtDate(e.date))}</div><div class="pt"></div>
-        <div><b>${esc(EVENT_LABEL[e.event] || e.event)}</b>${e.decision ? " " + pill(e.decision) : ""}<div class="small muted">${esc([e.experiment_id, e.category && title(e.category), e.reason].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div>`
+        <div>${e.program ? `<span class="pill plain idle">${esc(e.program)}</span> ` : ""}<b>${esc(EVENT_LABEL[e.event] || e.event)}</b>${e.decision ? " " + pill(e.decision) : ""}<div class="small muted">${esc([e.experiment_id, e.category && title(e.category), e.reason].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div>`
         : `<div class="empty">Belum ada keputusan.</div>`, { sub: "dari status mesin simulasi", cls: "mt" })}
     </div>`;
 }

@@ -45,6 +45,9 @@ def respond(v: pd.DataFrame, lift, params: dict, u: dict) -> pd.DataFrame:
     ticket, price, margin = (v[c].to_numpy(float) for c in ("ticket", "unit_price", "margin"))
     disc_anyway = pct * np.minimum(real_value, cap_units * real_price)
     disc_inc = pct * np.minimum(ticket, cap_units * price)
+    if "max_discount_rp" in v:
+        cap_rp = v["max_discount_rp"].fillna(np.inf).to_numpy(float)
+        disc_anyway, disc_inc = np.minimum(disc_anyway, cap_rp), np.minimum(disc_inc, cap_rp)
     trip_net = float(params["new_trip_share"]) * np.maximum(v["trip_net"].to_numpy(float) - ticket, 0.0)
     trip_contrib = trip_net * v["trip_margin"].to_numpy(float)
     pull_net = float(params["pull_forward_share"]) * ticket

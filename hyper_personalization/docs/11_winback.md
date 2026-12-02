@@ -1,0 +1,54 @@
+# Mesin win-back (WBK)
+
+WBK mengenali member yang mulai menjauh lalu menguji voucher belanja sebagai eksperimen terkontrol. Voucher hanya
+diteruskan ke produksi jika terbukti menambah kontribusi bersih. Metodologi eksperimennya sama dengan PRM.
+
+## Siapa yang disasar
+
+| Tahap | Aturan | Konfigurasi |
+|---|---|---|
+| Eligible | Consent dan app aktif, minimal 4 kunjungan dalam 12 bulan, kunjungan terakhir 30–180 hari lalu | `config/winback_config.json` → `eligibility` |
+| Prioritas | Skor = seberapa jauh member melewati jarak kunjungan khasnya × nilai kontribusi 12 bulan | `targeting.overdue_gain`, `targeting.top_share` |
+| Target (S=1) | 30% skor tertinggi di antara member eligible | `targeting.top_share` |
+
+Jarak kunjungan khas dihitung per member dari median jarak antarhari belanja. Angka ini ditarik ke median populasi
+bila riwayat member pendek. Member yang baru melewati jarak kunjungannya sedikit belum diprioritaskan. Member yang
+sudah sangat lama tidak datang juga diturunkan prioritasnya, karena peluang kembalinya kecil.
+
+## Penawaran
+
+- Voucher belanja semua kategori, sekali pakai.
+- Diskon terkecil dari `winback.allowed_discount_pct` di `config/governance.json` yang tetap menjaga margin minimum
+  toko setelah diskon.
+- Potongan dibatasi `winback.max_discount_rp`.
+
+## Keputusan
+
+- **Ukuran hasil:** kontribusi bersih seluruh belanja per member selama masa voucher ditambah periode sesudahnya,
+  sama dengan PRM.
+- **Gate detektabilitas:** efek realistis = `winback.assumed_max_lift` × kontribusi member target pada periode yang
+  sama di tahun data. Eksperimen hanya diluncurkan bila efek ini setidaknya sebesar efek terkecil yang dapat
+  dideteksi (MDE).
+- **Aturan stop, scale, dan redesign** sama dengan PRM, yaitu dua tahap O'Brien-Fleming.
+- **Guardrail:** guardrail stok tidak berlaku karena voucher tidak terikat SKU. Guardrail opt-out dan komplain tetap
+  berjalan.
+
+## Hubungan dengan PRM
+
+PRM dan WBK berjalan berdampingan di run harian. Setiap mesin membaca buku kontak dan eksperimen aktif mesin lain
+sebelum memilih member. Dengan begitu satu member hanya menerima satu aksi dalam satu waktu, dan batas frekuensi
+penawaran berlaku lintas mesin. Populasi kedua mesin hampir tidak beririsan: PRM menyasar member aktif, WBK menyasar
+member yang mulai menjauh.
+
+## Folder dan cadangan
+
+| Mode | Folder status | Cadangan PostgreSQL |
+|---|---|---|
+| Nyata | `outputs/winback` | `winback` |
+| Simulasi | `outputs/simulation_winback` | `simulation_winback` |
+
+## Belum dibangun
+
+- WBK belum masuk laporan pembuktian `sim-proof`.
+- Belum ada tampilan mesin tersendiri di UI. Status dan keputusan WBK sudah tampil di tab Bukti simulasi.
+- Intervensi tanpa diskon (notifikasi saja) sebagai pembanding.

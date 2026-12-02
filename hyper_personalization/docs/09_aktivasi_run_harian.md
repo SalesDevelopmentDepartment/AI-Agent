@@ -57,10 +57,16 @@ Hasil yang diharapkan (sekitar 6 menit):
 | `sync_member` | `ok` | ±10 detik |
 | `refresh_tables` | `ok` | ±2 menit |
 | `engine` | `ok`, `"action": "LAUNCH"`, nama kategori, dan ringkasan `simulasi` | ±4 menit |
+| `winback` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `backup_state` | `ok`, jumlah file yang disalin | beberapa detik |
 
 Baris terakhir: `Selesai: berhasil`. Bila `action` tetap `NO_GO`, alasannya ada di
-`outputs\simulation\<tanggal>_plan\`.
+`outputs\simulation\<tanggal>_plan\` untuk mesin promosi dan `outputs\simulation_winback\<tanggal>_plan\` untuk
+mesin win-back.
+
+Langkah `winback` menjalankan mesin win-back (WBK) memakai data yang sama. Kedua mesin saling membaca kunci kontak,
+sehingga satu member hanya berada di satu eksperimen. Status WBK mode simulasi disimpan di
+`outputs\simulation_winback` (cadangan `simulation_winback`). Untuk menjalankan tanpa WBK, tambahkan `--no-winback`.
 
 ## 5. Daftarkan jadwal harian
 

@@ -19,9 +19,11 @@ from hp.infrastructure.security.secrets import get_secret
 from hp.interfaces.cli.common import load_prepared, to_json, write_text
 
 
-def build_engine(state_dir, config, governance, allow_demo_secret: bool = False, sources: dict | None = None) -> DecisionEngine:
+def build_engine(state_dir, config, governance, allow_demo_secret: bool = False, sources: dict | None = None,
+                 peers: tuple = ()) -> DecisionEngine:
     return DecisionEngine(FileEngineStorage(state_dir), load_config(config), load_config(governance),
-                          get_secret(allow_demo=allow_demo_secret), code_version=code_version(), **(sources or {}))
+                          get_secret(allow_demo=allow_demo_secret), code_version=code_version(), peers=peers,
+                          **(sources or {}))
 
 
 def sources_for(a) -> dict:

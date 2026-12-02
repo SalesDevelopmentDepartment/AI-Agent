@@ -25,6 +25,7 @@ class EngineContext:
     redemption: RedemptionSource | None = None
     delivery: DeliverySource | None = None
     exposure_events: ExposureEventSource | None = None
+    peers: tuple = ()
 
     def log(self, as_of, event: str, **kw) -> None:
         self.state["history"].append({"date": str(pd.Timestamp(as_of).date()), "event": event, **kw})

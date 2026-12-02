@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from hp.application import action_pack_service as packs
-from hp.application import planning_service
+from hp.application import planning_service, winback_planning
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
@@ -12,6 +12,7 @@ from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.shared.identifiers import slug
+from hp.domain.winback.policy import is_winback
 
 
 def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
@@ -26,8 +27,8 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     fails = data_gates(prep_info, _identity_share(lines, prep_info), ctx.gov)
     slot = contact_policy.allocate_slot(ctx)
     ds = contact_policy.apply(ctx, ds, as_of, slot)
-    plan = planning_service.plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret,
-                                       ctx.state["excluded"], fails)
+    planner = winback_planning if is_winback(ctx.base_cfg) else planning_service
+    plan = planner.plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret, ctx.state["excluded"], fails)
     run = ctx.storage.new_run(as_of, "plan")
     cand = plan["candidates"]
     if isinstance(cand, pd.DataFrame) and len(cand):

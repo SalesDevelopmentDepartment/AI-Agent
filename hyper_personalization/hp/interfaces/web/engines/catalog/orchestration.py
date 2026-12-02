@@ -18,8 +18,10 @@ MODULES = [
                "Frequency cap per member per periode (governance contact_policy), diterapkan sebelum randomisasi "
                "sehingga eksperimen tetap tidak bias",
                "Slot eksperimen eksklusif berbasis HMAC, dialokasikan per eksperimen",
-               "Pemantauan kontak per siklus di tab Pemantauan dan halaman modul"],
-        pending=["Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun",
+               "Pemantauan kontak per siklus di tab Pemantauan dan halaman modul",
+               "Buku kontak dan kunci eksperimen lintas mesin: PRM dan WBK saling membaca sebelum memilih member"],
+        pending=["Arbitrase berbasis nilai antar kandidat aksi (saat ini mesin yang lebih dulu mengunci member yang "
+                 "menang); mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun",
                  "Slot paralel aktif saat lebih dari satu eksperimen berjalan bersamaan",
                  "Opt-out menurut frekuensi kontak (butuh event opt-out dari App)"],
         deps=["c360"],

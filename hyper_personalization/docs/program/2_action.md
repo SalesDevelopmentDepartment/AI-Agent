@@ -169,35 +169,52 @@ Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim 
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/wbk-winback` |
-| Ukuran keberhasilan | Retensi 90 hari & incremental contribution |
-| Kanal atau pemakai | In-app offer / notification |
+| Ukuran keberhasilan | Incremental net contribution per member target |
+| Kanal atau pemakai | In-app offer |
 | Bergantung pada | CLV Risiko Tidak Aktif & CLV, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
 | Dipakai oleh | NBA Next Best Action |
 
 **Pertanyaan bisnis:** Member mana yang mulai menjauh dan intervensi apa yang paling efektif untuk mengembalikannya?
 
-Mengenali penurunan frekuensi belanja lebih awal dan menguji intervensi retensi yang terukur.
+Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji voucher belanja sebagai eksperimen terkontrol. Diteruskan hanya jika terbukti menambah kontribusi bersih.
 
 **Alur kerja**
 
-1. **Deteksi**: Penurunan frekuensi relatif terhadap pola member.
-2. **Intervensi**: Benefit non-harga atau voucher terbatas.
-3. **Eksperimen**: Intervensi vs kontrol.
-4. **Evaluasi**: Retensi dan kontribusi.
+1. **Deteksi**: Hari sejak kunjungan terakhir dibanding jarak kunjungan khas member (30-180 hari).
+2. **Prioritas**: Skor = seberapa lewat jarak kunjungan x nilai kontribusi 12 bulan.
+3. **Penawaran**: Voucher belanja semua kategori, diskon terkecil yang menjaga margin, dengan batas potongan.
+4. **Eksperimen**: Desain dua kohort yang sama dengan PRM; kunci kontak dibagi dengan PRM.
+5. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan kontribusi bersih.
 
 **Data yang dibutuhkan**
 
-- Segmen RFM
-- Perubahan frekuensi
-- Riwayat respons promo
+- Transaksi member (core.fact_sales)
+- Jarak kunjungan dan nilai belanja per member
+- Margin toko
 
 **Keluaran**
 
-- Daftar member berisiko & intervensi
-- Estimasi nilai yang diselamatkan
+- Daftar voucher win-back untuk App
+- Eksposur diskon untuk Finance
+- Ringkasan keputusan untuk manajemen
+
+**Sudah dibangun**
+
+- Deteksi member yang mulai menjauh dan skor prioritas berbobot nilai
+- Perencanaan siklus: tingkat diskon, desain, dan gate detektabilitas memakai aturan PRM
+- Voucher belanja semua kategori dengan batas potongan dari governance (winback.max_discount_rp)
+- Satu aksi per member lintas mesin: PRM dan WBK saling membaca kunci kontak
+- Langkah winback di run harian, termasuk mode simulasi (outputs/simulation_winback)
+
+**Yang harus dikerjakan**
+
+- [ ] Masuk laporan pembuktian sim-proof
+- [ ] Tampilan mesin tersendiri di UI
+- [ ] Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding
+- [ ] Pilot live setelah integrasi App
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
