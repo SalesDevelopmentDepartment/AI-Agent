@@ -46,10 +46,12 @@ def _follow_production(state: str, every: int, mirror: str, extra: dict[str, str
 
 def cmd_ui(a):
     if a.state_from_pg:
-        _follow_production(a.state, a.sync_every, a.pg_mirror, {"simulation": a.sim_state, "proof": a.proof})
+        _follow_production(a.state, a.sync_every, a.pg_mirror, {"simulation": a.sim_state, "proof": a.proof,
+                                                                  "simulation_winback": a.sim_winback_state})
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent,
-                                   sim_state=a.sim_state, proof_dir=a.proof)
+                                   sim_state=a.sim_state, proof_dir=a.proof,
+                                   sim_winback_state=a.sim_winback_state)
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
     serve(Platform({promotion.engine_id: promotion}, activity, a.team), a.host, a.port, frozenset(a.editor))
 
@@ -63,6 +65,8 @@ def register(sub) -> None:
     s.add_argument("--state", default="outputs/shadow", help="folder state mesin promosi")
     s.add_argument("--sim-state", default="outputs/simulation", help="folder status run harian mode simulasi")
     s.add_argument("--proof", default="outputs/proof", help="folder laporan pembuktian sim-proof")
+    s.add_argument("--sim-winback-state", default="outputs/simulation_winback",
+                   help="folder status mesin win-back mode simulasi")
     s.add_argument("--config", default="config/pilot_config.json")
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--assume-app-consent", action="store_true")

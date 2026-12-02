@@ -222,3 +222,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   dan run harian simulasi menulis catatan harian berisi angka gabungan (`simulation_daily.jsonl`) di folder status.
   UI dengan `--state-from-pg` menarik cadangan `simulation` dan `proof`; file berlabel RESTRICTED tetap tidak terbaca
   oleh pengguna UI karena policy RLS.
+- 2026-12-02: Mesin win-back (WBK) dibangun di atas mesin keputusan yang sama dengan PRM (program `winback`). Sasaran:
+  member dengan kunjungan terakhir 30–180 hari lalu yang sudah melewati jarak kunjungan khasnya, diprioritaskan
+  menurut nilai kontribusi 12 bulan. Penawaran: voucher belanja semua kategori dengan diskon terkecil yang menjaga
+  margin dan batas potongan `winback.max_discount_rp`. Estimand, desain, dan aturan keputusan sama dengan PRM. Contact
+  policy kini lintas mesin: setiap mesin membaca buku kontak dan eksperimen aktif mesin lain, sehingga satu member
+  hanya berada di satu aksi. WBK berjalan sebagai langkah `winback` di run harian, termasuk mode simulasi.

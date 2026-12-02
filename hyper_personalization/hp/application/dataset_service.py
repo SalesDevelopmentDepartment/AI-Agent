@@ -11,12 +11,15 @@ from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.targeting import policy
+from hp.domain.winback import policy as winback
 
 
 def offer_skus(ds: dict, cfg: dict) -> list[str]:
     o = cfg["offer"]
     if o.get("skus"):
         return list(o["skus"])
+    if winback.is_all(o["category"]):
+        return []
     return ds["products"].loc[ds["products"]["category"] == o["category"], "sku"].tolist()
 
 
@@ -48,9 +51,15 @@ def account_profile(lines: pd.DataFrame, as_of) -> pd.DataFrame:
 def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: bytes) -> tuple[pd.DataFrame, dict]:
     acct = _account_features_cached(lines, as_of)
     t = cfg["targeting"]
-    catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
-                                             t["affinity_lookback_days"])
-    elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+    if winback.is_winback(cfg):
+        visits, prior = features.category_features(lines, as_of, None, t["interval_shrinkage_k"],
+                                                   t["affinity_lookback_days"])
+        catf = winback.lapse_frame(visits, acct)
+        elig = winback.eligibility(ds["accounts"], acct, ds["store_sku"], cfg["eligibility"])
+    else:
+        catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
+                                                 t["affinity_lookback_days"])
+        elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
@@ -83,7 +92,8 @@ _HIST_CACHE: dict = {}
 
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
-           json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus")], sort_keys=True))
+           json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program")],
+                      sort_keys=True))
     if key not in _HIST_CACHE:
         if len(_HIST_CACHE) > 256:
             _HIST_CACHE.clear()
@@ -99,7 +109,7 @@ def _historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret:
     scored, meta = build_targeting(ds, lines, cfg, th, secret)
     e = scored[scored["eligible"]]
     pre_start, start, end = outcome_window(cfg, th, meta0["derived_post_days"])
-    cat_lines = lines[lines["category"] == cfg["offer"]["category"]]
+    cat_lines = winback.category_lines(lines, cfg["offer"]["category"])
     hist = pd.DataFrame({
         "account_id": e["account_id"].to_numpy(), "s_flag": e["s_flag"].to_numpy(),
         "x": account_window_sum(lines, e["account_id"], pre_start, start).to_numpy(),

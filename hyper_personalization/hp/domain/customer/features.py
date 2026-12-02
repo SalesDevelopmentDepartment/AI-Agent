@@ -36,14 +36,14 @@ def account_features(lines: pd.DataFrame, as_of) -> pd.DataFrame:
     return feats.reset_index()
 
 
-def category_features(lines: pd.DataFrame, as_of, category: str, shrink_k: float = 3.0,
+def category_features(lines: pd.DataFrame, as_of, category: str | None, shrink_k: float = 3.0,
                       affinity_lookback_days: int = 365) -> tuple[pd.DataFrame, float]:
     as_of = pd.Timestamp(as_of)
     hist = _hist(lines, as_of)
     recent = hist[hist["ts"] >= as_of - pd.Timedelta(days=affinity_lookback_days)]
     total = recent.groupby("account_id")["net_sales"].sum().clip(lower=0)
-    cat = hist[hist["category"] == category]
-    cat_recent = recent[recent["category"] == category]
+    cat = hist if category is None else hist[hist["category"] == category]
+    cat_recent = recent if category is None else recent[recent["category"] == category]
 
     d = cat[["account_id", "date"]].drop_duplicates().sort_values(["account_id", "date"])
     d["gap"] = d.groupby("account_id")["date"].diff().dt.days

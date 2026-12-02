@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 16 |
-| Direncanakan | 15 |
+| Sebagian dibangun | 17 |
+| Direncanakan | 14 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -95,7 +95,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | AFF Afinitas & Asosiasi Produk | Sebagian dibangun | Adi |
 | CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Adi |
 | RPL Replenishment Reminder | Direncanakan | Adi |
-| WBK Win-back | Direncanakan | Tristan Ramdhani |
+| WBK Win-back | Sebagian dibangun | Tristan Ramdhani |
 | CMP Complementary Recommendation | Direncanakan | Tristan Ramdhani |
 | DSC Product Discovery | Direncanakan | Tristan Ramdhani |
 | LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Adi |
@@ -155,9 +155,9 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
-| 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Kandidat aksi dari mesin lain (RPL, WBK, CMP, dan seterusnya) masuk arbitrase saat mesin itu dibangun |
+| 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai antar kandidat aksi (saat ini mesin yang lebih dulu mengunci member yang menang); mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
-| 4 | WBK Win-back | Direncanakan | Belum dimulai: bangun alur Deteksi → Intervensi → Eksperimen → Evaluasi |
+| 4 | WBK Win-back | Sebagian dibangun | Masuk laporan pembuktian sim-proof |
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
 | 5 | NBA Next Best Action | Direncanakan | Belum dimulai: bangun alur Kandidat aksi → Arbitrase → Eksplorasi → Evaluasi |
 | 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |

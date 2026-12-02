@@ -5,6 +5,7 @@ import pandas as pd
 from hp.domain.experiment.estimation import stratum_effect
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
+from hp.domain.winback.policy import category_lines
 
 Z95 = 1.96
 EVAL_EVERY_DAYS = 28
@@ -44,7 +45,7 @@ def evaluate(lines: pd.DataFrame, population: pd.DataFrame, category: str, since
     pre_start = since - (as_of - since)
     pop = _population(population)
     lp = _pseudonymous_lines(lines, secret)
-    cat = lp[lp["category"] == category]
+    cat = category_lines(lp, category)
     full = cat[cat["discount_total"].fillna(0) <= 0]
     total = _effect(lp, pop, since, as_of, pre_start)
     category_eff = _effect(cat, pop, since, as_of, pre_start)

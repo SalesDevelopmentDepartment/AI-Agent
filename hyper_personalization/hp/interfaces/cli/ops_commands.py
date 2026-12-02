@@ -24,6 +24,10 @@ ENGINE_MIRROR = "promotion"
 SIM_MIRROR = "simulation"
 OPS_MIRROR = "ops"
 ENGINE_STATE = "outputs/engine"
+WINBACK_STATE = "outputs/winback"
+SIM_WINBACK_STATE = "outputs/simulation_winback"
+WINBACK_MIRROR = "winback"
+SIM_WINBACK_MIRROR = "simulation_winback"
 VISIBILITY_SQL = {
     "core.fact_sales": "SELECT count(*) FROM (SELECT 1 FROM core.fact_sales WHERE date_key BETWEEN %(k_from)s AND %(k_to)s LIMIT 1) x",
     "core.fact_inventory_daily": "SELECT count(*) FROM (SELECT 1 FROM core.fact_inventory_daily "
@@ -82,20 +86,49 @@ def _refresh(as_of: pd.Timestamp):
     return {"procedures": len(calls), "quarter": quarter}
 
 
-def _engine_step(a, as_of: pd.Timestamp, prev: dict):
-    if prev.get("last_step") == str(as_of.date()) and not a.force:
+def _winback_state(a) -> str | None:
+    if getattr(a, "no_winback", True) or not Path(getattr(a, "winback_config", None) or "-").is_file():
+        return None
+    return getattr(a, "winback_state", None) or (SIM_WINBACK_STATE if getattr(a, "simulate", None) else WINBACK_STATE)
+
+
+def _data(a, as_of: pd.Timestamp, cache: dict) -> dict:
+    if "lines" not in cache:
+        a.as_of = str(as_of.date())
+        ds, lines, info = load_source(a)
+        ops_service.require_engine_data(len(ds["accounts"]), len(lines))
+        world = None
+        if getattr(a, "simulate", None):
+            extra = [r for r in (_winback_state(a),) if r]
+            world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of, extra_roots=extra)
+            lines = world.augment(lines, as_of)
+        cache.update(ds=ds, lines=lines, info=info, world=world)
+    return cache
+
+
+def _program_step(a, as_of: pd.Timestamp, cache: dict, state: str, config: str, peers: tuple):
+    if (FileEngineStorage(state).load_state() or {}).get("last_step") == str(as_of.date()) and not a.force:
         return {"skipped": True, "reason": f"mesin sudah dijalankan untuk {as_of.date()}"}
-    a.as_of = str(as_of.date())
-    ds, lines, info = load_source(a)
-    ops_service.require_engine_data(len(ds["accounts"]), len(lines))
-    if not getattr(a, "simulate", None):
-        return build_engine(a.state, a.config, a.governance, sources=sources_for(a)).step(ds, lines, info, as_of)
-    world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of)
-    engine = build_engine(a.state, a.config, a.governance, sources=sources_for(a) | world.sources())
-    out = engine.step(ds, world.augment(lines, as_of), info, as_of)
-    sim_files.append_ledger(a.state, daily_row(world.outcomes, as_of, a.simulate)
-                            | {"action": out.get("action"), "status": engine.state.get("status")})
-    return {**out, "simulasi": {"skenario": a.simulate, **world.summary()}}
+    c = _data(a, as_of, cache)
+    src = sources_for(a) | (c["world"].sources() if c["world"] else {})
+    engine = build_engine(state, config, a.governance, sources=src, peers=tuple(FileEngineStorage(p) for p in peers))
+    out = engine.step(c["ds"], c["lines"], c["info"], as_of)
+    return out | {"status": engine.state.get("status")}
+
+
+def _engine_step(a, as_of: pd.Timestamp, cache: dict):
+    wb = _winback_state(a)
+    out = _program_step(a, as_of, cache, a.state, a.config, (wb,) if wb else ())
+    world = cache.get("world")
+    if world is not None and not out.get("skipped"):
+        sim_files.append_ledger(a.state, daily_row(world.outcomes, as_of, a.simulate)
+                                | {"action": out.get("action"), "status": out.get("status")})
+        out = {**out, "simulasi": {"skenario": a.simulate, **world.summary()}}
+    return out
+
+
+def _winback_step(a, as_of: pd.Timestamp, cache: dict):
+    return _program_step(a, as_of, cache, _winback_state(a), a.winback_config, (a.state,))
 
 
 def _mirror(a) -> str:
@@ -103,7 +136,15 @@ def _mirror(a) -> str:
 
 
 def _trees(a) -> dict:
-    return {_mirror(a): LocalTree(a.state), OPS_MIRROR: LocalTree(a.ops, include={RUNS_FILE})}
+    trees = {_mirror(a): LocalTree(a.state), OPS_MIRROR: LocalTree(a.ops, include={RUNS_FILE})}
+    wb = _winback_state(a)
+    if wb:
+        trees[SIM_WINBACK_MIRROR if getattr(a, "simulate", None) else WINBACK_MIRROR] = LocalTree(wb)
+    return trees
+
+
+def _engine_mirrors(a) -> tuple:
+    return tuple(k for k in _trees(a) if k != OPS_MIRROR)
 
 
 def backup_state(a, only: tuple | None = None) -> dict:
@@ -134,16 +175,20 @@ def cmd_daily(a):
         a.state = SIM_STATE
     ops = Path(a.ops)
     notifier = Notifier(ops / "alerts")
-    prev = FileEngineStorage(a.state).load_state() or {}
-    before = prev.get("history", [])
+    wb = _winback_state(a)
+    states = [a.state] + ([wb] if wb else [])
+    before = {st: (FileEngineStorage(st).load_state() or {}).get("history", []) for st in states}
+    cache: dict = {}
     steps = []
     if not a.skip_sync:
         steps.append(("sync_member", _sync_member))
     if not a.skip_refresh:
         steps.append(("refresh_tables", lambda: _refresh(as_of)))
-    steps.append(("engine", lambda: _engine_step(a, as_of, prev)))
+    steps.append(("engine", lambda: _engine_step(a, as_of, cache)))
+    if wb:
+        steps.append(("winback", lambda: _winback_step(a, as_of, cache)))
     if not getattr(a, "skip_backup", False):
-        steps.append(("backup_state", lambda: backup_state(a, only=(_mirror(a),))))
+        steps.append(("backup_state", lambda: backup_state(a, only=_engine_mirrors(a))))
     try:
         with RunLock(ops / "daily.lock"):
             run = ops_service.run_steps(steps, lambda row: print(json.dumps(
@@ -152,8 +197,10 @@ def cmd_daily(a):
         notifier.send({"level": "warning", "title": "Run harian dilewati", "body": str(e)})
         print(e)
         return
-    after = (FileEngineStorage(a.state).load_state() or {}).get("history", [])
-    new_events = after[len(before):] if len(after) >= len(before) else after
+    new_events = []
+    for st in states:
+        after = (FileEngineStorage(st).load_state() or {}).get("history", [])
+        new_events += after[len(before[st]):] if len(after) >= len(before[st]) else after
     run["as_of"] = str(as_of.date())
     tag = (lambda x: x | {"title": f"[SIMULASI] {x['title']}"}) if getattr(a, "simulate", None) else (lambda x: x)
     run["alerts"] = [notifier.send(tag(x)) | {"title": tag(x)["title"]} for x in ops_service.alerts(run, new_events)]
@@ -207,6 +254,10 @@ def register(sub) -> None:
     s.add_argument("--simulate", default=None, metavar="SKENARIO",
                    help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
     s.add_argument("--sim-config", default="config/simulation.json")
+    s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
+    s.add_argument("--winback-state", default=None,
+                   help="folder status WBK (default outputs/winback, mode simulasi outputs/simulation_winback)")
+    s.add_argument("--no-winback", action="store_true", help="jangan jalankan mesin win-back")
     s.set_defaults(f=cmd_daily, source="pg", data=None)
     s = sub.add_parser("alert-test", help="kirim pesan uji ke kanal alert yang dikonfigurasi")
     s.add_argument("--ops", default="outputs/ops")
@@ -216,7 +267,8 @@ def register(sub) -> None:
         s = sub.add_parser(name, help=text)
         s.add_argument("--state", default="outputs/engine")
         s.add_argument("--ops", default="outputs/ops")
-        s.add_argument("--mirror", choices=[ENGINE_MIRROR, SIM_MIRROR], default=ENGINE_MIRROR)
+        s.add_argument("--mirror", choices=[ENGINE_MIRROR, SIM_MIRROR, WINBACK_MIRROR, SIM_WINBACK_MIRROR],
+                       default=ENGINE_MIRROR)
         if name == "state-restore":
             s.add_argument("--force", action="store_true", help="timpa walau status lokal lebih baru")
         s.set_defaults(f=fn)

@@ -44,5 +44,13 @@
     "window_days": 28,
     "one_action_at_a_time": true,
     "experiment_slots": 1
+  },
+  "winback": {
+    "assumed_max_lift": 0.3,
+    "max_discount_rp": 25000,
+    "allowed_discount_pct": [
+      10,
+      15
+    ]
   }
 }

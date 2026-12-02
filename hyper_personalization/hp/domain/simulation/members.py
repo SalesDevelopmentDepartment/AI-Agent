@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.winback.policy import category_lines, is_all
+
 LOOKBACK_DAYS = 365
 PRIOR_DAYS = 30
 
@@ -15,9 +17,11 @@ def _ratio(num: pd.Series, den: pd.Series, fallback: float, lo: float, hi: float
 def baseline(lines: pd.DataFrame, ids: pd.Index, category: str, valid_from, valid_days: int) -> pd.DataFrame:
     vf = pd.Timestamp(valid_from)
     win = lines[(lines["ts"] >= vf - pd.Timedelta(days=LOOKBACK_DAYS)) & (lines["ts"] < vf)]
-    cat_all = win[(win["category"] == category) & (win["qty"] > 0)]
+    cat_all = category_lines(win, category)
+    cat_all = cat_all[cat_all["qty"] > 0]
     hist = win[win["account_id"].isin(ids)]
-    cat = hist[(hist["category"] == category) & (hist["qty"] > 0)]
+    cat = category_lines(hist, category)
+    cat = cat[cat["qty"] > 0]
     n_days = cat.groupby("account_id")["date"].nunique().reindex(ids, fill_value=0).astype(float)
     lam_pop = float(n_days.sum()) / max(len(ids), 1) / LOOKBACK_DAYS
     lam = (n_days + lam_pop * PRIOR_DAYS) / (LOOKBACK_DAYS + PRIOR_DAYS)
@@ -32,9 +36,10 @@ def baseline(lines: pd.DataFrame, ids: pd.Index, category: str, valid_from, vali
     per = trips.groupby(level=0).agg(trip_net=("net_sales", "mean"), net=("net_sales", "sum"),
                                      contrib=("contribution", "sum")).reindex(ids)
     margin_pop = float(per["contrib"].sum() / per["net"].sum()) if per["net"].sum() > 0 else 0.0
+    ticket = ticket.clip(lower=0)
     return pd.DataFrame({
-        "p0": 1 - np.exp(-lam.to_numpy() * valid_days), "ticket": ticket.clip(lower=0).to_numpy(),
-        "unit_price": unit_price, "margin": margin,
+        "p0": 1 - np.exp(-lam.to_numpy() * valid_days), "ticket": ticket.to_numpy(),
+        "unit_price": ticket.to_numpy() if is_all(category) else unit_price, "margin": margin,
         "trip_net": per["trip_net"].fillna(ticket_pop).clip(lower=0).to_numpy(),
         "trip_margin": _ratio(per["contrib"], per["net"], margin_pop, 0.0, 0.6).to_numpy(),
     }, index=ids)
@@ -42,14 +47,16 @@ def baseline(lines: pd.DataFrame, ids: pd.Index, category: str, valid_from, vali
 
 def real_purchase(lines: pd.DataFrame, ids: pd.Index, category: str, valid_from, valid_to, as_of) -> pd.DataFrame:
     vf, end = pd.Timestamp(valid_from), min(pd.Timestamp(valid_to) + pd.Timedelta(days=1), pd.Timestamp(as_of))
-    w = lines[(lines["ts"] >= vf) & (lines["ts"] < end) & (lines["category"] == category) & (lines["qty"] > 0)]
+    w = category_lines(lines[(lines["ts"] >= vf) & (lines["ts"] < end)], category)
+    w = w[w["qty"] > 0]
     w = w[w["account_id"].isin(ids)]
     trips = w.groupby(["account_id", "txn_id"]).agg(ts=("ts", "min"), store_id=("store_id", "first"),
                                                      value=("net_sales", "sum"), qty=("qty", "sum")).reset_index()
     first = trips.sort_values("ts").drop_duplicates("account_id").set_index("account_id").reindex(ids)
     return pd.DataFrame({"real_buy": first["ts"].notna().to_numpy(), "real_ts": first["ts"].to_numpy(),
                          "real_store": first["store_id"].to_numpy(), "real_value": first["value"].to_numpy(),
-                         "real_unit_price": (first["value"] / first["qty"].where(first["qty"] > 0)).to_numpy()},
+                         "real_unit_price": (first["value"] if is_all(category) else
+                                             first["value"] / first["qty"].where(first["qty"] > 0)).to_numpy()},
                         index=ids)
 
 

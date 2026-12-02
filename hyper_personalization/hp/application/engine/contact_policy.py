@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.application.engine.context import EngineContext
+from hp.application.engine.context import MAPPING_FILE, EngineContext
 from hp.domain.contact.policy import OTHER_SLOT, active_locks, blocked, cap_breaches, free_slot, offer_counts, slot_of
 
 PAYLOAD = "app_team__offer_payload_RESTRICTED.csv"
@@ -22,31 +22,44 @@ def record_offer(ctx: EngineContext, run: str, pay: pd.DataFrame, ref: str) -> N
                  "n": int(len(pay))})
     r = rules(ctx)
     keep_from = pd.Timestamp(pay["valid_from"].min()) - pd.Timedelta(days=2 * int(r["window_days"]))
-    live = _reserved_until(ctx)
+    live = _reserved_until(ctx.state)
     ctx.state["contacts"] = [b for b in book if pd.Timestamp(b["end"]) >= keep_from or b["run"] in live]
 
 
-def _reserved_until(ctx: EngineContext) -> dict:
-    return {p["rollout_runs"][-1]: RESERVED_UNTIL for p in ctx.state.get("production", []) if p.get("rollout_runs")}
+def _reserved_until(state: dict) -> dict:
+    return {p["rollout_runs"][-1]: RESERVED_UNTIL for p in state.get("production", []) if p.get("rollout_runs")}
+
+
+def books(ctx: EngineContext) -> list[tuple]:
+    out = [(ctx.storage, ctx.state)]
+    for peer in ctx.peers:
+        state = peer.load_state()
+        if state:
+            out.append((peer, state))
+    return out
 
 
 def offers(ctx: EngineContext) -> pd.DataFrame:
-    parts, reserved = [], _reserved_until(ctx)
-    for b in ctx.state.get("contacts", []):
-        p = ctx.storage.read_frame(b["run"], PAYLOAD, dtype={"account_id": "string"})
-        end = pd.to_datetime(p["valid_to"]) + pd.Timedelta(days=1)
-        if b["run"] in reserved:
-            end = end.clip(lower=reserved[b["run"]])
-        parts.append(pd.DataFrame({"account_id": p["account_id"].astype(str), "start": p["valid_from"],
-                                   "end": end.dt.strftime("%Y-%m-%d"), "source": b["ref"]}))
+    parts = []
+    for storage, state in books(ctx):
+        reserved = _reserved_until(state)
+        for b in state.get("contacts", []):
+            p = storage.read_frame(b["run"], PAYLOAD, dtype={"account_id": "string"})
+            end = pd.to_datetime(p["valid_to"]) + pd.Timedelta(days=1)
+            if b["run"] in reserved:
+                end = end.clip(lower=reserved[b["run"]])
+            parts.append(pd.DataFrame({"account_id": p["account_id"].astype(str), "start": p["valid_from"],
+                                       "end": end.dt.strftime("%Y-%m-%d"), "source": b["ref"]}))
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["account_id", "start", "end", "source"])
 
 
 def locks(ctx: EngineContext, as_of, offer_rows: pd.DataFrame) -> pd.DataFrame:
     parts = [offer_rows]
-    a = ctx.active
-    if a:
-        _, mp = ctx.assignment()
+    for storage, state in books(ctx):
+        a = state.get("active")
+        if not a:
+            continue
+        mp = storage.read_frame(a["plan_dir"], MAPPING_FILE, dtype={"account_id": "string"})
         parts.append(pd.DataFrame({"account_id": mp["account_id"].astype(str), "start": a["t0_c1"],
                                    "end": str((pd.Timestamp(as_of) + pd.Timedelta(days=1)).date()),
                                    "source": a["experiment_id"]}))

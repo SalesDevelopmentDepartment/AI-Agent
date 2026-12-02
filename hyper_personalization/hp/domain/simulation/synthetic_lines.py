@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.winback.policy import ALL_CATEGORY
+
 OTHER_CATEGORY = "SIMULASI_LAINNYA"
 PULL_OFFSET_DAYS = 14
 
@@ -25,6 +27,7 @@ def _frame(o: pd.DataFrame, kind: str, ts, store, category, sku, qty, net, cogs,
 def build(v: pd.DataFrame, o: pd.DataFrame, home: pd.Series | None, as_of) -> pd.DataFrame:
     o = o.reset_index(drop=True)
     v = v.reset_index(drop=True)
+    v = v.assign(category=v["category"].replace(ALL_CATEGORY, OTHER_CATEGORY))
     home_store = (o["account_id"].astype(str).map(home) if home is not None else pd.Series(index=o.index, dtype=object))
     home_store = home_store.fillna("SIM").to_numpy(dtype=object)
     parts = []
