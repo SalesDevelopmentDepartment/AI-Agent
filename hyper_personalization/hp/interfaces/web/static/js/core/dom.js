@@ -29,7 +29,7 @@ export function fmtDate(s) {
 }
 
 export function title(s) {
-  return String(s || "").replace(/^\d+-/, "").toLowerCase().replace(/(^|[\s&/])\S/g, (m) => m.toUpperCase());
+  return String(s || "").replace(/^\d+-/, "").replace(/_/g, " ").toLowerCase().replace(/(^|[\s&/])\S/g, (m) => m.toUpperCase());
 }
 
 export function el(html) {
