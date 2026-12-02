@@ -1,4 +1,6 @@
 .home-top { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
+.live-stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.live-stack .ecard.live { flex: 1; }
 .segbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--canvas-2); }
 .segbar i { display: block; min-width: 4px; }
 i.st-shadow { background: var(--c-moss); }

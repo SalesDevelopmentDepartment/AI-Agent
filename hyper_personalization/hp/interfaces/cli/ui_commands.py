@@ -10,6 +10,7 @@ import pandas as pd
 
 from hp.infrastructure.vcs.git_activity import GitActivity
 from hp.interfaces.web.engines.promotion import PromotionEngineApp
+from hp.interfaces.web.engines.winback import WinbackEngineApp
 from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
 
@@ -52,8 +53,12 @@ def cmd_ui(a):
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent,
                                    sim_state=a.sim_state, proof_dir=a.proof,
                                    sim_winback_state=a.sim_winback_state)
+    engines = {promotion.engine_id: promotion}
+    if not a.no_winback and Path(a.winback_config).is_file():
+        winback = WinbackEngineApp(promotion, a.winback_config, a.sim_winback_state)
+        engines[winback.engine_id] = winback
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
-    serve(Platform({promotion.engine_id: promotion}, activity, a.team), a.host, a.port, frozenset(a.editor))
+    serve(Platform(engines, activity, a.team), a.host, a.port, frozenset(a.editor))
 
 
 def register(sub) -> None:
@@ -67,6 +72,8 @@ def register(sub) -> None:
     s.add_argument("--proof", default="outputs/proof", help="folder laporan pembuktian sim-proof")
     s.add_argument("--sim-winback-state", default="outputs/simulation_winback",
                    help="folder status mesin win-back mode simulasi")
+    s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
+    s.add_argument("--no-winback", action="store_true", help="jangan tampilkan mesin win-back")
     s.add_argument("--config", default="config/pilot_config.json")
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--assume-app-consent", action="store_true")

@@ -210,10 +210,10 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 - Satu aksi per member lintas mesin: PRM dan WBK saling membaca kunci kontak
 - Langkah winback di run harian, termasuk mode simulasi (outputs/simulation_winback)
 - Laporan pembuktian sim-proof: WBK dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada populasi member yang mulai menjauh
+- Halaman mesin di UI: ringkasan keputusan, audiens yang mulai menjauh, evaluasi tingkat diskon dengan batas atas, dan riwayat
 
 **Yang harus dikerjakan**
 
-- [ ] Tampilan mesin tersendiri di UI
 - [ ] Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding
 - [ ] Pilot live setelah integrasi App
 
