@@ -58,6 +58,30 @@ def upper_bound(result: dict) -> list[str]:
     return out
 
 
+def gate_summary(result: dict) -> list[str]:
+    gates = [s["gate"] for s in result["starts"] if s.get("status") == "GO" and s.get("gate")]
+    if not gates:
+        return []
+    blocked = [g for g in gates if not g["pass"]]
+    alt = sorted({g["alternative"] for g in blocked if g.get("alternative")})
+    out = [f"**Gate batas atas di perencana.** Pada {len(blocked)} dari {len(gates)} titik mulai, batas atas voucher "
+           f"yang dipilih berada di bawah MDE, sehingga mesin dengan gate ini tidak meluncurkannya sama sekali dan biaya "
+           f"uji menjadi nol."]
+    if alt:
+        out.append(f"Pada sebagian titik itu mesin akan beralih ke kandidat lain yang masih mungkin terbukti: {', '.join(alt)}.")
+    out.append("Hasil strategi di bawah tetap menguji voucher tersebut, untuk menunjukkan bahwa aturan keputusan "
+               "sekuensial juga menghentikannya bila tetap diluncurkan.")
+    return out
+
+
+def _gate_cell(s: dict) -> str:
+    g = s.get("gate")
+    if not g:
+        return "-"
+    ratio = f"{g['upper_bound_ratio']:.2f}x MDE"
+    return f"lolos ({ratio})" if g["pass"] else f"ditolak ({ratio})"
+
+
 def _headline(name: str, label: str, a: dict, stress: bool = False) -> str:
     s = a["strategies"]
     m, mass, tgt = s["mesin"], s["massal"], s["target_tanpa_uji"]
@@ -92,6 +116,9 @@ def _program(result: dict, h: str) -> list[str]:
     ub = upper_bound(result)
     if ub:
         out += [""] + ub
+    gs = gate_summary(result)
+    if gs:
+        out += [""] + gs
     if not any(sc["aggregate"].get("n") for sc in result["scenarios"].values()):
         out.append("- Tidak ada titik mulai yang lolos rencana mesin, sehingga mesin tidak meluncurkan eksperimen. "
                    "Alasannya ada di tabel titik mulai.")
@@ -122,15 +149,16 @@ def _program(result: dict, h: str) -> list[str]:
             "nol dan MDE terlalu kecil untuk dibuktikan, sehingga mesin wajar berhenti.", ""]
     out += _detection(result.get("detection", []), h)
     out += ["",
-            f"{h} Titik mulai yang diuji", "", "| Mulai | Kategori | Diskon | Desain | Member eligible | Target | Keterangan |",
-            "|---|---|---|---|---|---|---|"]
+            f"{h} Titik mulai yang diuji", "",
+            "| Mulai | Kategori | Diskon | Desain | Member eligible | Target | Gate batas atas | Keterangan |",
+            "|---|---|---|---|---|---|---|---|"]
     for s in result["starts"]:
         if s["status"] == "GO":
             note = "dua tahap" if s["covers_stage2"] else "tahap 1 saja (data belum cukup)"
             out.append(f"| {s['t0']} | {s['category']} | {s['discount_pct']}% | {s['design']} | {s['n_eligible']:,} | "
-                       f"{s['n_target']:,} | {note} |")
+                       f"{s['n_target']:,} | {_gate_cell(s)} | {note} |")
         else:
-            out.append(f"| {s['t0']} | - | - | - | - | - | {s['status']}: {'; '.join(s.get('reasons', []))} |")
+            out.append(f"| {s['t0']} | - | - | - | - | - | - | {s['status']}: {'; '.join(s.get('reasons', []))} |")
     return out
 
 

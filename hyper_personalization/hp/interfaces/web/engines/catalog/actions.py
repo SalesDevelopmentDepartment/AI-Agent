@@ -27,7 +27,9 @@ MODULES = [
                "Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan "
                "bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata",
                "Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan "
-               "perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL"],
+               "perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL",
+               "Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun "
+               "tidak mencapai MDE) tidak diluncurkan"],
         pending=["Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)", "Pilot live pertama"],
         deps=["c360", "readiness", "affinity", "timing", "experiment"],
     ),

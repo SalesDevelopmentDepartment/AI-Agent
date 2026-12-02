@@ -27,7 +27,7 @@ sudah sangat lama tidak datang juga diturunkan prioritasnya, karena peluang kemb
 - **Ukuran hasil:** kontribusi bersih seluruh belanja per member selama masa voucher ditambah periode sesudahnya,
   sama dengan PRM.
 - **Gate detektabilitas:** efek realistis = `winback.assumed_max_lift` × kontribusi member target pada periode yang
-  sama di tahun data. Eksperimen hanya diluncurkan bila efek ini setidaknya sebesar efek terkecil yang dapat
+  sama di tahun data, dibatasi batas atas efek voucher (lihat decision log 2026-12-02). Eksperimen hanya diluncurkan bila efek ini setidaknya sebesar efek terkecil yang dapat
   dideteksi (MDE).
 - **Aturan stop, scale, dan redesign** sama dengan PRM, yaitu dua tahap O'Brien-Fleming.
 - **Guardrail:** guardrail stok tidak berlaku karena voucher tidak terikat SKU. Guardrail opt-out dan komplain tetap

@@ -32,7 +32,7 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 
 | Parameter | Diturunkan dari |
 |---|---|
-| Kategori offer | Rasio detektabilitas tertinggi: contribution kategori per account S=1 dalam satu window ÷ MDE theta_H. Kategori dengan rasio < batas governance tidak diuji |
+| Kategori offer | Rasio detektabilitas tertinggi: contribution kategori per account S=1 dalam satu window ÷ MDE theta_H, dibatasi batas atas efek voucher (sejak 2026-12-02). Kategori dengan rasio < batas governance tidak diuji |
 | Diskon | Level terkecil yang diizinkan governance dan menjaga margin ≥ floor; level lain dicoba jika hasilnya REDESIGN |
 | Desain | MDE theta_H terkecil dalam plafon liability; jika selisih ≤ 5%, presisi delta_HL terbaik |
 | Hurdle | `required_net_return_per_account_rp` (default 0 = break-even, karena Y sudah net diskon & biaya) |
@@ -238,3 +238,12 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   membeli dianggap membeli) untuk membandingkan efek maksimum voucher dengan MDE. Bila batas atas di bawah MDE, mesin
   selalu berhenti; ini mencegah kerugian tetapi juga melewatkan keuntungan kecil yang tidak dapat dibuktikan, dan
   dilaporkan apa adanya.
+- 2026-12-02: Perubahan gate detektabilitas (metodologi terkunci, dicatat di sini). Efek realistis kini dibatasi
+  **batas atas efek voucher** yang dihitung dari data untuk setiap kandidat: rata-rata per member target dari
+  (1 − peluang member itu membeli dalam masa voucher) × (kontribusi satu kunjungan khas member − diskon). Ini efek
+  bila setiap member yang tadinya tidak akan membeli ternyata membeli sekali. Alasan: hasil sim-proof pertama di data
+  nyata menunjukkan mesin meluncurkan voucher Fruit 5% yang batas atasnya jauh di bawah MDE, karena asumsi lama
+  (kontribusi kategori bisa naik 100%) tidak memperhitungkan bahwa voucher sekali pakai paling banyak menambah satu
+  kunjungan. Diskon lebih besar tidak menaikkan batas atas; yang dapat menaikkannya adalah mekanisme yang menghasilkan
+  lebih dari satu kunjungan tambahan atau populasi yang lebih besar. Gate dapat dimatikan lewat governance
+  `upper_bound_gate`. `sim-proof` tetap menguji kandidat tanpa gate dan melaporkan putusan gate per titik mulai.

@@ -13,6 +13,7 @@
   "max_cogs_imputed_share": 0.1,
   "assumed_max_category_lift": 1.0,
   "min_plausible_effect_to_mde": 1.0,
+  "upper_bound_gate": true,
   "precision_tolerance": 1.25,
   "global_holdout_share": 0.1,
   "exclude_ramadan_windows": true,

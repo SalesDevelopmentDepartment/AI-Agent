@@ -8,6 +8,7 @@ import pandas as pd
 from hp.application.dataset_service import account_profile, historical_frame_full
 from hp.domain.experiment import power
 from hp.domain.experiment.sequential import obf_boundaries
+from hp.domain.planning import upper_bound
 from hp.domain.planning.rules import choose_design, design_dict, margin_after_discount, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.winback.policy import ALL_CATEGORY, basket_face_value
@@ -57,12 +58,17 @@ def _candidate(ds, lines, base_cfg, gov, wb, as_of, secret, d, margin, crit) -> 
         return _row(d, margin, "tidak ada desain dalam plafon liability", n_eligible=N), None
     row = choose_design(tb)
     base_y = float(hist.loc[hist["s_flag"] == 1, "y"].mean())
-    plausible = float(wb["assumed_max_lift"]) * max(base_y, 0.0)
+    upper = upper_bound.effect(lines, targets, ALL_CATEGORY, as_of, cfg["windows"]["treatment_days"], d, 1,
+                               wb["max_discount_rp"])
+    plausible, capped = upper_bound.gate(float(wb["assumed_max_lift"]) * max(base_y, 0.0), upper,
+                                         bool(gov.get("upper_bound_gate", True)))
     ratio = plausible / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0
     ok = ratio >= gov["min_plausible_effect_to_mde"]
-    info = _row(d, margin, "layak" if ok else "efek realistis tidak terdeteksi (rasio < batas)",
+    fail = upper_bound.STATUS if capped else "efek realistis tidak terdeteksi (rasio < batas)"
+    info = _row(d, margin, "layak" if ok else fail,
                 n_eligible=N, design=row["design"], MDE_theta_H=row["MDE_theta_H"], MDE_delta_HL=row["MDE_delta_HL"],
                 plausible_effect=plausible, detectability_ratio=ratio, vouchers=row["vouchers"],
+                upper_bound=upper, upper_bound_ratio=upper / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0,
                 max_discount_liability=row["max_discount_liability"], face_value=face,
                 margin_after_discount=margin_after_discount(margin, d), target_contribution_s1=base_y,
                 assumed_lift=float(wb["assumed_max_lift"]), threshold=gov["min_plausible_effect_to_mde"],

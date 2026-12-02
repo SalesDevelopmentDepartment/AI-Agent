@@ -77,6 +77,7 @@ export async function render(root, ctx) {
           { label: "Margin", num: true, render: (c) => pct(c.margin) },
           { label: "Diskon", num: true, render: (c) => (c.discount_pct ? c.discount_pct + "%" : "—") },
           { label: "Rasio", num: true, render: (c) => (c.detectability_ratio ? num(c.detectability_ratio, 2) : "—") },
+          { label: "Batas atas / MDE", num: true, help: "Efek per member target bila setiap member yang tadinya tidak akan membeli ternyata membeli satu kali dengan voucher ini, dibagi efek terkecil yang dapat dideteksi. Di bawah 1 berarti voucher ini mustahil terbukti.", render: (c) => (c.upper_bound_ratio !== undefined && c.upper_bound_ratio !== null ? num(c.upper_bound_ratio, 2) : "—") },
         ], { click: true })}</div>
     </div>`;
   root.querySelectorAll("tr.click").forEach((tr) => tr.addEventListener("click", () => openDrawer(rows[+tr.dataset.i], ctx)));

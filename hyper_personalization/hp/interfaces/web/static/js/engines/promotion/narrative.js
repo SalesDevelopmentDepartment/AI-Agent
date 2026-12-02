@@ -3,8 +3,14 @@ import { esc, num, pct, rp, title } from "../../core/dom.js";
 export const evaluated = (cands) => cands.filter((c) => c.detectability_ratio !== null && c.detectability_ratio !== undefined);
 export const passed = (cands) => cands.filter((c) => c.status === "layak");
 
+const capped = (c) => c.upper_bound_gate && c.upper_bound !== null && c.upper_bound !== undefined;
+
 export function ratioAt(c, lift, threshold) {
-  const r = (c.detectability_ratio * lift) / (c.assumed_lift || 1);
+  let r;
+  if (c.MDE_theta_H > 0 && c.category_contribution_s1 !== undefined) {
+    const base = c.category_contribution_s1 * lift;
+    r = (capped(c) ? Math.min(base, c.upper_bound) : base) / c.MDE_theta_H;
+  } else r = (c.detectability_ratio * lift) / (c.assumed_lift || 1);
   return { ratio: r, ok: r >= threshold };
 }
 
@@ -12,7 +18,9 @@ export function sensitivity(cands, threshold) {
   const ev = evaluated(cands);
   const pts = [];
   for (let l = 0.05; l <= 1.5001; l += 0.05) pts.push({ x: +l.toFixed(2), y: ev.filter((c) => ratioAt(c, l, threshold).ok).length });
-  const breakeven = ev.length ? Math.min(...ev.map((c) => (threshold * (c.assumed_lift || 1)) / c.detectability_ratio)) : null;
+  const reach = ev.filter((c) => !capped(c) || c.upper_bound >= threshold * c.MDE_theta_H)
+    .map((c) => (c.category_contribution_s1 > 0 ? (threshold * c.MDE_theta_H) / c.category_contribution_s1 : (threshold * (c.assumed_lift || 1)) / c.detectability_ratio));
+  const breakeven = reach.length ? Math.min(...reach) : null;
   return { points: pts, breakeven };
 }
 
