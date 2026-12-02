@@ -54,7 +54,19 @@ pembanding memakai populasi WBK: promo massal ke semua member yang mulai menjauh
 uji. Respons memakai kemiringan gabungan dari kalibrasi promo, karena voucher tidak terikat kategori. Untuk laporan
 tanpa WBK, tambahkan `--no-winback`.
 
+## Tampilan di UI
+
+WBK tampil sebagai mesin aktif kedua di platform UI, dengan empat tab:
+
+| Tab | Isi |
+|---|---|
+| Ringkasan | Rekomendasi mesin, jumlah member yang mulai menjauh dan target, rasio batas atas terhadap MDE, alur keputusan |
+| Audiens | Corong eligibility, sebaran hari sejak kunjungan terakhir, cara skor prioritas dihitung |
+| Evaluasi diskon | Efek realistis, batas atas, dan MDE per tingkat diskon, beserta alasan mesin |
+| Riwayat | Status mesin dan folder hasil dari `outputs/simulation_winback` (`--sim-winback-state`) |
+
+Data transaksi dipakai bersama mesin promosi, jadi tidak dimuat dua kali. Matikan dengan `hp ui --no-winback`.
+
 ## Belum dibangun
 
-- Belum ada tampilan mesin tersendiri di UI. Status dan keputusan WBK sudah tampil di tab Bukti simulasi.
 - Intervensi tanpa diskon (notifikasi saja) sebagai pembanding.

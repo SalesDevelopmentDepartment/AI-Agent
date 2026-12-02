@@ -11,10 +11,10 @@ export function liveCard(e) {
   const rt = e.runtime;
   let body = "";
   if (rt) {
-    const h = rt.headline, au = rt.audience;
+    const h = rt.headline, au = rt.audience, unit = h?.unit || "kategori";
     if (au) body += `<div class="mk"><div><b>${num(au.eligible)}</b><span>member memenuhi syarat</span></div>
-      <div><b>${num(au.target)}</b><span>target eksperimen</span></div><div><b>${h ? `${h.passed}/${h.candidates}` : "…"}</b><span>kategori layak diuji</span></div></div>`;
-    body += `<div class="live-box"><span>${h ? `Rekomendasi: <b>${h.status === "GO" ? esc(title(h.category)) : "Tidak diluncurkan"}</b> · ${h.passed}/${h.candidates} kategori layak` : esc(rt.message) + "…"}</span>
+      <div><b>${num(au.target)}</b><span>target eksperimen</span></div><div><b>${h ? `${h.passed}/${h.candidates}` : "…"}</b><span>${esc(unit)} layak diuji</span></div></div>`;
+    body += `<div class="live-box"><span>${h ? `Rekomendasi: <b>${h.status === "GO" ? esc(h.title || title(h.category)) : "Tidak diluncurkan"}</b> · ${h.passed}/${h.candidates} ${esc(unit)} layak` : esc(rt.message) + "…"}</span>
       ${h ? pill(h.status) : '<span class="spin"></span>'}</div>`;
   }
   return `<div class="ecard live" data-id="${e.id}">

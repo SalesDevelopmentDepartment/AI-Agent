@@ -33,7 +33,7 @@ export async function renderHome(root, ctx) {
           <div><b>${prm?.audience ? num(prm.audience.population) : "—"}</b>member dapat dijangkau kanal app${prm?.audience ? ` · ${num(prm.audience.eligible)} memenuhi syarat` : ""}</div>
           <div><b>${prm?.headline ? (prm.headline.status === "GO" ? esc(title(prm.headline.category)) : "Tahan") : "…"}</b>rekomendasi terbaru mesin promosi${prm ? ` · data ${esc(prm.as_of)}` : ""}</div>
         </div></div>
-      <div class="row home-top mt2">${live.map(liveCard).join("")}${coverage(p)}</div>
+      <div class="row home-top mt2"><div class="live-stack">${live.map(liveCard).join("")}</div>${coverage(p)}</div>
       ${p.catalog_error ? `<div class="err mt2">Katalog modul gagal dibaca ulang, tampilan memakai versi terakhir yang valid: ${esc(p.catalog_error)}</div>` : ""}
       <div class="mt2">${activityCard(p)}</div>
       <div class="card mt2"><div class="card-h"><h3>Roadmap program</h3>${tip("Tahap berikutnya dimulai saat kriteria tahap sebelumnya terpenuhi, bukan berdasarkan jadwal. Klik satu tahap untuk menyorot modulnya di peta.")}

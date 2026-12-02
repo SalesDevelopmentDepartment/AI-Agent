@@ -57,6 +57,8 @@ def _candidate(ds, lines, base_cfg, gov, wb, as_of, secret, d, margin, crit) -> 
     if tb.empty:
         return _row(d, margin, "tidak ada desain dalam plafon liability", n_eligible=N), None
     row = choose_design(tb)
+    if not row["MDE_theta_H"] > 0:
+        return _row(d, margin, "data historis tidak cukup untuk menghitung MDE", n_eligible=N), None
     base_y = float(hist.loc[hist["s_flag"] == 1, "y"].mean())
     upper = upper_bound.effect(lines, targets, ALL_CATEGORY, as_of, cfg["windows"]["treatment_days"], d, 1,
                                wb["max_discount_rp"])
