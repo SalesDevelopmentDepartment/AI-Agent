@@ -34,12 +34,37 @@ def _pct(v) -> str:
     return "-" if v is None else f"{v:.0%}"
 
 
-def _headline(name: str, label: str, a: dict) -> str:
+def mde_mean(result: dict) -> float | None:
+    v = [r["effect_rp"] for d in result.get("detection", []) for r in d["rows"] if r["multiple"] == 1.0]
+    return sum(v) / len(v) if v else None
+
+
+def upper_bound(result: dict) -> list[str]:
+    sc = next((s for s in result["scenarios"].values() if s["params"].get("max_conversion")), None)
+    mde = mde_mean(result)
+    if sc is None or not sc["aggregate"].get("n") or not mde:
+        return []
+    top = sc["aggregate"]["true_theta_mean"]
+    out = [f"**Batas atas efek voucher.** Bila setiap member yang melihat voucher dan tadinya tidak akan membeli "
+           f"ternyata membeli, efek per member target hanya {rp(top)}. Efek terkecil yang dapat dibuktikan eksperimen "
+           f"(MDE) rata-rata {rp(mde)}, jadi batas atas ini {top / mde:.0%} dari MDE."]
+    if top < mde:
+        out.append("Voucher dengan nilai seperti ini tidak dapat terbukti menguntungkan lewat eksperimen, berapa pun "
+                   "respons member, sehingga mesin selalu berhenti. Bila efek sebenarnya mendekati skenario dasar, "
+                   "berhenti mencegah kerugian. Bila efek sebenarnya mendekati batas atas, berhenti melewatkan "
+                   "keuntungan kecil yang tidak dapat dibuktikan. Untuk membedakan keduanya dengan bukti, penawarannya "
+                   "yang perlu diperkuat (nilai voucher, cakupan kategori, atau jumlah penerima), bukan aturan "
+                   "keputusan mesin.")
+    return out
+
+
+def _headline(name: str, label: str, a: dict, stress: bool = False) -> str:
     s = a["strategies"]
     m, mass, tgt = s["mesin"], s["massal"], s["target_tanpa_uji"]
     scale = a["decisions"].get("SCALE_UP_CONTROLLED", 0.0)
     verdict = "menguntungkan" if a["true_theta_mean"] > 0 else "merugikan"
-    return (f"- **{label}**: promosi yang dipilih sebenarnya {verdict} ({rp(a['true_theta_mean'])} per member target). "
+    tag = " (uji batas, bukan perkiraan)" if stress else ""
+    return (f"- **{label}**{tag}: promosi yang dipilih sebenarnya {verdict} ({rp(a['true_theta_mean'])} per member target). "
             f"Mesin memutuskan scale-up pada {scale:.0%} simulasi. Hasil sepanjang horizon: mesin {rp(m['mean'])}, "
             f"promo massal {rp(mass['mean'])}, promo bertarget tanpa uji {rp(tgt['mean'])}.")
 
@@ -63,7 +88,10 @@ def _program(result: dict, h: str) -> list[str]:
     out = [f"{h} Ringkasan", ""]
     for name, sc in result["scenarios"].items():
         if sc["aggregate"].get("n"):
-            out.append(_headline(name, sc["label"], sc["aggregate"]))
+            out.append(_headline(name, sc["label"], sc["aggregate"], bool(sc["params"].get("stress"))))
+    ub = upper_bound(result)
+    if ub:
+        out += [""] + ub
     if not any(sc["aggregate"].get("n") for sc in result["scenarios"].values()):
         out.append("- Tidak ada titik mulai yang lolos rencana mesin, sehingga mesin tidak meluncurkan eksperimen. "
                    "Alasannya ada di tabel titik mulai.")
@@ -143,9 +171,14 @@ def render(result: dict) -> str:
     out += ["", "## Asumsi per skenario", "", "| Asumsi | " + " | ".join(sc["label"] for sc in result["scenarios"].values())
             + " |", "|---|" + "---|" * len(result["scenarios"])]
     for k, label in PARAM_LABELS.items():
-        vals = [sc["params"][k] for sc in result["scenarios"].values()]
-        fmt = (lambda x: f"{x:.1f}x") if k == "slope_multiplier" else (lambda x: f"{x:.0%}")
-        out.append(f"| {label} | " + " | ".join(fmt(x) for x in vals) + " |")
+        cells = []
+        for sc in result["scenarios"].values():
+            x = sc["params"][k]
+            if k == "slope_multiplier":
+                cells.append("semua terdorong" if sc["params"].get("max_conversion") else f"{x:.1f}x")
+            else:
+                cells.append(f"{x:.0%}")
+        out.append(f"| {label} | " + " | ".join(cells) + " |")
     out += ["", "## Cara membaca dan batasan", "",
             "- Member yang tetap akan membeli tanpa voucher ditentukan dari transaksi nyata mereka. Voucher untuk member "
             "ini adalah subsidi: biaya tanpa tambahan penjualan.",

@@ -12,7 +12,12 @@ VOUCHER_FILE = "simulation__vouchers_RESTRICTED.csv"
 LABEL = "SIMULASI"
 
 
+MAX_LIFT = 1e9
+
+
 def lifts(v: pd.DataFrame, calibration: dict, scenario: dict) -> np.ndarray:
+    if scenario.get("max_conversion"):
+        return np.full(len(v), MAX_LIFT)
     m = float(scenario["slope_multiplier"])
     keys = v[["category", "discount_pct"]].astype({"discount_pct": float}).drop_duplicates()
     table = {(c, d): response.odds_lift(slope_for(calibration, c), d, m) for c, d in keys.itertuples(index=False)}

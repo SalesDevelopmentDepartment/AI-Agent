@@ -65,3 +65,21 @@ def test_proof_view_reads_report_ledger_and_safe_events(tmp_path):
     assert "secret_field" not in d["active"]
     assert [e["event"] for e in d["events"]] == ["LAUNCH", "DECISION"]
     assert "accounts" not in d["events"][0]
+
+
+def test_upper_bound_scenario_converts_every_viewer():
+    from hp.application.simulation_service import MAX_LIFT, lifts
+    from hp.domain.simulation.response import conversion
+    v = pd.DataFrame({"category": ["SUSU", "ROTI"], "discount_pct": [5, 10]})
+    lift = lifts(v, {"pooled_slope": 0.1, "categories": {}}, {"max_conversion": True, "slope_multiplier": 0.0})
+    assert (lift == MAX_LIFT).all() and (conversion([0.001, 0.3], MAX_LIFT) > 0.99).all()
+
+
+def test_report_compares_upper_bound_with_mde():
+    from hp.application.reports import proof_report
+    det = [{"t0": "2026-03-25", "category": "X", "rows": [{"multiple": 1.0, "effect_rp": 60000.0}]}]
+    agg = {"n": 10, "true_theta_mean": 900.0}
+    res = {"detection": det, "scenarios": {"batas_atas": {"params": {"max_conversion": True}, "aggregate": agg}}}
+    text = " ".join(proof_report.upper_bound(res))
+    assert "Rp900" in text and "2%" in text and "tidak dapat terbukti" in text
+    assert proof_report.upper_bound({"detection": [], "scenarios": res["scenarios"]}) == []
