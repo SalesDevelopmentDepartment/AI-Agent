@@ -43,6 +43,11 @@ Asumsi tiap skenario ada di `config/simulation.json`:
 | Pembelian tambahan berupa kunjungan baru | 0% | 10% | 25% | 40% |
 | Pembelian yang hanya dimajukan | 0% | 30% | 15% | 5% |
 
+Skenario kelima, **batas atas**, adalah uji batas dan bukan perkiraan: setiap member yang melihat voucher dan
+tadinya tidak akan membeli dianggap membeli. Laporan membandingkan efek maksimum ini dengan efek terkecil yang dapat
+dibuktikan eksperimen (MDE). Bila batas atas di bawah MDE, voucher dengan nilai itu tidak mungkin terbukti
+menguntungkan, sehingga yang perlu diperkuat adalah penawarannya.
+
 Skenario efek nol penting. Promosi yang tidak mengubah perilaku tetap mengeluarkan diskon untuk pembeli rutin, jadi
 mesin harus menghentikannya.
 

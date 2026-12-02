@@ -231,3 +231,10 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-12-02: `sim-proof` juga membuktikan WBK di titik mulai yang sama dengan PRM, dengan strategi pembanding pada
   populasi member yang mulai menjauh. Respons WBK memakai kemiringan gabungan kalibrasi promo; ini dicatat di laporan
   sebagai asumsi terbesar bagian WBK.
+- 2026-12-02: Hasil `sim-proof` pertama di data nyata (Fruit, diskon 5%, 5 titik mulai, 200 pengulangan): alarm
+  palsu 2,1% dan daya deteksi pada MDE 79%; voucher merugi Rp250–390 per member target di semua skenario dan mesin
+  berhenti 100%. Kalibrasi promo massal hanya menaikkan peluang beli sekitar 1% pada diskon 5%, sehingga tidak ada
+  skenario yang menguntungkan. Ditambahkan skenario `batas_atas` (semua member yang melihat voucher dan tidak akan
+  membeli dianggap membeli) untuk membandingkan efek maksimum voucher dengan MDE. Bila batas atas di bawah MDE, mesin
+  selalu berhenti; ini mencegah kerugian tetapi juga melewatkan keuntungan kecil yang tidak dapat dibuktikan, dan
+  dilaporkan apa adanya.

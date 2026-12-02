@@ -39,6 +39,17 @@
       "redeem_if_buying": 0.5,
       "new_trip_share": 0.4,
       "pull_forward_share": 0.05
+    },
+    "batas_atas": {
+      "label": "Batas atas",
+      "slope_multiplier": 0.0,
+      "max_conversion": true,
+      "stress": true,
+      "delivery_failure_rate": 0.03,
+      "view_rate": 0.7,
+      "redeem_if_buying": 0.5,
+      "new_trip_share": 0.4,
+      "pull_forward_share": 0.05
     }
   },
   "daily_scenario": "dasar",

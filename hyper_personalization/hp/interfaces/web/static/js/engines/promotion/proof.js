@@ -28,11 +28,11 @@ function scenarioSwitch(scenarios, current) {
     `<button data-sc="${esc(k)}" class="${k === current ? "on" : ""}">${esc(s.label)}</button>`).join("")}</div>`;
 }
 
-function verdict(a) {
+function verdict(a, stress) {
   const m = a.strategies.mesin, mass = a.strategies.massal, tgt = a.strategies.target_tanpa_uji;
   const truth = a.true_theta_mean > 0 ? "menguntungkan" : "tidak menguntungkan";
   const scale = a.decisions.SCALE_UP_CONTROLLED || 0;
-  return [`Dalam skenario ini promosi yang dipilih sebenarnya <b>${truth}</b> (${esc(rpShort(a.true_theta_mean))} per member target). Mesin memutuskan scale-up pada <b>${pct(scale, 0)}</b> simulasi.`,
+  return [`${stress ? "<b>Uji batas, bukan perkiraan:</b> semua member yang melihat voucher dan tadinya tidak akan membeli dianggap membeli. " : ""}Dalam skenario ini promosi yang dipilih sebenarnya <b>${truth}</b> (${esc(rpShort(a.true_theta_mean))} per member target). Mesin memutuskan scale-up pada <b>${pct(scale, 0)}</b> simulasi.`,
     `Sepanjang horizon, mesin menghasilkan <b>${esc(rpShort(m.mean))}</b>, dibanding promo massal ${esc(rpShort(mass.mean))} dan promo bertarget tanpa uji ${esc(rpShort(tgt.mean))}. Mesin sama atau lebih baik dari promo massal pada <b>${pct(a.machine_beats_mass, 0)}</b> pengulangan.`];
 }
 
@@ -44,7 +44,7 @@ function scenarioBlock(sc) {
       ${kpi("Selisih dengan promo massal", esc(rpShort(s.mesin.mean - s.massal.mean)), `diskon keluar ${esc(rpShort(s.mesin.discount))} vs ${esc(rpShort(s.massal.discount))}`)}
       ${kpi("Peluang mesin rugi", pct(s.mesin.prob_loss, 0), `promo massal ${pct(s.massal.prob_loss, 0)}`, "Porsi pengulangan yang berakhir dengan kontribusi bersih negatif.")}
     </div>
-    <div class="mt">${insight("Kesimpulan skenario", verdict(a))}</div>
+    <div class="mt">${insight("Kesimpulan skenario", verdict(a, sc.params?.stress))}</div>
     <div class="mt">${card("Kontribusi bersih tambahan per strategi", strategyBars(rows, { label: sc.label }), { help: "Batang adalah rata-rata. Garis tipis adalah rentang 90% hasil simulasi. Arahkan kursor ke baris untuk detail.", sub: "horizon penuh" })}</div>`;
 }
 
@@ -87,7 +87,17 @@ function starts(list) {
 function assumptions(scenarios) {
   const list = Object.values(scenarios);
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asumsi</th>${list.map((s) => `<th class="num">${esc(s.label)}</th>`).join("")}</tr></thead>
-    <tbody>${PARAMS.map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <tbody>${PARAMS.map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(k === "slope_multiplier" && s.params.max_conversion ? "semua terdorong" : f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+function upperBound(r) {
+  const sc = Object.values(r.scenarios).find((s) => s.params.max_conversion && s.aggregate?.n);
+  const mdes = (r.detection || []).flatMap((d) => d.rows.filter((x) => x.multiple === 1).map((x) => x.effect_rp));
+  if (!sc || !mdes.length) return "";
+  const mde = mdes.reduce((a, b) => a + b, 0) / mdes.length, top = sc.aggregate.true_theta_mean;
+  const lines = [`Bila setiap member yang melihat voucher dan tadinya tidak akan membeli ternyata membeli, efek per member target hanya <b>${esc(rpShort(top))}</b>. Efek terkecil yang dapat dibuktikan eksperimen (MDE) rata-rata <b>${esc(rpShort(mde))}</b>, jadi batas atas ini <b>${pct(top / mde, 0)}</b> dari MDE.`];
+  if (top < mde) lines.push("Voucher dengan nilai seperti ini tidak dapat terbukti menguntungkan lewat eksperimen, berapa pun respons member, sehingga mesin selalu berhenti. Bila efek sebenarnya mendekati skenario dasar, berhenti mencegah kerugian. Bila mendekati batas atas, berhenti melewatkan keuntungan kecil yang tidak dapat dibuktikan. Untuk membedakan keduanya dengan bukti, penawarannya yang perlu diperkuat (nilai voucher, cakupan kategori, atau jumlah penerima), bukan aturan keputusan mesin.");
+  return `<div class="mt">${insight("Batas atas efek voucher", lines)}</div>`;
 }
 
 const PROGRAM_NOTE = {
@@ -113,7 +123,7 @@ function proofSection(p, prog = "PRM") {
   return `${head}<div class="card"><div class="card-h"><h3>Apakah mesin lebih baik dari cara promosi lain?</h3>
       <span class="sub">data s.d. ${esc(fmtDate(r.data_through))} · ${num(r.seeds)} pengulangan · horizon ${num(r.horizon_days)} hari</span>
       <span style="flex:1"></span>${p.report ? `<button class="btn" id="report">Laporan lengkap</button>` : ""}</div>
-      ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div></div>
+      ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div>${upperBound(r)}</div>
     <div class="mt">${card("Ketepatan keputusan mesin", accuracy(r.scenarios), { help: "Layak scale: efek sebenarnya minimal MDE. Merugikan: efek sebenarnya nol atau negatif.", sub: "semua skenario" })}</div>
     <div class="mt">${card("Uji deteksi pada data nyata", detection(r.detection), { help: "Kelompok penerima diacak ulang pada transaksi nyata, lalu efek yang besarnya diketahui ditambahkan.", sub: "tanpa model respons" })}</div>
     <div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>
