@@ -70,13 +70,16 @@ def world():
 
 def test_lower_lift_reduces_ratio_and_plan_is_serializable(world):
     ds, lines, info = world
-    gov = {**GOV, "min_plausible_effect_to_mde": 0.0}
+    gov = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False}
     a = explain_service.plan(ds, lines, copy.deepcopy(BASE), {**gov, "assumed_max_category_lift": 1.0}, "2026-04-06", SECRET, info=info)
     b = explain_service.plan(ds, lines, copy.deepcopy(BASE), {**gov, "assumed_max_category_lift": 0.3}, "2026-04-06", SECRET, info=info)
+    g = explain_service.plan(ds, lines, copy.deepcopy(BASE), {**gov, "upper_bound_gate": True}, "2026-04-06", SECRET, info=info)
     json.dumps(a)
     ra = {r["category"]: r["detectability_ratio"] for r in a["candidates"] if r.get("detectability_ratio")}
     rb = {r["category"]: r["detectability_ratio"] for r in b["candidates"] if r.get("detectability_ratio")}
+    rg = {r["category"]: r["detectability_ratio"] for r in g["candidates"] if r.get("detectability_ratio")}
     assert ra and all(math.isclose(rb[c], 0.3 * ra[c], rel_tol=1e-9) for c in ra)
+    assert all(rg[c] <= ra[c] + 1e-9 for c in rg)
     detail = next(r for r in a["candidates"] if r.get("strata"))
     assert {"designs", "SE_theta_H", "z_final", "category_contribution_s1", "face_value"} <= set(detail)
     diff = explain_service.compare(a, b)

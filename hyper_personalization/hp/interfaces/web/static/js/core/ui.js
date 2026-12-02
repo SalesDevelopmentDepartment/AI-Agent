@@ -21,7 +21,7 @@ export function tone(status) {
   const s = String(status || "");
   if (TONE[s]) return TONE[s];
   if (s.startsWith("excluded")) return "idle";
-  if (s.startsWith("efek") || s.startsWith("tidak") || s.startsWith("populasi")) return "neg";
+  if (s.startsWith("efek") || s.startsWith("tidak") || s.startsWith("populasi") || s.startsWith("batas atas")) return "neg";
   return "warn";
 }
 
@@ -32,6 +32,7 @@ export function pill(status, text) {
   const s = String(status || "");
   let label = text || LABEL[s] || s;
   if (!text && s.startsWith("efek realistis")) label = "Tidak terdeteksi";
+  if (!text && s.startsWith("batas atas")) label = "Mustahil terbukti";
   if (!text && s.startsWith("tidak ada diskon")) label = "Margin tidak cukup";
   if (!text && s.startsWith("excluded")) label = "Dikeluarkan";
   if (!text && s.startsWith("populasi")) label = "Populasi kecil";

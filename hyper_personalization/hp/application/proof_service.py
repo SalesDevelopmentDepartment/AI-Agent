@@ -43,13 +43,33 @@ def _pay(ids: pd.Series, cfg: dict, exp_id: str, t0, days: int) -> pd.DataFrame:
     return out
 
 
+def gate_verdict(plan: dict, gov: dict) -> dict | None:
+    t = plan.get("candidates")
+    if not isinstance(t, pd.DataFrame) or t.empty or "upper_bound_ratio" not in t:
+        return None
+    thr = float(gov["min_plausible_effect_to_mde"])
+    chosen = t[t["category"] == plan.get("category")]
+    if "discount_pct" in t and plan.get("cfg"):
+        chosen = chosen[chosen["discount_pct"] == plan["cfg"]["offer"]["discount_pct"]]
+    if chosen.empty:
+        return None
+    row = chosen.iloc[0]
+    ok = t[(t["status"] == "layak") & (t["upper_bound_ratio"] >= thr)]
+    best = ok.sort_values("detectability_ratio", ascending=False).iloc[0] if len(ok) else None
+    passed = bool(row["upper_bound_ratio"] >= thr)
+    return {"upper_bound": float(row["upper_bound"]), "upper_bound_ratio": float(row["upper_bound_ratio"]),
+            "mde": float(row["MDE_theta_H"]), "pass": passed,
+            "alternative": None if passed or best is None else str(best["category"])}
+
+
 def prepare_start(ds, lines, base_cfg, gov, secret: bytes, t0) -> dict:
     t0 = pd.Timestamp(t0)
     hist = lines[lines["date"] < t0]
     planner = winback_planning if is_winback(base_cfg) else planning_service
-    plan = planner.plan_cycle(ds, hist, base_cfg, gov, t0, secret, {}, [])
+    plan = planner.plan_cycle(ds, hist, base_cfg, {**gov, "upper_bound_gate": False}, t0, secret, {}, [])
     if plan["status"] != "GO":
         return {"t0": str(t0.date()), "status": plan["status"], "reasons": plan.get("reasons", [])}
+    gate = gate_verdict(plan, gov) if gov.get("upper_bound_gate", True) else None
     cfg = plan["cfg"]
     exp_id = f"{cfg['experiment_id']}-SIM-{t0:%Y%m%d}"
     cfg["experiment_id"] = exp_id
@@ -71,7 +91,7 @@ def prepare_start(ds, lines, base_cfg, gov, secret: bytes, t0) -> dict:
             "real": real, "v_all": v_all, "v_c2": v_c2, "post_days": post, "treatment_days": T,
             "t0_c2": t0_c2, "c1_end": t0_c2, "c2_end": t0_c2 + pd.Timedelta(days=T + post),
             "covers_stage2": bool(t0_c2 + pd.Timedelta(days=T + post) <= end), "face_value": plan["face_value_max"],
-            "discount_pct": cfg["offer"]["discount_pct"], "design": plan["design_row"]["design"]}
+            "discount_pct": cfg["offer"]["discount_pct"], "design": plan["design_row"]["design"], "gate": gate}
 
 
 def _decide(p: dict, frames: dict, delta: dict) -> tuple[str, int]:
@@ -231,7 +251,7 @@ def run(ds, lines, base_cfg: dict, gov: dict, secret: bytes, sim_cfg: dict, cali
         if on_progress:
             on_progress(f"skenario {name} selesai")
     info = [{k: v for k, v in p.items() if k in ("t0", "status", "reasons", "category", "discount_pct", "design",
-                                                 "covers_stage2")}
+                                                 "covers_stage2", "gate")}
             | ({"n_eligible": int(len(p["asg"])), "n_target": int((p["asg"]["s_flag"] == 1).sum())}
                if p["status"] == "GO" else {}) for p in prepared]
     return {"label": "SIMULASI", "data_through": str(lines["date"].max().date()), "seeds": seeds,

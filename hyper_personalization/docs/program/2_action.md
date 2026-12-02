@@ -58,6 +58,7 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 - Mode simulasi: respons member terhadap voucher direkayasa di atas transaksi nyata (dikalibrasi dari promo historis), run harian hp daily --simulate dengan status terpisah di outputs/simulation
 - Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata
 - Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL
+- Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun tidak mencapai MDE) tidak diluncurkan
 
 **Yang harus dikerjakan**
 

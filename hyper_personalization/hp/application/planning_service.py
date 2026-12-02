@@ -8,6 +8,7 @@ import pandas as pd
 from hp.application.dataset_service import historical_frame_full
 from hp.domain.experiment import power
 from hp.domain.experiment.sequential import obf_boundaries
+from hp.domain.planning import upper_bound
 from hp.domain.planning.rules import (category_economics, choose_design, design_dict, margin_after_discount,
                                       next_non_ramadan_start, top_categories)
 from hp.domain.shared.calendar import overlaps_ramadan
@@ -59,14 +60,20 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
         row = choose_design(tb)
         cat_contrib = float(hist.loc[hist["s_flag"] == 1, "y_cat"].mean())
         lift = float(gov.get("assumed_max_category_lift", 1.0))
-        plausible = lift * cat_contrib
+        targets = scored0.loc[scored0["eligible"] & (scored0["s_flag"] == 1), "account_id"]
+        upper = upper_bound.effect(lines, targets, c, as_of, cfg["windows"]["treatment_days"], d,
+                                   gov["max_units_per_voucher"])
+        plausible, capped = upper_bound.gate(lift * cat_contrib, upper, bool(gov.get("upper_bound_gate", True)))
         ratio = plausible / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0
         ok = ratio >= gov["min_plausible_effect_to_mde"]
+        fail = upper_bound.STATUS if capped else "efek realistis tidak terdeteksi (rasio < batas)"
         rows.append({"category": c, "margin": eco["margin"], "discount_pct": d, "n_eligible": N,
                      "design": row["design"], "MDE_theta_H": row["MDE_theta_H"], "MDE_delta_HL": row["MDE_delta_HL"],
                      "plausible_effect": plausible, "detectability_ratio": ratio, "vouchers": row["vouchers"],
-                     "max_discount_liability": row["max_discount_liability"],
-                     "status": "layak" if ok else "efek realistis tidak terdeteksi (rasio < batas)",
+                     "max_discount_liability": row["max_discount_liability"], "upper_bound": upper,
+                     "upper_bound_gate": bool(gov.get("upper_bound_gate", True)),
+                     "upper_bound_ratio": upper / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0,
+                     "status": "layak" if ok else fail,
                      "feasible_discounts": feasible, "margin_after_discount": margin_after_discount(eco["margin"], d),
                      "avg_unit_price": eco["avg_unit_price"], "face_value": face,
                      "category_contribution_s1": cat_contrib, "assumed_lift": lift,

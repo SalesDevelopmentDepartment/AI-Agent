@@ -80,8 +80,19 @@ function starts(list) {
     { label: "Diskon", num: true, render: (s) => (s.discount_pct ? `${s.discount_pct}%` : "—") },
     { label: "Eligible", num: true, render: (s) => num(s.n_eligible) },
     { label: "Target", num: true, render: (s) => num(s.n_target) },
+    { label: "Gate batas atas", help: "Batas atas efek voucher dibanding MDE. Ditolak berarti mesin dengan gate ini tidak meluncurkan voucher tersebut.", render: (s) => (s.gate ? pill(s.gate.pass ? "PASS" : "FAIL", `${s.gate.pass ? "Lolos" : "Ditolak"} · ${num(s.gate.upper_bound_ratio, 2)}× MDE`) : "—") },
     { label: "Keterangan", render: (s) => esc(s.status === "GO" ? (s.covers_stage2 ? "dua tahap" : "tahap 1 saja") : (s.reasons || []).join("; ")) },
   ]);
+}
+
+function gateNote(r) {
+  const gates = r.starts.filter((s) => s.status === "GO" && s.gate).map((s) => s.gate);
+  if (!gates.length) return "";
+  const blocked = gates.filter((g) => !g.pass), alt = [...new Set(blocked.map((g) => g.alternative).filter(Boolean))];
+  const lines = [`Pada <b>${blocked.length} dari ${gates.length}</b> titik mulai, batas atas voucher yang dipilih di bawah MDE, sehingga mesin dengan gate ini tidak meluncurkannya sama sekali dan biaya uji menjadi nol.`];
+  if (alt.length) lines.push(`Pada sebagian titik itu mesin akan beralih ke kandidat lain yang masih mungkin terbukti: ${alt.map((a) => esc(title(a))).join(", ")}.`);
+  lines.push("Hasil strategi tetap menguji voucher tersebut, untuk menunjukkan bahwa aturan keputusan sekuensial juga menghentikannya bila tetap diluncurkan.");
+  return `<div class="mt">${insight("Gate batas atas di perencana", lines)}</div>`;
 }
 
 function assumptions(scenarios) {
@@ -123,7 +134,7 @@ function proofSection(p, prog = "PRM") {
   return `${head}<div class="card"><div class="card-h"><h3>Apakah mesin lebih baik dari cara promosi lain?</h3>
       <span class="sub">data s.d. ${esc(fmtDate(r.data_through))} · ${num(r.seeds)} pengulangan · horizon ${num(r.horizon_days)} hari</span>
       <span style="flex:1"></span>${p.report ? `<button class="btn" id="report">Laporan lengkap</button>` : ""}</div>
-      ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div>${upperBound(r)}</div>
+      ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div>${upperBound(r)}${gateNote(r)}</div>
     <div class="mt">${card("Ketepatan keputusan mesin", accuracy(r.scenarios), { help: "Layak scale: efek sebenarnya minimal MDE. Merugikan: efek sebenarnya nol atau negatif.", sub: "semua skenario" })}</div>
     <div class="mt">${card("Uji deteksi pada data nyata", detection(r.detection), { help: "Kelompok penerima diacak ulang pada transaksi nyata, lalu efek yang besarnya diketahui ditambahkan.", sub: "tanpa model respons" })}</div>
     <div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>
