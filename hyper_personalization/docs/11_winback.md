@@ -47,8 +47,14 @@ member yang mulai menjauh.
 | Nyata | `outputs/winback` | `winback` |
 | Simulasi | `outputs/simulation_winback` | `simulation_winback` |
 
+## Pembuktian
+
+`sim-proof` menjalankan WBK di titik mulai yang sama dengan PRM dan melaporkannya di bagian tersendiri. Strategi
+pembanding memakai populasi WBK: promo massal ke semua member yang mulai menjauh, promo acak, dan target mesin tanpa
+uji. Respons memakai kemiringan gabungan dari kalibrasi promo, karena voucher tidak terikat kategori. Untuk laporan
+tanpa WBK, tambahkan `--no-winback`.
+
 ## Belum dibangun
 
-- WBK belum masuk laporan pembuktian `sim-proof`.
 - Belum ada tampilan mesin tersendiri di UI. Status dan keputusan WBK sudah tampil di tab Bukti simulasi.
 - Intervensi tanpa diskon (notifikasi saja) sebagai pembanding.

@@ -78,8 +78,10 @@ MODULES = [
                "Perencanaan siklus: tingkat diskon, desain, dan gate detektabilitas memakai aturan PRM",
                "Voucher belanja semua kategori dengan batas potongan dari governance (winback.max_discount_rp)",
                "Satu aksi per member lintas mesin: PRM dan WBK saling membaca kunci kontak",
-               "Langkah winback di run harian, termasuk mode simulasi (outputs/simulation_winback)"],
-        pending=["Masuk laporan pembuktian sim-proof", "Tampilan mesin tersendiri di UI",
+               "Langkah winback di run harian, termasuk mode simulasi (outputs/simulation_winback)",
+               "Laporan pembuktian sim-proof: WBK dibandingkan dengan promo massal, acak, dan bertarget tanpa uji "
+               "pada populasi member yang mulai menjauh"],
+        pending=["Tampilan mesin tersendiri di UI",
                  "Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding",
                  "Pilot live setelah integrasi App"],
         deps=["churn", "experiment", "contact"],

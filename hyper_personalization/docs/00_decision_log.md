@@ -228,3 +228,6 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   margin dan batas potongan `winback.max_discount_rp`. Estimand, desain, dan aturan keputusan sama dengan PRM. Contact
   policy kini lintas mesin: setiap mesin membaca buku kontak dan eksperimen aktif mesin lain, sehingga satu member
   hanya berada di satu aksi. WBK berjalan sebagai langkah `winback` di run harian, termasuk mode simulasi.
+- 2026-12-02: `sim-proof` juga membuktikan WBK di titik mulai yang sama dengan PRM, dengan strategi pembanding pada
+  populasi member yang mulai menjauh. Respons WBK memakai kemiringan gabungan kalibrasi promo; ini dicatat di laporan
+  sebagai asumsi terbesar bagian WBK.

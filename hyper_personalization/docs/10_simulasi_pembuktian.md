@@ -75,7 +75,10 @@ mesin merencanakan siklus seperti di produksi: kategori, diskon, desain, dan tar
    | Promo bertarget tanpa uji | Target mesin langsung, tanpa eksperimen |
    | Mesin | Uji dulu, scale bila terbukti, stop bila tidak |
 
-3. **Ketepatan keputusan.**
+3. **Mesin win-back (WBK).** Langkah 1 dan 2 diulang untuk WBK di titik mulai yang sama, dengan populasi member
+   yang mulai menjauh. Hasilnya dilaporkan di bagian tersendiri dan di tombol pilihan mesin pada tab Bukti
+   simulasi. Lewati dengan `--no-winback`.
+4. **Ketepatan keputusan.**
    - **Scale saat layak:** porsi simulasi berefek minimal MDE yang diputuskan scale.
    - **Scale saat merugikan:** porsi simulasi berefek nol atau negatif yang diputuskan scale. Angka ini harus
      mendekati nol.

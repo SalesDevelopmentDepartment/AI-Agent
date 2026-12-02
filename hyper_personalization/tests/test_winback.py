@@ -6,7 +6,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from hp.application import winback_planning
+from hp.application import proof_service, winback_planning
+from hp.application.reports import proof_report
 from hp.application.dataset_service import build_targeting, offer_skus
 from hp.application.decision_engine import DecisionEngine
 from hp.application.guardrail_service import monitor
@@ -125,3 +126,21 @@ def test_daily_runs_winback_step_in_simulation(data, tmp_path, monkeypatch):
     assert (wb_state / files.MARKER_FILE).exists() and (state / files.LEDGER_FILE).exists()
     assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, ops_commands.SIM_WINBACK_MIRROR}
     assert ops_commands._winback_state(SimpleNamespace()) is None
+
+
+def test_proof_includes_winback_section(data):
+    ds, lines, _ = data
+    sim = json.loads((ROOT / "config/simulation.json").read_text(encoding="utf-8"))
+    sim["scenarios"] = {k: sim["scenarios"][k] for k in ("nol", "optimis")}
+    sim["proof"].update({"seeds": 10})
+    cal = {"pooled_slope": 3.0, "categories": {}, "as_of": str(AS_OF.date()), "pooled_cells": 0, "method": "uji"}
+    dates = proof_service.starts(lines, 14, 28, 1)
+    wb = proof_service.run(ds, lines, WB, LOOSE, b"proof", sim, cal, dates)
+    start = wb["starts"][0]
+    assert start["status"] == "GO" and start["category"] == winback.ALL_CATEGORY
+    nol = wb["scenarios"]["nol"]["aggregate"]
+    assert nol["n"] and nol["strategies"]["tanpa_promo"]["mean"] == 0 and nol["true_theta_mean"] <= 0
+    res = {**proof_service.run(ds, lines, BASE, LOOSE, b"proof", sim, cal, dates), "winback": wb}
+    md = proof_report.render(res)
+    assert "## Mesin promosi kategori (PRM)" in md and "## Mesin win-back (WBK)" in md
+    assert "kemiringan gabungan" in md and md.count("### Ketepatan keputusan mesin") == 2
