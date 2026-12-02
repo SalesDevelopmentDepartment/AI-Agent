@@ -14,8 +14,11 @@ MODULES = [
         outputs=["Offer dan rekomendasi tayang", "Exposure ke offer_exposure"],
         flow=[("Payload", "Ditulis mesin per siklus."), ("Tayang", "App menampilkan sesuai jadwal."), ("Catat", "Assigned, delivered, viewed, redeemed.")],
         source=["Dokumen §3 tahap 6, §6.1 lapisan aktivasi, §11.1 activation", "Kesepakatan: integrasi App teruji sebelum Tahap 3"],
-        built=["Payload voucher dan Buy It Again per member", "Instruksi pencatatan exposure untuk tim App"],
-        pending=["Integrasi App dan uji delivery", "Exposure log terisi dan dibaca mesin"],
+        built=["Payload voucher dan Buy It Again per member", "Instruksi pencatatan exposure untuk tim App",
+               "Spesifikasi integrasi untuk vendor aplikasi (docs/12_spesifikasi_integrasi_app.md): tiga tingkat, "
+               "format file voucher dan event, aturan tampilan dan penukaran, uji penerimaan"],
+        pending=["Integrasi App dan uji delivery oleh vendor (Tingkat 1)",
+                 "Impor file event aplikasi ke ml_stg.hp_offer_exposure setelah format disepakati vendor"],
         deps=["promotion", "bia"],
     ),
     module(

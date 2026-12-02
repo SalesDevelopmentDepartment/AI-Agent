@@ -151,7 +151,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
 | 1 | HLD Global Holdout | Sudah dibangun | Pemeliharaan |
 | 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5) |
-| 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery |
+| 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery oleh vendor (Tingkat 1) |
 | 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
