@@ -90,15 +90,27 @@ function assumptions(scenarios) {
     <tbody>${PARAMS.map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
-function proofSection(p) {
+const PROGRAM_NOTE = {
+  PRM: "Voucher diskon kategori untuk member aktif yang sudah melewati siklus beli kategorinya.",
+  WBK: "Voucher belanja semua kategori untuk member yang mulai menjauh. Pembanding memakai populasi yang sama: promo massal ke semua member yang mulai menjauh, promo acak, dan target mesin tanpa uji.",
+};
+
+function programSwitch(p, current) {
+  if (!p.result?.winback) return "";
+  return `<div class="seg" role="tablist">${["PRM", "WBK"].map((k) =>
+    `<button data-prog="${k}" class="${k === current ? "on" : ""}">${esc(PROGRAM_LABEL[k])}</button>`).join("")}</div>`;
+}
+
+function proofSection(p, prog = "PRM") {
   if (!p.available) {
     return card("Laporan pembuktian", `<div class="empty">Belum ada laporan pembuktian di <code>${esc(p.dir)}</code>.<br>
       Jalankan <code>uv run hp sim-proof --assume-app-consent</code> di server mesin. Laporan dicadangkan ke PostgreSQL dan muncul di sini.</div>`);
   }
-  const r = p.result, names = Object.keys(r.scenarios).filter((k) => r.scenarios[k].aggregate?.n);
-  if (!names.length) return card("Laporan pembuktian", `<div class="empty">Tidak ada titik mulai yang lolos rencana mesin. Lihat tabel titik mulai.</div>`) + `<div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>`;
+  const r = prog === "WBK" ? p.result.winback : p.result, names = Object.keys(r.scenarios).filter((k) => r.scenarios[k].aggregate?.n);
+  const head = `${programSwitch(p, prog)}${p.result.winback ? `<p class="small muted">${esc(PROGRAM_NOTE[prog])}</p>` : ""}`;
+  if (!names.length) return head + card("Laporan pembuktian", `<div class="empty">Tidak ada titik mulai yang lolos rencana mesin. Lihat tabel titik mulai.</div>`) + `<div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>`;
   const current = names.includes("dasar") ? "dasar" : names[0];
-  return `<div class="card"><div class="card-h"><h3>Apakah mesin lebih baik dari cara promosi lain?</h3>
+  return `${head}<div class="card"><div class="card-h"><h3>Apakah mesin lebih baik dari cara promosi lain?</h3>
       <span class="sub">data s.d. ${esc(fmtDate(r.data_through))} · ${num(r.seeds)} pengulangan · horizon ${num(r.horizon_days)} hari</span>
       <span style="flex:1"></span>${p.report ? `<button class="btn" id="report">Laporan lengkap</button>` : ""}</div>
       ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div></div>
@@ -143,13 +155,19 @@ export async function render(root, ctx) {
   const v = await ctx.store.get("proof");
   root.innerHTML = `${pageHead("Apakah mesin terbukti berguna sebelum kampanye nyata?", "Bukti dari simulasi di atas data transaksi nyata")}
     ${SIM_BANNER}
-    <div class="page-q mt2">Laporan pembuktian</div><div class="mt">${proofSection(v.proof)}</div>
+    <div class="page-q mt2">Laporan pembuktian</div><div class="mt" id="proofsec"></div>
     <div class="page-q mt2">Run harian mode simulasi</div><div class="mt">${dailySection(v.daily)}</div>`;
-  const r = v.proof.result;
-  root.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => {
-    root.querySelectorAll("[data-sc]").forEach((x) => x.classList.toggle("on", x === b));
-    root.querySelector("#scenario").innerHTML = scenarioBlock(r.scenarios[b.dataset.sc]);
-  }));
-  const rep = root.querySelector("#report");
-  if (rep) rep.onclick = () => openMarkdown("Laporan pembuktian simulasi", v.proof.report);
+  const sec = root.querySelector("#proofsec");
+  const show = (prog) => {
+    sec.innerHTML = proofSection(v.proof, prog);
+    const r = prog === "WBK" ? v.proof.result?.winback : v.proof.result;
+    sec.querySelectorAll("[data-prog]").forEach((b) => b.addEventListener("click", () => show(b.dataset.prog)));
+    sec.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => {
+      sec.querySelectorAll("[data-sc]").forEach((x) => x.classList.toggle("on", x === b));
+      sec.querySelector("#scenario").innerHTML = scenarioBlock(r.scenarios[b.dataset.sc]);
+    }));
+    const rep = sec.querySelector("#report");
+    if (rep) rep.onclick = () => openMarkdown("Laporan pembuktian simulasi", v.proof.report);
+  };
+  show("PRM");
 }

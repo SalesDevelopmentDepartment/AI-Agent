@@ -121,8 +121,14 @@ def cmd_sim_proof(a):
                                  int(a.starts or pc["max_starts"]))
     cal = promo_response(lines, dates[0], int(cfg.get("calibration_lookback_days", 365)),
                          default_slope=float(cfg.get("default_slope", 2.0)))
-    res = proof_service.run(ds, lines, base, gov, get_secret(allow_demo=True), cfg, cal, dates,
-                            on_progress=lambda m: print(f"{time.time() - t:6.0f} dtk  {m}", flush=True))
+    def say(m: str) -> None:
+        print(f"{time.time() - t:6.0f} dtk  {m}", flush=True)
+
+    secret = get_secret(allow_demo=True)
+    res = proof_service.run(ds, lines, base, gov, secret, cfg, cal, dates, on_progress=say)
+    if not a.no_winback and Path(a.winback_config).is_file():
+        res["winback"] = proof_service.run(ds, lines, load_config(a.winback_config), gov, secret, cfg, cal, dates,
+                                           on_progress=lambda m: say(f"WBK {m}"))
     out = Path(a.out)
     write_text(out / "proof_result.json", json.dumps(res, indent=2, ensure_ascii=False, default=str))
     md = proof_report.render(res)
@@ -186,6 +192,8 @@ def register(sub) -> None:
     s.add_argument("--lookback-days", type=int, default=900)
     s.add_argument("--out", default="outputs/proof")
     s.add_argument("--no-backup", action="store_true", help="jangan cadangkan laporan ke PostgreSQL")
+    s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
+    s.add_argument("--no-winback", action="store_true", help="laporan tanpa mesin win-back")
     s.set_defaults(f=cmd_sim_proof)
     s = sub.add_parser("sim-calibrate", help="SIMULASI: kalibrasi respons member dari promo historis")
     _common(s)

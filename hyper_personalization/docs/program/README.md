@@ -157,7 +157,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai antar kandidat aksi (saat ini mesin yang lebih dulu mengunci member yang menang); mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
-| 4 | WBK Win-back | Sebagian dibangun | Masuk laporan pembuktian sim-proof |
+| 4 | WBK Win-back | Sebagian dibangun | Tampilan mesin tersendiri di UI |
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
 | 5 | NBA Next Best Action | Direncanakan | Belum dimulai: bangun alur Kandidat aksi → Arbitrase → Eksplorasi → Evaluasi |
 | 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |
