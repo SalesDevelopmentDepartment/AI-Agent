@@ -8,14 +8,16 @@ from pathlib import Path
 import pandas as pd
 
 from hp.application import proof_service, replay_service
+from hp.application.state_backup_service import sync
 from hp.application.reports import proof_report
-from hp.application.simulation_service import SimulatedWorld
+from hp.application.simulation_service import SimulatedWorld, daily_row
 from hp.domain.sales.transactions import prepare_lines
 from hp.domain.simulation.calibration import promo_response
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.db.connections import pg_connect
 from hp.infrastructure.db.pg_dataset_repository import load_engine_dataset
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
+from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
 from hp.infrastructure.security.secrets import get_secret
 from hp.infrastructure.simulation import files
 from hp.infrastructure.synthetic import generator as synthetic
@@ -23,6 +25,8 @@ from hp.interfaces.cli.common import load_prepared, to_json, write_text
 from hp.interfaces.cli.engine_commands import _print_step, build_engine, sources_for
 
 SIM_STATE = "outputs/simulation"
+PROOF_MIRROR = "proof"
+PROOF_FILES = {"proof_result.json", "management__bukti_simulasi.md"}
 
 
 def scenario(cfg: dict, name: str | None) -> tuple[str, dict]:
@@ -77,8 +81,13 @@ def cmd_sim_replay(a):
     world = world_for(a.state, a.sim_config, name, ds, lines[lines["date"] < pd.Timestamp(a.start)], a.start)
     src = sources_for(a) if a.source == "pg" else {}
     engine = build_engine(a.state, a.config, a.governance, allow_demo_secret=True, sources=src | world.sources())
+    def prepare(seen, day):
+        out = world.augment(seen, day)
+        files.append_ledger(a.state, daily_row(world.outcomes, day, name) | {"status": engine.state.get("status")})
+        return out
+
     r = replay_service.replay(engine, ds, lines, info, a.start, a.end, a.every_days, None, _print_step,
-                              prepare=world.augment)
+                              prepare=prepare)
     r["simulation"] = {"scenario": name, **world.summary()}
     report = "\n".join([f"> **SIMULASI** skenario {name}: respons member direkayasa, bukan kampanye nyata.", ""]
                        + replay_service.summary_lines(r)
@@ -116,7 +125,22 @@ def cmd_sim_proof(a):
     md = proof_report.render(res)
     write_text(out / "management__bukti_simulasi.md", md)
     print(md)
+    if a.source == "pg" and not a.no_backup:
+        print(f"Cadangan ke PostgreSQL: {backup_proof(out)}")
     print(f"Selesai ({time.time() - t:.0f} detik) -> {out}")
+
+
+def backup_proof(out: Path) -> dict | str:
+    try:
+        con = pg_connect()
+        try:
+            r = sync(LocalTree(out, include=PROOF_FILES), PgFileStore(con, PROOF_MIRROR))
+            con.commit()
+            return r
+        finally:
+            con.close()
+    except Exception as e:
+        return f"gagal ({type(e).__name__}: {e}); laporan tetap tersimpan di {out}"
 
 
 def cmd_sim_calibrate(a):
@@ -158,6 +182,7 @@ def register(sub) -> None:
     s.add_argument("--starts", type=int, default=None)
     s.add_argument("--lookback-days", type=int, default=900)
     s.add_argument("--out", default="outputs/proof")
+    s.add_argument("--no-backup", action="store_true", help="jangan cadangkan laporan ke PostgreSQL")
     s.set_defaults(f=cmd_sim_proof)
     s = sub.add_parser("sim-calibrate", help="SIMULASI: kalibrasi respons member dari promo historis")
     _common(s)

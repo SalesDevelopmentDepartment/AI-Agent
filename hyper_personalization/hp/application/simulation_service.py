@@ -65,6 +65,7 @@ class SimulatedWorld:
             v = self.vouchers(run, pay, lines, as_of)
             o = simulate(v, self.calibration, self.scenario, response.hashed_draws(v["voucher_id"].astype(str), self.seed))
             o["experiment_id"] = v["experiment_id"].to_numpy()
+            o["category"] = v["category"].to_numpy()
             o["valid_from"] = pd.to_datetime(v["valid_from"]).to_numpy()
             frames.append(synthetic_lines.build(v, o, self.home, as_of))
             outs.append(o)
@@ -88,6 +89,28 @@ class SimulatedWorld:
                 "redeemed": int(o["redeemed"].sum()), "incremental": int(o["incremental"].sum()),
                 "subsidized": int(o["subsidized"].sum()), "discount_rp": float(o["discount_rp"].sum()),
                 "contribution_delta_rp": float(o["contribution_delta"].sum())}
+
+
+COUNTS = ("vouchers", "delivered", "viewed", "redeemed", "incremental", "subsidized")
+
+
+def _totals(o: pd.DataFrame, done: pd.Series) -> dict:
+    return {"vouchers": int(len(o)), "delivered": int(o["delivered"].sum()), "viewed": int(o["viewed"].sum()),
+            "redeemed": int((o["redeemed"] & done).sum()), "incremental": int((o["incremental"] & done).sum()),
+            "subsidized": int((o["subsidized"] & done).sum()),
+            "discount_rp": float(o["discount_rp"].where(done, 0.0).sum()),
+            "contribution_delta_rp": float(o["contribution_delta"].where(done, 0.0).sum())}
+
+
+def daily_row(outcomes: pd.DataFrame, as_of, scenario: str) -> dict:
+    row = {"as_of": str(pd.Timestamp(as_of).date()), "scenario": scenario, "label": LABEL}
+    if outcomes.empty:
+        return row | {k: 0 for k in COUNTS} | {"discount_rp": 0.0, "contribution_delta_rp": 0.0, "experiments": []}
+    done = outcomes["event_ts"].notna() & (outcomes["event_ts"] < pd.Timestamp(as_of))
+    exps = [{"experiment_id": str(e), "category": str(g["category"].iloc[0]),
+             "valid_from": str(pd.Timestamp(g["valid_from"].min()).date()), **_totals(g, done.loc[g.index])}
+            for e, g in outcomes.groupby("experiment_id", sort=False)]
+    return row | _totals(outcomes, done) | {"experiments": exps}
 
 
 def _window(o: pd.DataFrame, experiment_id: str, col: str, start, end) -> pd.DataFrame:

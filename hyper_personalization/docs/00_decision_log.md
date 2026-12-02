@@ -217,3 +217,8 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   dengan `--simulate` di folder status terpisah (`outputs/simulation`) agar kunci kontak dan riwayat eksperimen
   nyata tidak tercemar; semua alert diberi label `[SIMULASI]`. Klaim yang dibawa ke manajemen adalah keputusan mesin
   lebih baik daripada cara promosi lain di bawah asumsi perilaku yang sama, bukan besar efek promosi yang sebenarnya.
+- 2026-12-02: Bukti simulasi ditampilkan di UI (tab **Bukti simulasi** pada mesin promosi) agar manajemen tidak perlu
+  membaca file laporan. `sim-proof` mencadangkan `proof_result.json` dan laporannya ke PostgreSQL (cadangan `proof`),
+  dan run harian simulasi menulis catatan harian berisi angka gabungan (`simulation_daily.jsonl`) di folder status.
+  UI dengan `--state-from-pg` menarik cadangan `simulation` dan `proof`; file berlabel RESTRICTED tetap tidak terbaca
+  oleh pengguna UI karena policy RLS.

@@ -25,7 +25,9 @@ MODULES = [
                "Mode simulasi: respons member terhadap voucher direkayasa di atas transaksi nyata (dikalibrasi dari "
                "promo historis), run harian hp daily --simulate dengan status terpisah di outputs/simulation",
                "Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan "
-               "bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata"],
+               "bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata",
+               "Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan "
+               "perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL"],
         pending=["Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)", "Pilot live pertama"],
         deps=["c360", "readiness", "affinity", "timing", "experiment"],
     ),

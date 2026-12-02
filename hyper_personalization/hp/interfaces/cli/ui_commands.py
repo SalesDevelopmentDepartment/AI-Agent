@@ -14,16 +14,31 @@ from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
 
 
-def _follow_production(state: str, every: int, mirror: str) -> None:
+def _pull(targets: dict[str, str]) -> None:
+    from hp.application.state_backup_service import sync
+    from hp.infrastructure.db.connections import pg_connect
+    from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
+    con = pg_connect(readonly=True)
+    try:
+        for name, root in targets.items():
+            sync(PgFileStore(con, name), LocalTree(root))
+    finally:
+        con.close()
+
+
+def _follow_production(state: str, every: int, mirror: str, extra: dict[str, str]) -> None:
     from hp.interfaces.cli.ops_commands import restore_state
     target = SimpleNamespace(state=state, ops=str(Path(state).parent / "ops"), mirror=mirror)
+    extra = {k: v for k, v in extra.items() if k != mirror and Path(v).resolve() != Path(state).resolve()}
 
     def loop():
         while True:
-            try:
-                restore_state(target, force=True)
-            except Exception as e:
-                print(f"Gagal menarik status produksi: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            for label, job in (("status produksi", lambda: restore_state(target, force=True)),
+                               ("simulasi dan bukti", lambda: _pull(extra))):
+                try:
+                    job()
+                except Exception as e:
+                    print(f"Gagal menarik {label}: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
             time.sleep(every)
 
     threading.Thread(target=loop, daemon=True).start()
@@ -31,9 +46,10 @@ def _follow_production(state: str, every: int, mirror: str) -> None:
 
 def cmd_ui(a):
     if a.state_from_pg:
-        _follow_production(a.state, a.sync_every, a.pg_mirror)
+        _follow_production(a.state, a.sync_every, a.pg_mirror, {"simulation": a.sim_state, "proof": a.proof})
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
-    promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent)
+    promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent,
+                                   sim_state=a.sim_state, proof_dir=a.proof)
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
     serve(Platform({promotion.engine_id: promotion}, activity, a.team), a.host, a.port, frozenset(a.editor))
 
@@ -45,6 +61,8 @@ def register(sub) -> None:
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--state", default="outputs/shadow", help="folder state mesin promosi")
+    s.add_argument("--sim-state", default="outputs/simulation", help="folder status run harian mode simulasi")
+    s.add_argument("--proof", default="outputs/proof", help="folder laporan pembuktian sim-proof")
     s.add_argument("--config", default="config/pilot_config.json")
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--assume-app-consent", action="store_true")
@@ -54,7 +72,7 @@ def register(sub) -> None:
     s.add_argument("--auto-pull", action="store_true", help="perbarui salinan server dari main secara otomatis (fast-forward)")
     s.add_argument("--sync-every", type=int, default=120, help="detik antar sinkronisasi dengan remote")
     s.add_argument("--state-from-pg", action="store_true",
-                   help="tarik status mesin produksi dari cadangan PostgreSQL ke folder --state secara berkala")
+                   help="tarik status mesin, simulasi, dan laporan pembuktian dari cadangan PostgreSQL secara berkala")
     s.add_argument("--pg-mirror", choices=["promotion", "simulation"], default="promotion",
                    help="cadangan yang ditarik --state-from-pg")
     s.add_argument("--no-git", action="store_true", help="matikan pembacaan progres dari git")
