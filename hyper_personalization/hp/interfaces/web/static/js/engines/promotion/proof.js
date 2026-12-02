@@ -1,0 +1,150 @@
+import { esc, fmtDate, num, pct, rpShort, title } from "../../core/dom.js";
+import { openMarkdown } from "../../core/modal.js";
+import { card, insight, kpi, pageHead, pill, table } from "../../core/ui.js";
+import { cumulativeChart, decisionBar, decisionLegend, detectionChart, strategyBars } from "./proof_charts.js";
+
+const STRATEGIES = [
+  ["mesin", "Mesin", "Mesin: uji dulu, scale bila terbukti, stop bila tidak"],
+  ["target_tanpa_uji", "Bertarget tanpa uji", "Promo ke target mesin langsung, tanpa eksperimen"],
+  ["acak", "Promo acak", "Promo ke member acak, jumlah sama dengan target mesin"],
+  ["massal", "Promo massal", "Promo ke semua member eligible setiap siklus"],
+  ["tanpa_promo", "Tanpa promo", "Tidak ada voucher"],
+];
+const PARAMS = [
+  ["slope_multiplier", "Pengali respons hasil kalibrasi", (x) => `${num(x, 1)}×`],
+  ["view_rate", "Member yang melihat voucher", (x) => pct(x, 0)],
+  ["redeem_if_buying", "Pembeli rutin yang memakai voucher", (x) => pct(x, 0)],
+  ["new_trip_share", "Pembelian tambahan berupa kunjungan baru", (x) => pct(x, 0)],
+  ["pull_forward_share", "Pembelian yang hanya dimajukan", (x) => pct(x, 0)],
+];
+const EVENT_LABEL = { LAUNCH: "Eksperimen diluncurkan", LAUNCH_COHORT2: "Kohort 2 diluncurkan", DECISION: "Keputusan",
+  PRODUCTION_ROLLOUT: "Rollout produksi", PRODUCTION_STOP: "Produksi dihentikan" };
+const SIM_BANNER = `<div class="insight sim-banner"><div><div class="t">SIMULASI</div>
+  <p>Transaksi member diambil dari data nyata. Respons member terhadap voucher direkayasa oleh model yang dikalibrasi dari promo historis. Tidak ada voucher yang dikirim ke member.</p></div></div>`;
+
+function scenarioSwitch(scenarios, current) {
+  return `<div class="seg" role="tablist">${Object.entries(scenarios).filter(([, s]) => s.aggregate?.n).map(([k, s]) =>
+    `<button data-sc="${esc(k)}" class="${k === current ? "on" : ""}">${esc(s.label)}</button>`).join("")}</div>`;
+}
+
+function verdict(a) {
+  const m = a.strategies.mesin, mass = a.strategies.massal, tgt = a.strategies.target_tanpa_uji;
+  const truth = a.true_theta_mean > 0 ? "menguntungkan" : "tidak menguntungkan";
+  const scale = a.decisions.SCALE_UP_CONTROLLED || 0;
+  return [`Dalam skenario ini promosi yang dipilih sebenarnya <b>${truth}</b> (${esc(rpShort(a.true_theta_mean))} per member target). Mesin memutuskan scale-up pada <b>${pct(scale, 0)}</b> simulasi.`,
+    `Sepanjang horizon, mesin menghasilkan <b>${esc(rpShort(m.mean))}</b>, dibanding promo massal ${esc(rpShort(mass.mean))} dan promo bertarget tanpa uji ${esc(rpShort(tgt.mean))}. Mesin sama atau lebih baik dari promo massal pada <b>${pct(a.machine_beats_mass, 0)}</b> pengulangan.`];
+}
+
+function scenarioBlock(sc) {
+  const a = sc.aggregate, s = a.strategies;
+  const rows = STRATEGIES.map(([key, short, label]) => ({ key, short, label, ...s[key] }));
+  return `<div class="row cols-3 mt">
+      ${kpi("Mesin sepanjang horizon", esc(rpShort(s.mesin.mean)), `rentang 90% ${esc(rpShort(s.mesin.p05))} s.d. ${esc(rpShort(s.mesin.p95))}`, "Kontribusi bersih tambahan rata-rata dari semua pengulangan dan titik mulai.", true)}
+      ${kpi("Selisih dengan promo massal", esc(rpShort(s.mesin.mean - s.massal.mean)), `diskon keluar ${esc(rpShort(s.mesin.discount))} vs ${esc(rpShort(s.massal.discount))}`)}
+      ${kpi("Peluang mesin rugi", pct(s.mesin.prob_loss, 0), `promo massal ${pct(s.massal.prob_loss, 0)}`, "Porsi pengulangan yang berakhir dengan kontribusi bersih negatif.")}
+    </div>
+    <div class="mt">${insight("Kesimpulan skenario", verdict(a))}</div>
+    <div class="mt">${card("Kontribusi bersih tambahan per strategi", strategyBars(rows, { label: sc.label }), { help: "Batang adalah rata-rata. Garis tipis adalah rentang 90% hasil simulasi. Arahkan kursor ke baris untuk detail.", sub: "horizon penuh" })}</div>`;
+}
+
+function accuracy(scenarios) {
+  const rows = Object.values(scenarios).filter((s) => s.aggregate?.n).map((s) => ({ label: s.label, ...s.aggregate }));
+  return table(rows, [
+    { label: "Skenario", key: "label" },
+    { label: "Efek sebenarnya", num: true, render: (r) => esc(rpShort(r.true_theta_mean)), help: "Rata-rata efek per member target menurut model simulasi." },
+    { label: "Scale saat layak", num: true, render: (r) => pct(r.scale_when_worth, 0), help: "Porsi simulasi berefek minimal MDE yang diputuskan scale." },
+    { label: "Scale saat merugikan", num: true, render: (r) => pct(r.scale_when_harmful, 1), help: "Porsi simulasi berefek nol atau negatif yang diputuskan scale. Harus mendekati nol." },
+    { label: "Keputusan mesin", render: (r) => decisionBar(r.decisions) },
+  ]) + decisionLegend();
+}
+
+function detection(rows) {
+  if (!rows?.length) return `<div class="empty">Tidak ada titik mulai yang lolos rencana, jadi uji deteksi tidak dijalankan.</div>`;
+  const zero = rows.map((d) => d.rows.find((r) => r.multiple === 0)?.scale ?? 0), one = rows.map((d) => d.rows.find((r) => r.multiple === 1)?.scale ?? 0);
+  const avg = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+  return `<div class="row cols-2"><div>${detectionChart(rows)}</div><div>
+    ${insight("Aturan keputusan mesin teruji di data nyata", [`Bila promosi tidak berefek, mesin keliru memutuskan scale pada <b>${pct(avg(zero), 1)}</b> pengulangan (rencana 2,5%).`,
+      `Bila efeknya sebesar MDE, mesin menangkapnya pada <b>${pct(avg(one), 0)}</b> pengulangan (rencana 80%).`])}
+    ${table(rows.flatMap((d) => d.rows.map((r) => ({ ...r, t0: d.t0, category: d.category }))), [
+      { label: "Mulai", render: (r) => esc(fmtDate(r.t0)) }, { label: "Kategori", render: (r) => esc(title(r.category)) },
+      { label: "Efek", render: (r) => (r.multiple === 0 ? "nol" : `${num(r.multiple, 1)}× MDE`) },
+      { label: "Scale", num: true, render: (r) => pct(r.scale, 0) }, { label: "Stop", num: true, render: (r) => pct(r.stop, 0) }])}</div></div>`;
+}
+
+function starts(list) {
+  return table(list, [
+    { label: "Mulai", render: (s) => esc(fmtDate(s.t0)) },
+    { label: "Keputusan rencana", render: (s) => pill(s.status) },
+    { label: "Kategori", render: (s) => esc(s.category ? title(s.category) : "—") },
+    { label: "Diskon", num: true, render: (s) => (s.discount_pct ? `${s.discount_pct}%` : "—") },
+    { label: "Eligible", num: true, render: (s) => num(s.n_eligible) },
+    { label: "Target", num: true, render: (s) => num(s.n_target) },
+    { label: "Keterangan", render: (s) => esc(s.status === "GO" ? (s.covers_stage2 ? "dua tahap" : "tahap 1 saja") : (s.reasons || []).join("; ")) },
+  ]);
+}
+
+function assumptions(scenarios) {
+  const list = Object.values(scenarios);
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asumsi</th>${list.map((s) => `<th class="num">${esc(s.label)}</th>`).join("")}</tr></thead>
+    <tbody>${PARAMS.map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+function proofSection(p) {
+  if (!p.available) {
+    return card("Laporan pembuktian", `<div class="empty">Belum ada laporan pembuktian di <code>${esc(p.dir)}</code>.<br>
+      Jalankan <code>uv run hp sim-proof --assume-app-consent</code> di server mesin. Laporan dicadangkan ke PostgreSQL dan muncul di sini.</div>`);
+  }
+  const r = p.result, names = Object.keys(r.scenarios).filter((k) => r.scenarios[k].aggregate?.n);
+  if (!names.length) return card("Laporan pembuktian", `<div class="empty">Tidak ada titik mulai yang lolos rencana mesin. Lihat tabel titik mulai.</div>`) + `<div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>`;
+  const current = names.includes("dasar") ? "dasar" : names[0];
+  return `<div class="card"><div class="card-h"><h3>Apakah mesin lebih baik dari cara promosi lain?</h3>
+      <span class="sub">data s.d. ${esc(fmtDate(r.data_through))} · ${num(r.seeds)} pengulangan · horizon ${num(r.horizon_days)} hari</span>
+      <span style="flex:1"></span>${p.report ? `<button class="btn" id="report">Laporan lengkap</button>` : ""}</div>
+      ${scenarioSwitch(r.scenarios, current)}<div id="scenario">${scenarioBlock(r.scenarios[current])}</div></div>
+    <div class="mt">${card("Ketepatan keputusan mesin", accuracy(r.scenarios), { help: "Layak scale: efek sebenarnya minimal MDE. Merugikan: efek sebenarnya nol atau negatif.", sub: "semua skenario" })}</div>
+    <div class="mt">${card("Uji deteksi pada data nyata", detection(r.detection), { help: "Kelompok penerima diacak ulang pada transaksi nyata, lalu efek yang besarnya diketahui ditambahkan.", sub: "tanpa model respons" })}</div>
+    <div class="mt">${card("Titik mulai yang diuji", starts(r.starts))}</div>
+    <div class="mt">${card("Asumsi per skenario", assumptions(r.scenarios), { sub: "config/simulation.json" })}</div>`;
+}
+
+function dailySection(d) {
+  if (!d.available) {
+    return card("Run harian mode simulasi", `<div class="empty">Belum ada run harian simulasi di <code>${esc(d.dir)}</code>.<br>
+      Jalankan <code>uv run hp daily --assume-app-consent --simulate dasar</code> di server mesin.</div>`);
+  }
+  const rows = d.rows || [], last = rows[rows.length - 1] || {};
+  const act = d.active ? `Eksperimen aktif <b>${esc(d.active.experiment_id)}</b> · ${esc(title(d.active.category || ""))} · kohort 1 ${esc(fmtDate(d.active.t0_c1))} – ${esc(fmtDate(d.active.c1_end))}` : "Tidak ada eksperimen aktif";
+  const prod = d.production.length ? ` · Produksi: ${d.production.map((p) => `${esc(title(p.category))} sejak ${esc(fmtDate(p.since))}`).join(", ")}` : "";
+  return `<p class="small muted">Status mesin <b>${esc(d.status || "—")}</b>, langkah terakhir ${esc(fmtDate(d.last_step))}${last.scenario ? `, skenario <b>${esc(last.scenario)}</b>` : ""}. ${act}${prod}.</p>
+    <div class="row cols-3 mt">
+      ${kpi("Voucher diterbitkan", num(last.vouchers), `${num(last.delivered)} terkirim · ${num(last.viewed)} dilihat`)}
+      ${kpi("Pembelian tambahan", num(last.incremental), `${num(last.subsidized)} voucher jadi subsidi`, "Tambahan: member yang tidak membeli di data nyata tetapi terdorong voucher. Subsidi: pembeli rutin yang memakai voucher.")}
+      ${kpi("Kontribusi bersih tambahan", esc(rpShort(last.contribution_delta_rp)), `diskon keluar ${esc(rpShort(last.discount_rp))}`, "Sampai hari ini, setelah diskon dan pembelian yang hanya dimajukan.", true)}
+    </div>
+    ${rows.length > 1 ? `<div class="mt">${card("Perkembangan kumulatif", cumulativeChart(rows), { sub: `${num(rows.length)} hari run` })}</div>` : ""}
+    <div class="mt">
+      ${card("Per eksperimen", (last.experiments || []).length ? table(last.experiments, [
+        { label: "Eksperimen", key: "experiment_id" }, { label: "Kategori", render: (e) => esc(title(e.category)) },
+        { label: "Mulai", render: (e) => esc(fmtDate(e.valid_from)) }, { label: "Voucher", num: true, render: (e) => num(e.vouchers) },
+        { label: "Tambahan", num: true, render: (e) => num(e.incremental) }, { label: "Subsidi", num: true, render: (e) => num(e.subsidized) },
+        { label: "Kontribusi", num: true, render: (e) => esc(rpShort(e.contribution_delta_rp)) }]) : `<div class="empty">Belum ada voucher yang berlaku.</div>`)}
+      ${card("Keputusan mesin", d.events.length ? `<div class="timeline">${d.events.slice().reverse().map((e) => `<div class="ev"><div class="d">${esc(fmtDate(e.date))}</div><div class="pt"></div>
+        <div><b>${esc(EVENT_LABEL[e.event] || e.event)}</b>${e.decision ? " " + pill(e.decision) : ""}<div class="small muted">${esc([e.experiment_id, e.category && title(e.category), e.reason].filter(Boolean).join(" · "))}</div></div></div>`).join("")}</div>`
+        : `<div class="empty">Belum ada keputusan.</div>`, { sub: "dari status mesin simulasi", cls: "mt" })}
+    </div>`;
+}
+
+export async function render(root, ctx) {
+  const v = await ctx.store.get("proof");
+  root.innerHTML = `${pageHead("Apakah mesin terbukti berguna sebelum kampanye nyata?", "Bukti dari simulasi di atas data transaksi nyata")}
+    ${SIM_BANNER}
+    <div class="page-q mt2">Laporan pembuktian</div><div class="mt">${proofSection(v.proof)}</div>
+    <div class="page-q mt2">Run harian mode simulasi</div><div class="mt">${dailySection(v.daily)}</div>`;
+  const r = v.proof.result;
+  root.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => {
+    root.querySelectorAll("[data-sc]").forEach((x) => x.classList.toggle("on", x === b));
+    root.querySelector("#scenario").innerHTML = scenarioBlock(r.scenarios[b.dataset.sc]);
+  }));
+  const rep = root.querySelector("#report");
+  if (rep) rep.onclick = () => openMarkdown("Laporan pembuktian simulasi", v.proof.report);
+}

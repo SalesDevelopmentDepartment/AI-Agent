@@ -91,7 +91,28 @@ Get-ScheduledTaskInfo -TaskName PEPITO-HP-Daily
 - Di `outputs\ops\daily_<tanggal>.log`, langkah `engine` harus `skipped` karena mesin sudah jalan di langkah 4.
   Ini tanda run aman diulang.
 
-## 7. Alert ke tim (opsional)
+## 7. Laporan pembuktian untuk management
+
+Laporan ini butuh waktu lama, perkiraan 30–60 menit, jadi jalankan di luar jam 06:00:
+
+```powershell
+uv run hp sim-proof --assume-app-consent
+```
+
+Kirim dua file berikut ke Tristan. Keduanya hanya berisi angka gabungan, tanpa data member:
+
+- `outputs\proof\management__bukti_simulasi.md`
+- `outputs\proof\proof_result.json`
+
+Bila memori komputer tidak cukup atau proses terlalu lama, jalankan versi ringan:
+
+```powershell
+uv run hp sim-proof --assume-app-consent --starts 3 --seeds 100
+```
+
+Isi laporan dan cara kerjanya dijelaskan di `docs/10_simulasi_pembuktian.md`.
+
+## 8. Alert ke tim (opsional)
 
 Webhook chat:
 
@@ -108,7 +129,7 @@ uv run hp alert-test
 
 Alert selalu juga ditulis ke `outputs\ops\alerts\`.
 
-## 8. Aturan setelah LAUNCH
+## 9. Aturan setelah LAUNCH
 
 - **Paket tindakan di `outputs\simulation` tidak boleh dikirim ke member.** Folder ini ditandai `SIMULASI.md`, dan
   semua alert diberi awalan `[SIMULASI]`.
@@ -125,7 +146,7 @@ Alert selalu juga ditulis ke `outputs\ops\alerts\`.
 - Data opt-out dari aplikasi, bila tersedia, dipetakan ke `dim_member.marketing_consent = false`. Mesin langsung
   mengecualikan member tersebut.
 
-## 9. Pemantauan harian
+## 10. Pemantauan harian
 
 - Baca baris terakhir `outputs\ops\runs.jsonl`, atau ringkasan harian di kanal alert.
 - **Run gagal:** mesin tidak mengambil keputusan hari itu. Penyebab yang paling mungkin:

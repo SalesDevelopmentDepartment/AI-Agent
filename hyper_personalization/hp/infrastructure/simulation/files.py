@@ -8,6 +8,7 @@ import pandas as pd
 PAYLOAD_FILE = "app_team__offer_payload_RESTRICTED.csv"
 CALIBRATION_FILE = "simulation_calibration.json"
 MARKER_FILE = "SIMULASI.md"
+LEDGER_FILE = "simulation_daily.jsonl"
 MARKER_TEXT = ("# SIMULASI\n\nFolder ini berisi keputusan mesin dalam mode simulasi. Respons member direkayasa oleh "
                "model simulasi. Paket tindakan di folder ini tidak boleh dikirim ke member.\n")
 
@@ -32,3 +33,18 @@ def save_calibration(root, calibration: dict) -> None:
 def mark(root) -> None:
     Path(root).mkdir(parents=True, exist_ok=True)
     (Path(root) / MARKER_FILE).write_text(MARKER_TEXT, encoding="utf-8")
+
+
+def load_ledger(root) -> list[dict]:
+    p = Path(root) / LEDGER_FILE
+    if not p.exists():
+        return []
+    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def append_ledger(root, row: dict) -> None:
+    rows = [r for r in load_ledger(root) if r.get("as_of") != row["as_of"]] + [row]
+    rows.sort(key=lambda r: r["as_of"])
+    Path(root).mkdir(parents=True, exist_ok=True)
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    (Path(root) / LEDGER_FILE).write_text(text, encoding="utf-8")

@@ -6,6 +6,7 @@ import { errorBox, loader, pill } from "../../core/ui.js";
 const BASE = "/api/engines/promotion/";
 const TABS = [
   ["ringkasan", "Ringkasan", () => import("./overview.js")],
+  ["bukti", "Bukti simulasi", () => import("./proof.js")],
   ["data", "Data & kualitas", () => import("./data.js")],
   ["audiens", "Audiens", () => import("./audience.js")],
   ["kategori", "Evaluasi kategori", () => import("./categories.js")],

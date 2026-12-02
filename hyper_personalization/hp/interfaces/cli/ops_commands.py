@@ -8,12 +8,14 @@ import pandas as pd
 
 from hp.application import ops_service, state_backup_service
 from hp.application.member_sync_service import sync_members
+from hp.application.simulation_service import daily_row
 from hp.infrastructure.db.connections import mssql_connect, pg_connect
 from hp.infrastructure.db.member_repository import MssqlMemberSource, PostgresMemberSink
 from hp.infrastructure.ops.notifier import Notifier
 from hp.infrastructure.ops.run_lock import AlreadyRunning, RunLock
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
 from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
+from hp.infrastructure.simulation import files as sim_files
 from hp.interfaces.cli.engine_commands import build_engine, load_source, sources_for
 from hp.interfaces.cli.simulation_commands import SIM_STATE, world_for
 
@@ -91,6 +93,8 @@ def _engine_step(a, as_of: pd.Timestamp, prev: dict):
     world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of)
     engine = build_engine(a.state, a.config, a.governance, sources=sources_for(a) | world.sources())
     out = engine.step(ds, world.augment(lines, as_of), info, as_of)
+    sim_files.append_ledger(a.state, daily_row(world.outcomes, as_of, a.simulate)
+                            | {"action": out.get("action"), "status": engine.state.get("status")})
     return {**out, "simulasi": {"skenario": a.simulate, **world.summary()}}
 
 

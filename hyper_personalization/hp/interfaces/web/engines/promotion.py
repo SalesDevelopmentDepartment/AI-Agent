@@ -14,18 +14,20 @@ from hp.domain.sales.transactions import prepare_lines
 from hp.infrastructure.config.governance_store import GovernanceStore
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.security.secrets import get_secret
-from hp.interfaces.web import assurance_view, runs
+from hp.interfaces.web import assurance_view, proof_view, runs
 
 
 class PromotionEngineApp:
     engine_id = "promotion"
 
     def __init__(self, source: str, as_of: str, config: str, governance: str, state_dir: str,
-                 assume_app_consent: bool, synthetic_accounts: int = 6000):
+                 assume_app_consent: bool, synthetic_accounts: int = 6000,
+                 sim_state: str = "outputs/simulation", proof_dir: str = "outputs/proof"):
         self.source, self.as_of = source, pd.Timestamp(as_of)
         self.base_cfg = load_config(config)
         self.gov_store = GovernanceStore(governance)
         self.state_dir = Path(state_dir)
+        self.sim_state, self.proof_dir = Path(sim_state), Path(proof_dir)
         self.assume_app_consent, self.synthetic_accounts = assume_app_consent, synthetic_accounts
         self.secret = get_secret(allow_demo=True)
         self.started = time.time()
@@ -126,6 +128,7 @@ class PromotionEngineApp:
                 "engine": lambda: runs.engine_overview(self.state_dir),
                 "assurance": lambda: assurance_view.assurance(self.state_dir),
                 "bia_backtest": lambda: assurance_view.bia_backtest(self.state_dir),
+                "proof": lambda: proof_view.view(self.proof_dir, self.sim_state),
                 "run": lambda: runs.run_detail(self.state_dir, (query.get("name") or [""])[0]),
             }
         else:

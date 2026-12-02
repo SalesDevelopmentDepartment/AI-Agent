@@ -73,3 +73,9 @@ input[type=range] { width: 100%; accent-color: var(--c-moss); }
 input[type=checkbox] { accent-color: var(--c-moss); width: 18px; height: 18px; }
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 90; background: var(--tip-bg); color: var(--tip-ink); padding: 13px 18px; border-radius: 13px; box-shadow: none; font-size: 13px; animation: rise .2s ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; box-shadow: var(--inset-sm); background: var(--canvas); }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 8px; cursor: pointer; color: var(--ink-2); font-weight: 600; }
+.seg button:hover { color: var(--brand); }
+.seg button.on { background: var(--c-moss); color: #fff; }
+.sim-banner { background: var(--warn-soft); }
+.sim-banner .t { color: var(--warn); }

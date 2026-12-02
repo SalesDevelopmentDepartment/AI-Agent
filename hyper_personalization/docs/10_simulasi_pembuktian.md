@@ -80,6 +80,31 @@ mesin merencanakan siklus seperti di produksi: kategori, diskon, desain, dan tar
    - **Scale saat merugikan:** porsi simulasi berefek nol atau negatif yang diputuskan scale. Angka ini harus
      mendekati nol.
 
+## Tampilan di UI
+
+Tab **Bukti simulasi** pada mesin promosi menampilkan dua bagian:
+
+1. **Laporan pembuktian.** Isinya perbandingan strategi per skenario, ketepatan keputusan, uji deteksi, titik mulai,
+   dan asumsi. Laporan markdown lengkap dapat dibuka dari tombol *Laporan lengkap*.
+2. **Run harian mode simulasi.** Isinya voucher yang diterbitkan, pembelian tambahan, subsidi, kontribusi bersih
+   kumulatif, rincian per eksperimen, dan keputusan mesin dari hari ke hari.
+
+Sumber datanya:
+
+| Data | Ditulis oleh | Dicadangkan ke PostgreSQL |
+|---|---|---|
+| `outputs/proof/proof_result.json` dan laporan markdown | `hp sim-proof` | cadangan `proof`, otomatis setelah laporan selesai (matikan dengan `--no-backup`) |
+| `outputs/simulation/simulation_daily.jsonl` | `hp daily --simulate` setiap hari | cadangan `simulation`, langkah `backup_state` |
+
+UI di komputer lain menarik kedua cadangan itu dengan `--state-from-pg`:
+
+```powershell
+uv run hp ui --source pg --assume-app-consent --state-from-pg --host 0.0.0.0
+```
+
+Folder tujuan dapat diubah dengan `--sim-state` dan `--proof`. Catatan harian dan laporan hanya berisi angka
+gabungan. File berlabel RESTRICTED tidak terbaca oleh pengguna UI.
+
 ## Batasan
 
 - Model respons adalah asumsi. Kalibrasi dari promo massal di toko belum tentu sama dengan voucher personal di
