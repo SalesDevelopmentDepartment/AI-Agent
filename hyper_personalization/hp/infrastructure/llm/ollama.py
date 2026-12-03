@@ -11,7 +11,8 @@ CONFIG = Path(__file__).resolve().parents[3] / "config" / "llm.json"
 def settings() -> dict:
     cfg = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
     return {"url": os.environ.get("HP_OLLAMA_URL") or cfg.get("url"), "chat_model": cfg.get("chat_model", "qwen3:14b"),
-            "embed_model": cfg.get("embed_model", "bge-m3"), "timeout": float(cfg.get("timeout_seconds", 60))}
+            "embed_model": cfg.get("embed_model", "bge-m3"), "timeout": float(cfg.get("timeout_seconds", 60)),
+            "product_name_column": cfg.get("product_name_column")}
 
 
 class OllamaClient:

@@ -285,3 +285,6 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   (kartu konteks staf data minimum dan klasifikasi feedback dengan LLM lokal Ollama, cadangan aturan), dan PUR
   (forecast kategori × toko × minggu dengan pemilihan metode lewat backtest WAPE) dibangun tanpa dependensi baru.
   LLM berjalan di server internal; ID dan data pribadi member tidak dikirim ke LLM.
+- 2026-12-03: AST dibangun dengan LLM lokal di server internal (Ollama: qwen3:14b dan bge-m3), sesuai prinsip
+  tanpa layanan berbayar. LLM hanya memahami dan merangkai; produk, harga, dan penawaran berasal dari data
+  internal, dan ada cadangan tanpa LLM. Nama produk menunggu nama kolom di core.dim_item (product_name_column).
