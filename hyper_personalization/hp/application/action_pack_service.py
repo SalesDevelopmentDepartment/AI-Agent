@@ -29,6 +29,8 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
     cap = f"maks potongan Rp{offer['max_discount_rp']:,.0f}" if offer.get("max_discount_rp") else         f"maks {offer['max_units_per_voucher']} unit"
     what = (f"- Voucher belanja semua kategori | diskon {offer['discount_pct']}% | {cap}, sekali pakai" if basket else
             f"- Kategori: {offer['category']} | diskon {offer['discount_pct']}% | {cap}, sekali pakai")
+    if offer.get("bundle_with"):
+        what += f" | berlaku hanya bila dibeli bersama kategori {offer['bundle_with']} dalam satu transaksi"
     stock_line = ("- **Store Ops**: tidak ada rencana stok khusus; voucher berlaku untuk semua kategori." if basket else
                   "- **Store Ops**: siapkan stok sesuai `store_ops__stock_plan.csv`"
                   + (f"; toko dengan kebutuhan > 1,5x baseline: {', '.join(tight)}" if tight else "") + ".")

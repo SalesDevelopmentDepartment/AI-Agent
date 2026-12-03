@@ -8,10 +8,12 @@ from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
+from hp.domain.contact import nba
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.shared.identifiers import slug
+from hp.domain.timing_channel import schedule as tch
 
 
 def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
@@ -56,6 +58,12 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     asg["cohort"] = np.where(u < 0.5, 1, 2)
     mapping = pd.DataFrame({"account_id": e["account_id"], "account_pid": asg["account_pid"]})
     ctx.storage.write(run, {ASSIGNMENT_FILE: asg, MAPPING_FILE: mapping})
+    if ds.get("nba"):
+        r = ds["nba"]
+        ctx.storage.write(run, {"nba_allocation.json": {
+            "program": ctx.program, "programs": r["programs"], "period_days": r["period_days"],
+            "period": nba.period(as_of, r["period_days"]), "shares": nba.shares(r["weights"], r["programs"]),
+            "propensity": nba.shares(r["weights"], r["programs"]).get(ctx.program)}})
     post = meta["derived_post_days"]
     c1_end = as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"] + post)
     ctx.state["active"] = {"experiment_id": exp_id, "category": plan["category"], "cfg": cfg,
@@ -91,6 +99,11 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
         accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
         rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"])
+    r = tch.rules(ctx.gov)
+    if r["enabled"]:
+        pay = tch.schedule(files[contact_policy.PAYLOAD], ds["accounts"], lines, t0, a["experiment_id"], ctx.secret, r)
+        files[contact_policy.PAYLOAD] = pay
+        files[packs.SUMMARY] += tch.summary_line(pay)
     ctx.storage.write(run, files)
     contact_policy.record_offer(ctx, run, files[contact_policy.PAYLOAD], f"{a['experiment_id']} cohort {cohort}")
     production.add_spend(ctx, "experiment", len(files[contact_policy.PAYLOAD]), a["face_value_max"])

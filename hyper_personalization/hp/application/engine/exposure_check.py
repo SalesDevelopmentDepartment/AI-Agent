@@ -5,6 +5,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application import exposure_service
 from hp.application.engine.context import EngineContext
+from hp.domain.timing_channel import schedule as tch
 
 PAYLOAD_FILE = "app_team__offer_payload_RESTRICTED.csv"
 
@@ -14,7 +15,7 @@ def _recipients(ctx: EngineContext) -> pd.DataFrame:
     runs = [a["plan_dir"]] + ([a["cohort2_dir"]] if a.get("cohort2_dir") else [])
     pay = pd.concat([ctx.storage.read_frame(r, PAYLOAD_FILE, dtype={"account_id": "string"}) for r in runs],
                     ignore_index=True)
-    return pay[["account_id", "voucher_id", "cohort"]]
+    return pay[[c for c in ("account_id", "voucher_id", "cohort", "timing_arm", "channel") if c in pay]]
 
 
 def monitor_exposure(ctx: EngineContext, as_of) -> dict:
@@ -25,6 +26,11 @@ def monitor_exposure(ctx: EngineContext, as_of) -> dict:
     r = exposure_service.measure(recipients=_recipients(ctx), control_ids=control, experiment_id=a["experiment_id"],
                                  start=a["t0_c1"], as_of=as_of, thresholds=ctx.gov.get("exposure", {}),
                                  redemption=ctx.redemption, delivery=ctx.delivery, events=ctx.exposure_events)
+    rec = _recipients(ctx)
+    if "timing_arm" in rec and ctx.redemption is not None:
+        red = ctx.redemption.redemptions(a["experiment_id"], a["t0_c1"], as_of)
+        if red is not None:
+            a["timing_channel"] = tch.arm_effect(rec, red["account_id"].astype(str))
     previous = a.get("exposure") or {}
     new_failed = sorted(set(r["failed_vouchers"]) - set(previous.get("failed_vouchers", [])))
     new_contamination = len(r["contamination"]) > previous.get("contamination", 0)

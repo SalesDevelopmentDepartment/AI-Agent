@@ -13,8 +13,8 @@ def rules(gov: dict) -> dict:
     return {**DEFAULTS, **(gov.get("complement") or {})}
 
 
-def candidate_pairs(lines: pd.DataFrame, as_of, gov: dict) -> pd.DataFrame:
-    r = rules(gov)
+def candidate_pairs(lines: pd.DataFrame, as_of, gov: dict, r: dict | None = None) -> pd.DataFrame:
+    r = r or rules(gov)
     cats = top_categories(lines, as_of, gov.get("max_candidate_categories"))
     pairs = category_pairs(lines, as_of, cats, int(r["lookback_days"]), float(r["min_support"]), float(r["min_lift"]))
     return pairs.drop_duplicates("complement").head(int(r["max_pairs"])).reset_index(drop=True)

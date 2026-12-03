@@ -70,7 +70,7 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 | | |
 |---|---|
 | Tahap | 5 · Next Best Action |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/nba-nba` |
 | Ukuran keberhasilan | Nilai kebijakan vs aksi tunggal terbaik |
@@ -98,6 +98,18 @@ Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin
 
 - Satu aksi utama per member
 - Eksplorasi terkendali untuk pembelajaran
+
+**Sudah dibangun**
+
+- Alokasi satu mesin aksi per member aktif per periode (91 hari) secara acak berbobot (governance nba), berbasis HMAC sehingga stabil dan dapat diaudit
+- Propensitas alokasi dicatat per eksperimen (nba_allocation.json) untuk evaluasi off-policy
+- Member yang mulai menjauh tetap diatur arbitrase WBK; semua mesin aksi berjalan paralel tanpa slot
+
+**Yang harus dikerjakan**
+
+- [ ] Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata
+- [ ] Evaluasi off-policy dan pilihan tanpa aksi di luar global holdout
+- [ ] Mesin lain (RPL, LOY, dan seterusnya) masuk saat dibangun
 
 **Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
 

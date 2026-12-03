@@ -1,0 +1,74 @@
+import copy
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from hp.application.decision_engine import DecisionEngine
+from hp.domain.contact import nba
+from hp.domain.sales.transactions import prepare_lines
+from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
+from hp.infrastructure.synthetic import generator as synthetic
+
+ROOT = Path(__file__).resolve().parents[1]
+load = lambda n: json.loads((ROOT / "config" / n).read_text(encoding="utf-8"))
+BASE, CMP, DSC, GOV = load("pilot_config.json"), load("complement_config.json"), load("discovery_config.json"), \
+    load("governance.json")
+R = nba.rules(GOV)
+AS_OF = pd.Timestamp("2026-06-01")
+
+
+def test_allocation_is_stable_within_period_and_follows_weights():
+    ids = [f"M{i}" for i in range(20000)]
+    progs = ["promotion", "complement", "discovery", "bundle", "winback"]
+    a = nba.allocate(ids, b"nba", AS_OF, R, progs)
+    b = nba.allocate(ids, b"nba", AS_OF + pd.Timedelta(days=1), R, progs)
+    c = nba.allocate(ids, b"nba", AS_OF + pd.Timedelta(days=R["period_days"] * 2), R, progs)
+    assert (a["program"] == b["program"]).all() and (a["program"] != c["program"]).any()
+    share = a["program"].value_counts(normalize=True)
+    assert set(share.index) == {"promotion", "complement", "discovery", "bundle"}
+    assert abs(share["promotion"] - 0.4) < 0.02 and abs(share["bundle"] - 0.2) < 0.02
+    assert a.loc[a["program"] == "promotion", "propensity"].eq(0.4).all()
+
+
+def test_shares_renormalise_to_running_programs_and_apply_blocks_others():
+    assert nba.shares(R["weights"], ["promotion", "complement"]) == pytest.approx({"promotion": 2 / 3, "complement": 1 / 3})
+    elig = pd.DataFrame({"account_id": [f"M{i}" for i in range(1000)], "eligible": True, "ineligible_reason": ""})
+    out = nba.apply(elig, "complement", b"nba", AS_OF, R, ["promotion", "complement"])
+    kept = out["eligible"].mean()
+    assert 0.28 < kept < 0.39 and (out.loc[~out["eligible"], "ineligible_reason"] == nba.OTHER_ACTION).all()
+    assert nba.apply(elig, "promotion", b"nba", AS_OF, R, ["promotion"]).equals(elig)
+    assert nba.apply(elig, "winback", b"nba", AS_OF, R, ["promotion", "winback"]).equals(elig)
+
+
+@pytest.fixture(scope="module")
+def data():
+    ds = synthetic.generate(n_accounts=4000, seed=5)
+    lines, info = prepare_lines(ds["lines"], ds["products"])
+    return ds, lines, info
+
+
+def test_engines_share_active_members_without_slots(data, tmp_path):
+    ds, lines, info = data
+    gov = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False, "max_candidate_categories": 4,
+           "complement": {**GOV["complement"], "min_lift": 0.0, "max_pairs": 3},
+           "nba": {**GOV["nba"], "weights": {"promotion": 0.5, "complement": 0.5}}}
+    progs = ("promotion", "complement")
+    st = {"prm": FileEngineStorage(tmp_path / "prm"), "cmp": FileEngineStorage(tmp_path / "cmp")}
+    cfgs = {"prm": BASE, "cmp": CMP}
+    ids = {}
+    for k in ("prm", "cmp"):
+        e = DecisionEngine(st[k], copy.deepcopy(cfgs[k]), gov, b"nba",
+                           peers=tuple(v for j, v in st.items() if j != k), programs=progs)
+        r = e.step(ds, lines, info, AS_OF)
+        assert r["action"] == "LAUNCH", (k, r)
+        run = Path(e.state["active"]["plan_dir"])
+        ids[k] = set(pd.read_csv(run / "id_mapping_RESTRICTED.csv", dtype=str)["account_id"])
+        alloc = json.loads((run / "nba_allocation.json").read_text(encoding="utf-8"))
+        assert alloc["propensity"] == pytest.approx(0.5) and alloc["programs"] == sorted(progs)
+        assert e.state["program"] == ("promotion" if k == "prm" else "complement")
+    assert not ids["prm"] & ids["cmp"]
+    a = nba.allocate(sorted(ids["prm"] | ids["cmp"]), b"nba", AS_OF, nba.rules(gov), progs).set_index("account_id")
+    assert (a.loc[sorted(ids["prm"]), "program"] == "promotion").all()
+    assert (a.loc[sorted(ids["cmp"]), "program"] == "complement").all()

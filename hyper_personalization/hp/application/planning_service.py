@@ -22,7 +22,7 @@ def critical_value(base_cfg: dict) -> float:
 def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, secret: bytes, c: str, ex,
              crit: float, extra: dict | None = None) -> tuple[dict, dict | None]:
     a = base_cfg["analysis"]
-    tag = {k: v for k, v in (extra or {}).items() if k != "cfg"}
+    tag = {k: v for k, v in (extra or {}).items() if k not in ("cfg", "offer")}
     if ex == "ALL":
         return {"category": c, **tag, "status": "excluded (hasil siklus sebelumnya / produksi)"}, None
     eco = category_economics(lines, as_of, c)
@@ -37,6 +37,7 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
     cfg["offer"].update({"category": c, "discount_pct": d, "max_units_per_voucher": gov["max_units_per_voucher"],
                          "funding_source": cfg["offer"].get("funding_source") or "retailer",
                          "variable_cost_per_assigned_account": gov["variable_cost_per_assigned_account_rp"]})
+    cfg["offer"].update((extra or {}).get("offer", {}))
     cfg["eligibility"]["global_holdout_share"] = gov.get("global_holdout_share")
     hist, mh, scored0, m0 = historical_frame_full(ds, lines, cfg, as_of, secret)
     N = int(m0["n_eligible"])
@@ -58,7 +59,7 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
     lift = float(gov.get("assumed_max_category_lift", 1.0))
     targets = scored0.loc[scored0["eligible"] & (scored0["s_flag"] == 1), "account_id"]
     upper = upper_bound.effect(lines, targets, c, as_of, cfg["windows"]["treatment_days"], d,
-                               gov["max_units_per_voucher"])
+                               gov["max_units_per_voucher"], new_trip=bool((extra or {}).get("upper_new_trip", True)))
     factor = (extra or {}).get("upper_factor")
     if factor is not None:
         plausible, capped = float(factor) * upper, False

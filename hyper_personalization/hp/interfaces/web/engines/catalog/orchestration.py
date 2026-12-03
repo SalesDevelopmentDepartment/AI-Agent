@@ -29,7 +29,7 @@ MODULES = [
         deps=["c360"],
     ),
     module(
-        "nba", "NBA", "Next Best Action", "orchestration", 5, "planned",
+        "nba", "NBA", "Next Best Action", "orchestration", 5, "partial",
         question="Dari semua aksi yang tersedia, tindakan mana yang terbaik untuk setiap member hari ini?",
         summary="Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin-mesin lain, termasuk pilihan tanpa aksi.",
         metric="Nilai kebijakan vs aksi tunggal terbaik", channel="Semua kanal",
@@ -38,6 +38,13 @@ MODULES = [
         flow=[("Kandidat aksi", "Aksi dari semua mesin, termasuk tanpa aksi."), ("Arbitrase", "Satu aksi per member per periode."),
               ("Eksplorasi", "Sebagian keputusan diacak dengan probabilitas tercatat."), ("Evaluasi", "Off-policy & holdout.")],
         source=["Dokumen §8.1–8.4", "Kesepakatan: Tahap 5, tabel efek segmen × aksi dari eksperimen"],
+        built=["Alokasi satu mesin aksi per member aktif per periode (91 hari) secara acak berbobot (governance nba), "
+               "berbasis HMAC sehingga stabil dan dapat diaudit",
+               "Propensitas alokasi dicatat per eksperimen (nba_allocation.json) untuk evaluasi off-policy",
+               "Member yang mulai menjauh tetap diatur arbitrase WBK; semua mesin aksi berjalan paralel tanpa slot"],
+        pending=["Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata",
+                 "Evaluasi off-policy dan pilihan tanpa aksi di luar global holdout",
+                 "Mesin lain (RPL, LOY, dan seterusnya) masuk saat dibangun"],
         deps=["contact", "promotion", "replenishment", "winback", "complement", "discovery", "loyalty"],
     ),
     module(

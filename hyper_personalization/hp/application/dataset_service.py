@@ -5,9 +5,12 @@ import math
 
 import pandas as pd
 
+from hp.domain.bundle import policy as bundle
 from hp.domain.complement import policy as complement
-from hp.domain.contact import arbitration
+from hp.domain.contact import arbitration, nba
 from hp.domain.customer import features
+from hp.domain.discovery import policy as discovery
+from hp.domain.discovery import similarity
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
@@ -62,6 +65,19 @@ def visit_features(lines: pd.DataFrame, as_of, shrink_k: float = 3.0, lookback_d
     return _VISIT_CACHE[key]
 
 
+_SIM_CACHE: dict = {}
+
+
+def discovery_model(lines: pd.DataFrame, as_of, lookback_days: int = 365) -> tuple[pd.DataFrame, pd.DataFrame]:
+    key = (id(lines), len(lines), str(pd.Timestamp(as_of)), lookback_days)
+    if key not in _SIM_CACHE:
+        if len(_SIM_CACHE) > 8:
+            _SIM_CACHE.clear()
+        m = similarity.share_matrix(lines, as_of, lookback_days)
+        _SIM_CACHE[key] = (m, similarity.category_similarity(m))
+    return _SIM_CACHE[key]
+
+
 def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataFrame, as_of, wb: bool) -> pd.DataFrame:
     r = ds.get("arbitration")
     if not r or not r.get("enabled", True):
@@ -88,11 +104,31 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         rules = {**cfg["eligibility"], "full_gain_ratio": t["overdue_gain"]["full_from"]}
         catf = complement.score_frame(anchor, comp, rules)
         elig = complement.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), rules, anchor, comp)
+    elif bundle.is_bundle(cfg):
+        comp, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
+                                                 t["affinity_lookback_days"])
+        anchor, _ = features.category_features(lines, as_of, bundle.anchor_of(cfg), t["interval_shrinkage_k"],
+                                               t["affinity_lookback_days"])
+        rate = bundle.together_rate(lines, as_of, bundle.anchor_of(cfg), cfg["offer"]["category"],
+                                    t["affinity_lookback_days"])
+        rules = {**cfg["eligibility"], "full_gain_ratio": t["overdue_gain"]["full_from"]}
+        catf = bundle.score_frame(anchor, comp, rate, rules)
+        elig = bundle.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), rules, anchor, comp, rate)
+    elif discovery.is_discovery(cfg):
+        target, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
+                                                   t["affinity_lookback_days"])
+        m, sim = discovery_model(lines, as_of, t["affinity_lookback_days"])
+        catf = discovery.score_frame(target, similarity.scores(m, sim, cfg["offer"]["category"]),
+                                     t["overdue_gain"]["full_from"])
+        elig = discovery.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"],
+                                     target)
     else:
         catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
         elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
     elig = _arbitrate(elig, ds, lines, acct, as_of, winback.is_winback(cfg))
+    if ds.get("nba") and not winback.is_winback(cfg):
+        elig = nba.apply(elig, cfg.get("program") or "promotion", secret, as_of, ds["nba"], ds["nba"]["programs"])
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
@@ -125,9 +161,9 @@ _HIST_CACHE: dict = {}
 
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
-           json.dumps(ds.get("arbitration"), sort_keys=True),
+           json.dumps(ds.get("arbitration"), sort_keys=True), json.dumps(ds.get("nba"), sort_keys=True),
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program"),
-                       cfg.get("complement")],
+                       cfg.get("complement"), cfg.get("bundle")],
                       sort_keys=True))
     if key not in _HIST_CACHE:
         if len(_HIST_CACHE) > 256:

@@ -64,7 +64,7 @@ Kanal aktivasi pertama: App menayangkan offer dan Buy It Again, lalu mencatat se
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/jrn-journey` |
 | Ukuran keberhasilan | Conversion & revenue per sesi |
@@ -92,6 +92,18 @@ Personalisasi tampilan dan urutan konten di App atau e-commerce, termasuk pencar
 
 - Urutan konten per pelanggan
 - Shopping list personal
+
+**Sudah dibangun**
+
+- Urutan kategori beranda per member: porsi belanja terbaru (half-life) + skor discovery (hp journey)
+- Backtest NDCG@K urutan personal vs populer dari transaksi 28 hari berikutnya (hp backtest-journey)
+- Shopping list memakai Buy It Again yang sudah ada
+
+**Yang harus dikerjakan**
+
+- [ ] Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi
+- [ ] Uji A/B tampilan personal vs umum di App
+- [ ] Pencarian semantik
 
 **Pemicu untuk mulai:** Event digital per sesi tercatat dan aksi rekomendasi Tahap 4 terbukti bernilai.
 
