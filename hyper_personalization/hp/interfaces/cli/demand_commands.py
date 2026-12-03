@@ -13,7 +13,10 @@ def cmd_demand_forecast(a):
     _, lines, _ = load_source(a)
     res, out = demand_service.run(lines, a.as_of, a.weeks)
     dest = Path(a.out)
+    sku = res.pop("sku_forecast", None)
     write_text(dest / demand_service.RESULT_FILE, to_json(res))
+    if sku is not None and len(sku):
+        sku.to_csv(dest / demand_service.SKU_FORECAST_FILE, index=False)
     if len(out):
         out.to_csv(dest / demand_service.FORECAST_FILE, index=False)
     md = demand_service.report(res)

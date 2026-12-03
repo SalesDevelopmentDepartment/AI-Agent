@@ -39,10 +39,28 @@ def allocate(ids, secret: bytes, as_of, r: dict, programs) -> pd.DataFrame:
     return pd.DataFrame({"account_id": ids, "program": chosen, "propensity": [s[c] for c in chosen]})
 
 
-def apply(elig: pd.DataFrame, own: str, secret: bytes, as_of, r: dict, programs) -> pd.DataFrame:
+def allocate_by_segment(ids, segments, secret: bytes, as_of, r: dict, programs, seg_weights: dict) -> pd.DataFrame:
+    ids = pd.Series(list(map(str, ids)), dtype=object)
+    segments = pd.Series(list(segments), index=ids.index).astype(str)
+    out = allocate(ids, secret, as_of, r, programs)
+    for seg, w in seg_weights.items():
+        m = (segments == seg).to_numpy()
+        s = shares(w, programs)
+        if not m.any() or not s:
+            continue
+        sub = allocate(ids[m], secret, as_of, {**r, "weights": s}, programs)
+        out.loc[m, ["program", "propensity"]] = sub[["program", "propensity"]].to_numpy()
+    return out
+
+
+def apply(elig: pd.DataFrame, own: str, secret: bytes, as_of, r: dict, programs,
+          segments: pd.Series | None = None) -> pd.DataFrame:
     if own not in shares(r["weights"], programs) or len(shares(r["weights"], programs)) < 2:
         return elig
-    a = allocate(elig["account_id"], secret, as_of, r, programs)
+    if r.get("segment_weights") and segments is not None:
+        a = allocate_by_segment(elig["account_id"], segments, secret, as_of, r, programs, r["segment_weights"])
+    else:
+        a = allocate(elig["account_id"], secret, as_of, r, programs)
     hit = elig["eligible"].to_numpy(bool) & (a["program"].to_numpy(object) != own)
     out = elig.copy()
     out.loc[hit, "eligible"] = False

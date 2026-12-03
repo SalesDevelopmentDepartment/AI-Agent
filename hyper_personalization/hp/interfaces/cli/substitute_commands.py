@@ -18,8 +18,9 @@ def _inventory(a):
 
 def cmd_substitutes(a):
     t = time.time()
-    _, lines, _ = load_source(a)
-    alts = substitute_service.recommend(lines, a.as_of, substitute_service.rules(load_config(a.governance)), _inventory(a))
+    ds, lines, _ = load_source(a)
+    alts = substitute_service.recommend(lines, a.as_of, substitute_service.rules(load_config(a.governance)), _inventory(a),
+                                        ds.get("products"))
     out = Path(a.out) / substitute_service.ALT_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     alts.to_csv(out, index=False)
@@ -28,8 +29,9 @@ def cmd_substitutes(a):
 
 def cmd_backtest_substitute(a):
     t = time.time()
-    _, lines, _ = load_source(a)
-    res = substitute_service.backtest(lines, a.as_of, substitute_service.rules(load_config(a.governance)))
+    ds, lines, _ = load_source(a)
+    res = substitute_service.backtest(lines, a.as_of, substitute_service.rules(load_config(a.governance)),
+                                      products=ds.get("products"))
     out = Path(a.out)
     write_text(out / substitute_service.RESULT_FILE, to_json(res))
     md = substitute_service.report(res)

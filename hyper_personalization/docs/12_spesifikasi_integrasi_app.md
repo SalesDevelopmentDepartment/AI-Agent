@@ -46,6 +46,17 @@ voucher untuk satu member.
 | `valid_from` | tanggal `YYYY-MM-DD` | `2026-12-15` | Hari pertama berlaku |
 | `valid_to` | tanggal `YYYY-MM-DD` | `2026-12-28` | Hari terakhir berlaku (inklusif) |
 
+Kolom tambahan yang muncul pada mesin tertentu (boleh diabaikan bila tidak dipakai):
+
+| Kolom | Mesin | Arti |
+|---|---|---|
+| `arm` | WBK, LOY | Lengan perlakuan. `message_only`: kirim notifikasi tanpa voucher (`discount_pct` 0, jangan buat voucher di POS). `voucher`: pada LOY berarti diskon biasa, bukan poin |
+| `send_date`, `send_hour`, `timing_arm`, `push_capped` | semua | Jadwal kirim dari TCH; `push_capped` berarti member sudah mencapai batas push sehingga dikirim in-app |
+| `sku_hint` | CMP | SKU pelengkap yang disarankan untuk ditampilkan bersama voucher |
+| `routine_sku`, `routine_sku_in_stock` | RPL, LOY | SKU yang biasa dibeli member dan ketersediaannya di toko utama |
+| `brand_hint` | DSC | Merek yang disarankan di kategori baru |
+| `bundle_skus`, `bundle_price`, `bundle_regular_price` | BND | Pasangan SKU paket dan harga paket vs harga normal |
+
 Cara pengiriman disepakati bersama, dengan urutan pilihan berikut:
 
 1. **Jalur sinkron voucher loyalty yang sudah ada.** `voucher_id` dipakai sebagai `VOUCHER_CODE`. Hasil sinkron
@@ -102,6 +113,10 @@ File CSV harian (atau API, bila lebih mudah), satu baris per event:
 | `event_key` | teks unik | `V-3FA81C0D92BE|viewed|1` | Kunci unik agar pengiriman ulang tidak tercatat ganda |
 
 Cukup kirim event `viewed` pertama per voucher. Event `redeemed` tidak perlu dikirim karena dibaca dari POS.
+
+File diimpor oleh mesin dengan `hp import-app-events --input <file.csv>`. Baris dengan voucher, event, kanal, atau
+waktu (tanpa zona waktu) yang tidak valid ditolak dan ditulis ke file penolakan; `event_key` yang sudah pernah
+diimpor diabaikan.
 
 ### 2.2 Opt-out dan komplain
 

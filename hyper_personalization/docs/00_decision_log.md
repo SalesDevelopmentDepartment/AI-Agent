@@ -288,3 +288,24 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-12-03: AST dibangun dengan LLM lokal di server internal (Ollama: qwen3:14b dan bge-m3), sesuai prinsip
   tanpa layanan berbayar. LLM hanya memahami dan merangkai; produk, harga, dan penawaran berasal dari data
   internal, dan ada cadangan tanpa LLM. Nama produk menunggu nama kolom di core.dim_item (product_name_column).
+- 2026-12-03: Kepemilikan SEG, AFF, TIM, CLV, PRP, MIN, dan STO dipindahkan dari Adi ke Tristan atas persetujuan
+  Adi; C36, RDY, PRV, dan OPS tetap milik Adi. Ketujuhnya dibangun dengan backtest terhadap pembanding sederhana
+  (docs/23). PRP mengalahkan skor targeting dalam memprediksi pembelian, tetapi tidak menggantikan targeting karena
+  peluang beli tinggi berarti subsidi; PRP diuji sebagai pembatas lewat eksperimen. Output CLI dibuat tahan
+  terhadap konsol Windows yang tidak mendukung semua karakter.
+- 2026-12-03: Status modul di katalog kini otomatis: "Sudah dibangun" bila semua item pengembangan selesai. Item
+  yang menunggu pihak luar (data, integrasi, hasil eksperimen nyata) dipindah ke daftar "Menunggu pihak luar" dan
+  tidak menghalangi status tersebut. Semua 37 item pengembangan yang tersisa diselesaikan (docs/24).
+- 2026-12-03: Model lanjutan hanya dipakai bila menang di backtest yang sama: BG/NBD + Gamma-Gamma untuk CLV,
+  Kaplan-Meier untuk TIM, gradient boosting dan efek libur untuk PUR. PRP dikalibrasi (Platt) dan tersedia sebagai
+  pembatas targeting lewat governance `propensity_exclusion`, default mati sampai dibuktikan eksperimen.
+- 2026-12-03: Pembelajaran kebijakan (`hp learn-policy`) dibangun dari outcome eksperimen yang kini disimpan saat
+  evaluasi: tabel efek segmen × mesin, T-learner dengan Qini, IPS, Thompson sampling, dan optimasi diskon per segmen
+  dalam plafon. Hasilnya baru dipakai mesin bila governance `nba.mode` diubah ke `value` atau `adaptive`; default
+  `weighted` agar perilaku mesin tidak berubah sebelum ada eksperimen nyata yang selesai.
+- 2026-12-03: Lengan tambahan diacak di antara penerima tanpa mengubah estimasi utama: WBK pesan tanpa voucher (30%),
+  LOY poin vs voucher diskon (50:50). Holdout Buy It Again 10% untuk mengukur nilai rekomendasi. Batas push per
+  periode di TCH; member di atas batas dikirim in-app.
+- 2026-12-03: Halaman UI generik untuk mesin aksi (CMP dan DSC secara default) dan bagian CMP/DSC di sim-proof.
+  Dunia simulasi memodelkan respons per jenis program (pengingat, poin, bundle, jadwal personal) dengan parameter
+  per skenario. scipy dan scikit-learn ditambahkan sebagai dependensi.

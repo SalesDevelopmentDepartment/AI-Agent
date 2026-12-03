@@ -13,8 +13,8 @@ Rujukan dokumen strategi: Dokumen §2.10–2.11. Jumlah modul: 4.
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/min-merch-insight` |
 | Ukuran keberhasilan | Akurasi sinyal & adopsi oleh tim |
 | Kanal atau pemakai | Laporan internal |
@@ -42,6 +42,12 @@ Laporan otomatis tentang pergeseran segmen, kategori yang tumbuh atau melemah, p
 - Insight mingguan untuk Merchandising
 - Peringatan perubahan signifikan
 
+**Sudah dibangun**
+
+- Perubahan mingguan penetrasi kategori dan belanja per pembeli, 4 vs 12 minggu dengan uji antar minggu (hp merch-insight)
+- Rincian perubahan per divisi dan per segmen pelanggan untuk kategori yang berubah
+- Pengiriman rutin setiap Senin lewat kanal alert (outbox, webhook, email) dari run harian
+
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
 **Dasar kesepakatan**
@@ -54,8 +60,8 @@ Laporan otomatis tentang pergeseran segmen, kategori yang tumbuh atau melemah, p
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/sto-store-ops` |
 | Ukuran keberhasilan | Stockout pada SKU yang diuji |
 | Kanal atau pemakai | Laporan internal |
@@ -85,10 +91,11 @@ Rencana stok per toko untuk SKU yang diuji, pola pelanggan per toko, dan peluang
 **Sudah dibangun**
 
 - Rencana stok per toko di paket tindakan promosi
+- Pola pelanggan per toko: komposisi segmen dan kategori dengan penetrasi di bawah jaringan (hp store-insight)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Pola pelanggan dan peluang lokal per toko
+- Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -102,7 +109,7 @@ Rencana stok per toko untuk SKU yang diuji, pola pelanggan per toko, dan peluang
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/pur-demand` |
 | Ukuran keberhasilan | Akurasi forecast vs metode saat ini |
@@ -134,12 +141,12 @@ Agregat dari perilaku pelanggan dan rencana aksi mesin untuk forecasting. Foreca
 - Agregasi unit kategori x toko x minggu
 - Tiga metode: minggu yang sama tahun lalu, rata-rata 4 minggu, regresi lag; dipilih otomatis lewat backtest WAPE 8 minggu
 - Forecast 4 minggu untuk Purchasing (hp demand-forecast)
+- Efek libur (Ramadan, menjelang Lebaran, minggu Lebaran, akhir tahun) dan forecast 50 SKU terlaris (purchasing__sku_demand_forecast.csv)
+- Gradient boosting gabungan semua deret dibandingkan pada backtest yang sama; metode terbaik dipilih otomatis
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Pembanding forecast yang dipakai Purchasing saat ini
-- [ ] Tingkat SKU dan efek promo/libur
-- [ ] Gradient boosting bila mengalahkan metode sederhana
+- Pembanding forecast yang dipakai Purchasing saat ini
 
 **Pemicu untuk mulai:** Tim Purchasing siap memakai sinyal dan memiliki pembanding forecast saat ini.
 
@@ -154,7 +161,7 @@ Agregat dari perilaku pelanggan dan rencana aksi mesin untuk forecasting. Foreca
 | | |
 |---|---|
 | Tahap | 5 · Next Best Action |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/exe-economics` |
 | Ukuran keberhasilan | Incremental gross profit total |
@@ -189,12 +196,12 @@ KPI bisnis incremental lintas mesin: kontribusi tambahan, biaya diskon, retensi,
 - Platform Decision Intelligence ini
 - Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, dengan batas bawah CI untuk business case
 - Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, retensi aktif 28 hari, kontribusi per Rp1 diskon, dan eksposur voucher maksimum
+- Nilai kumulatif semua kebijakan produksi lintas mesin aksi vs global holdout, dengan rincian per mesin (hp executive)
+- CLV 90 hari, nilai member yang menurun, dan CLV produksi vs holdout di ringkasan eksekutif
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi
-- [ ] Diskon dari voucher yang benar-benar ditukar (butuh promo_id POS)
-- [ ] CLV dalam ringkasan eksekutif (butuh model churn)
+- promo_id POS untuk diskon yang benar-benar ditukar
 
 **Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
 

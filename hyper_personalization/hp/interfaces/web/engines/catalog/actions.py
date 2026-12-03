@@ -30,7 +30,10 @@ MODULES = [
                "perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL",
                "Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun "
                "tidak mencapai MDE) tidak diluncurkan"],
-        pending=["Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)", "Pilot live pertama"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)",
+                 "Pilot live pertama"],
         deps=["c360", "readiness", "affinity", "timing", "experiment"],
     ),
     module(
@@ -46,8 +49,11 @@ MODULES = [
                "Backtest berjalan vs rekomendasi populer: 8 titik potong dua mingguan, half-life dipilih di periode "
                "tuning lalu diuji di periode setelahnya, CI dengan SE per member (uv run hp backtest-bia)",
                "Hasil backtest di halaman modul",
-               "Mesin mengulang backtest setiap 28 hari dan daftar Buy It Again di paket App memakai half-life terpilih"],
-        pending=["Dievaluasi sebagai keputusan, bukan daftar statis"],
+               "Mesin mengulang backtest setiap 28 hari dan daftar Buy It Again di paket App memakai half-life terpilih",
+               "Holdout Buy It Again (governance bia_holdout_share): sebagian account tidak diberi rekomendasi, nilainya diukur di laporan evaluasi"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["timing"],
     ),
     module(
@@ -63,11 +69,13 @@ MODULES = [
                "biasanya; skor = afinitas x bobot jatuh tempo",
                "Pengingat tanpa diskon lewat notifikasi in-app atau push (TCH); eksposur diskon nol",
                "Efek realistis = batas atas (satu pembelian tambahan, tanpa biaya diskon) x asumsi porsi terdorong",
-               "Langkah replenishment di run harian dan porsi NBA, termasuk mode simulasi"],
-        pending=["SKU rutin per member (bukan hanya kategori) dan cek ketersediaan stok",
-                 "Model respons simulasi untuk pengingat tanpa diskon (tahap simulasi terpadu)",
-                 "Pilot live setelah integrasi notifikasi App"],
+               "Langkah replenishment di run harian dan porsi NBA, termasuk mode simulasi",
+               "SKU rutin per member di payload dan cek ketersediaan di toko utama (routine_sku, routine_sku_in_stock)",
+               "Model respons simulasi untuk pengingat tanpa diskon (reminder_log_odds per skenario, biaya nol)"],
         source=["Dokumen §2.3, §8.1 send a reminder", "Kesepakatan: aksi tanpa diskon yang paling murah, Tahap 4"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["timing", "experiment", "contact"],
     ),
     module(
@@ -92,10 +100,11 @@ MODULES = [
                "Laporan pembuktian sim-proof: WBK dibandingkan dengan promo massal, acak, dan bertarget tanpa uji "
                "pada populasi member yang mulai menjauh",
                "Halaman mesin di UI: ringkasan keputusan, audiens yang mulai menjauh, evaluasi tingkat diskon dengan "
-               "batas atas, dan riwayat"],
-        pending=[
-                 "Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding",
-                 "Pilot live setelah integrasi App"],
+               "batas atas, dan riwayat",
+               "Lengan pesan tanpa voucher untuk 30% penerima (config arms), dibandingkan dengan voucher dan kontrol di laporan evaluasi"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["churn", "experiment", "contact"],
     ),
     module(
@@ -116,10 +125,12 @@ MODULES = [
                "Perencanaan per pasangan jangkar-pelengkap memakai evaluasi kandidat PRM",
                "Efek realistis = batas atas voucher x asumsi porsi terdorong (governance complement), karena target "
                "belum membeli pelengkap sehingga kontribusi kategorinya mendekati nol",
-               "Langkah complement di run harian, termasuk mode simulasi (outputs/simulation_complement)"],
-        pending=["Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF)",
-                 "Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)",
-                 "Pilot live setelah integrasi App"],
+               "Langkah complement di run harian, termasuk mode simulasi (outputs/simulation_complement)",
+               "SKU pelengkap yang disarankan di payload (sku_hint)",
+               "Bagian CMP di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["affinity", "experiment", "contact"],
     ),
     module(
@@ -137,11 +148,14 @@ MODULES = [
         built=["Matriks porsi belanja kategori dan kemiripan kategori (kosinus)",
                "Perencanaan per kategori tujuan memakai evaluasi kandidat PRM; efek realistis = batas atas x "
                "asumsi porsi terdorong (governance discovery)",
-               "Langkah discovery di run harian, termasuk mode simulasi (outputs/simulation_discovery)"],
-        pending=["Kemiripan tingkat SKU dan atribut produk (bersama AFF)",
-                 "Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)",
-                 "Pilot live setelah integrasi App"],
+               "Langkah discovery di run harian, termasuk mode simulasi (outputs/simulation_discovery)",
+               "Saran merek per member di payload (brand_hint): merek yang sudah dibeli member dan tersedia di kategori baru, atau merek terpopuler",
+               "Bagian DSC di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)"],
         source=["Dokumen §2.1, §5.2 collaborative & content-based", "Kesepakatan: Tahap 4, mengatasi masalah rekomendasi yang sudah jelas"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)",
+                 "Nama produk dari core.dim_item (product_name_column)"],
         deps=["affinity", "experiment", "contact"],
     ),
     module(
@@ -156,13 +170,15 @@ MODULES = [
         built=[
                "Poin sebagai pengganti diskon untuk pembeli rutin yang mendekati jadwal belinya (targeting RPL)",
                "Biaya poin = persen poin x porsi poin yang ditukar (governance loyalty.redemption_share)",
-               "Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA"],
-        pending=[
-                 "Sistem poin di App dan pencatatan poin per member",
-                 "Seleksi berbasis efek diskon rendah per segmen setelah ada hasil eksperimen voucher",
-                 "Uji tiga lengan: poin vs voucher vs kontrol"],
+               "Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA",
+               "Uji tiga lengan: poin vs voucher diskon vs kontrol (config arms), selisih poin dan voucher dilaporkan",
+               "Model respons simulasi untuk poin: nilai yang dirasakan dan biaya poin terpisah (points_perceived_value, points_cost_ratio)"],
         source=["Dokumen §8.1 give an offer (loyalty point), §8.3 propensity tinggi uplift rendah", "Kesepakatan: action catalog Tahap 4"],
         trigger="Sistem poin dapat diberikan dan dicatat per member melalui App.",
+        pending=[],
+        blocked=[
+                 "Sistem poin di App dan pencatatan poin per member",
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["promotion", "experiment", "contact"],
     ),
     module(
@@ -176,13 +192,15 @@ MODULES = [
         built=[
                "Pasangan SKU pengganti per kategori: sering dibeli bergantian oleh member yang sama, jarang dalam satu keranjang",
                "Tiga alternatif untuk SKU favorit setiap member; SKU yang stoknya habis dibuang bila data stok tersedia (hp substitutes)",
-               "Backtest: ketepatan alternatif saat member pindah SKU vs SKU terpopuler di kategori (hp backtest-substitute)"],
-        pending=[
-                 "Data stok store-SKU harian yang andal untuk memicu rekomendasi saat SKU habis",
-                 "Uji di App: alternatif vs tanpa rekomendasi",
-                 "Atribut produk (merek, ukuran) untuk kemiripan"],
+               "Backtest: ketepatan alternatif saat member pindah SKU vs SKU terpopuler di kategori (hp backtest-substitute)",
+               "Preferensi merek yang sama untuk pasangan pengganti (same_brand_boost) dengan pembanding di backtest"],
         source=["Dokumen §5.2 substitution, §8.1 recommend a substitute, §8.3 stok rendah"],
         trigger="Data stok store-SKU harian andal dan pasangan substitusi tervalidasi.",
+        pending=[],
+        blocked=[
+                 "Data stok store-SKU harian yang andal",
+                 "Integrasi App oleh vendor (spesifikasi docs/12)",
+                 "Nama produk dari core.dim_item (product_name_column)"],
         deps=["affinity", "experiment"],
     ),
     module(
@@ -201,10 +219,14 @@ MODULES = [
                "Perencanaan per pasangan memakai evaluasi kandidat PRM; batas atas tanpa kunjungan baru (bundle "
                "menambah isi keranjang, bukan kunjungan)",
                "Kolom bundle_with di payload dan instruksi POS di paket tindakan",
-               "Langkah bundle di run harian, termasuk mode simulasi (outputs/simulation_bundle)"],
-        pending=["Bundle lintas SKU dengan harga paket", "Model respons simulasi khusus bundle (tahap simulasi terpadu)",
-                 "Pilot live setelah integrasi App dan aturan POS"],
+               "Langkah bundle di run harian, termasuk mode simulasi (outputs/simulation_bundle)",
+               "Pasangan SKU paket dan harga paket vs harga normal di payload (bundle_skus, bundle_price)",
+               "Model respons simulasi khusus bundle: konversi hanya bila kategori jangkar ikut dibeli (bundle_attach)"],
         source=["Dokumen §2.7", "Kesepakatan: Tahap 6"],
+        pending=[],
+        blocked=[
+                 "Integrasi App oleh vendor (spesifikasi docs/12)",
+                 "Aturan diskon bundle di POS"],
         deps=["complement", "experiment"],
     ),
     module(
@@ -218,12 +240,13 @@ MODULES = [
         built=[
                "Promo supplier dibaca dari config/supplier_config.json (supplier.promos) dengan porsi pendanaan",
                "Gate relevansi dan aturan keputusan sama dengan offer internal; margin dan batas atas memakai porsi diskon yang ditanggung PEPITO",
-               "Kolom supplier, supplier_promo_id, funded_share di payload; langkah supplier di run harian dan NBA"],
-        pending=[
-                 "Data pendanaan supplier per promo dari sistem promosi",
-                 "Laporan kinerja per supplier"],
+               "Kolom supplier, supplier_promo_id, funded_share di payload; langkah supplier di run harian dan NBA",
+               "Laporan kinerja per supplier: promo diuji/belum, keputusan, kontribusi bersih per member, dan dana supplier maksimum (hp supplier-report)"],
         source=["Kesepakatan: relevance gate untuk promo supplier, mencegah konflik kepentingan"],
         trigger="Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU.",
+        pending=[],
+        blocked=[
+                 "Data pendanaan supplier per promo dari sistem promosi"],
         deps=["promotion", "experiment"],
     ),
     module(
@@ -239,10 +262,13 @@ MODULES = [
                "Kanal push bila push aktif dan token perangkat valid, selain itu in-app",
                "Uji jadwal personal vs tetap di dalam kelompok penerima (HMAC per eksperimen), dibandingkan dari "
                "tingkat penukaran; tidak mengganggu estimand utama eksperimen",
-               "Kolom timing_arm, send_date, send_hour, channel di payload dan instruksi App di paket tindakan"],
-        pending=["Respons per jam dan per kanal dari exposure log setelah App mengirim event",
-                 "Biaya kanal dan frequency cap per kanal", "Model respons simulasi untuk efek waktu"],
+               "Kolom timing_arm, send_date, send_hour, channel di payload dan instruksi App di paket tindakan",
+               "Biaya dan batas push per periode per kanal (governance timing_channel.channels); member di atas batas dialihkan ke in-app, biaya kanal di finance__channel_cost.json",
+               "Model respons simulasi untuk waktu kirim: jadwal personal menaikkan peluang voucher dilihat (personal_timing_view_boost)"],
         trigger="Exposure log telah berjalan dan lebih dari satu kanal berizin tersedia.",
+        pending=[],
+        blocked=[
+                 "Event exposure per jam dan kanal dari App"],
         deps=["exposure", "contact"],
     ),
 ]

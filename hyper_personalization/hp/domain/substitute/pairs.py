@@ -45,6 +45,18 @@ def substitute_pairs(lines: pd.DataFrame, as_of, lookback_days: int = 365, max_s
     return pd.concat(out, ignore_index=True).sort_values(["sku", "score"], ascending=[True, False])[cols]
 
 
+def brand_boost(pairs: pd.DataFrame, products: pd.DataFrame | None, boost: float) -> pd.DataFrame:
+    out = pairs.copy()
+    if products is None or "brand" not in products.columns or out.empty:
+        out["same_brand"] = False
+        return out
+    brand = products.set_index(products["sku"].astype(str))["brand"]
+    a, b = out["sku"].astype(str).map(brand), out["substitute"].astype(str).map(brand)
+    out["same_brand"] = (a == b) & a.notna()
+    out["score"] = out["score"] * np.where(out["same_brand"], 1.0 + boost, 1.0)
+    return out
+
+
 def favourite_skus(lines: pd.DataFrame, as_of, lookback_days: int = 180, top: int = 3) -> pd.DataFrame:
     w = _window(lines, as_of, lookback_days)
     f = w.groupby(["account_id", "sku"]).agg(category=("category", "first"), days=("date", "nunique")).reset_index()

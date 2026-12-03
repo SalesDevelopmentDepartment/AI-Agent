@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pandas as pd
 
+from hp.domain.assistant import grounding
 from hp.domain.assistant import intent as intents
 from hp.domain.assistant import search
 from hp.domain.recommendation.buy_it_again import recommend
@@ -115,9 +116,26 @@ class Assistant:
                 method = "llm" if answer else method
             except Exception:
                 answer = None
+        g = grounding.check(answer, f["items"], self.products["text"].tolist()) if answer else None
+        if g is not None and not g["grounded"]:
+            answer, method = None, "template_guard"
         if answer is None:
             answer = template(f)
-        return {**f, "answer": answer, "answer_method": method}
+        return {**f, "answer": answer, "answer_method": method, "grounding": g}
+
+
+def evaluate(assistant: "Assistant", cases: list[tuple[str, str]]) -> dict:
+    rows = []
+    for account_id, question in cases:
+        r = assistant.ask(account_id, question)
+        g = r.get("grounding") or {}
+        rows.append({"account_id": account_id, "question": question, "intent": r["intent"], "items": len(r["items"]),
+                     "method": r["answer_method"], "llm_grounded": g.get("grounded") if g else None})
+    df = pd.DataFrame(rows)
+    llm = df[df["llm_grounded"].notna()]
+    return {"cases": int(len(df)), "answered_with_facts": float((df["items"] > 0).mean()) if len(df) else 0.0,
+            "llm_answers": int(len(llm)), "llm_grounded_share": float(llm["llm_grounded"].astype(bool).mean())
+            if len(llm) else None, "guarded": int((df["method"] == "template_guard").sum()), "rows": df}
 
 
 def template(f: dict) -> str:

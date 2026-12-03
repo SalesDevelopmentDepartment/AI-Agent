@@ -43,5 +43,7 @@ def test_launch_awards_points_not_discount(data, tmp_path):
     assert r["action"] == "LAUNCH", r
     run = Path(e.state["active"]["plan_dir"])
     pay = pd.read_csv(run / "app_team__offer_payload_RESTRICTED.csv")
-    assert (pay["benefit"] == "points").all()
+    base = pay["arm"] == "utama"
+    assert base.any() and (pay.loc[base, "benefit"] == "points").all()
+    assert (pay.loc[pay["arm"] == "voucher", "benefit"] == "discount").all() and (pay["arm"] == "voucher").any()
     assert "Poin" in (run / "management__summary.md").read_text(encoding="utf-8")

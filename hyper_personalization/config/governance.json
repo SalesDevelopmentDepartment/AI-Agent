@@ -88,14 +88,28 @@
       "discovery": 0.15,
       "bundle": 0.15,
       "supplier": 0.1
-    }
+    },
+    "mode": "weighted",
+    "policy_file": "outputs/policy/nba_policy.json"
   },
   "timing_channel": {
     "enabled": true,
     "personal_share": 0.5,
     "fixed_hour": 9,
     "lead_days": 1,
-    "lookback_days": 180
+    "lookback_days": 180,
+    "channels": {
+      "push": {
+        "cost_rp": 0,
+        "max_per_window": 4,
+        "window_days": 28
+      },
+      "in_app_offer": {
+        "cost_rp": 0,
+        "max_per_window": null,
+        "window_days": 28
+      }
+    }
   },
   "journey": {
     "k": 5,
@@ -119,6 +133,27 @@
     "lookback_days": 365,
     "favourite_days": 180,
     "max_skus": 200,
-    "min_both": 5
-  }
+    "min_both": 5,
+    "same_brand_boost": 0.5
+  },
+  "propensity_exclusion": {
+    "enabled": false,
+    "threshold": 0.9,
+    "programs": [
+      "promotion"
+    ]
+  },
+  "payload_hints": {
+    "enabled": true,
+    "lookback_days": 365,
+    "complement_skus": 3
+  },
+  "learning": {
+    "min_arm": 30,
+    "explore": 0.1,
+    "thompson_floor": 0.05,
+    "max_weight_step": 0.25,
+    "holdout_share": 0.3
+  },
+  "bia_holdout_share": 0.1
 }

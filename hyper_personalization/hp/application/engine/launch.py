@@ -6,9 +6,11 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import bia_tuning, contact_policy, fairness_check, model_registry, production
+from hp.application.engine import (bia_tuning, contact_policy, fairness_check, model_registry, payload_hints,
+                                   production)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
+from hp.domain.offer import arms
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.planning.rules import data_gates, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
@@ -63,7 +65,8 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
         ctx.storage.write(run, {"nba_allocation.json": {
             "program": ctx.program, "programs": r["programs"], "period_days": r["period_days"],
             "period": nba.period(as_of, r["period_days"]), "shares": nba.shares(r["weights"], r["programs"]),
-            "propensity": nba.shares(r["weights"], r["programs"]).get(ctx.program)}})
+            "propensity": nba.shares(r["weights"], r["programs"]).get(ctx.program),
+            "weights": r["weights"], "segment_weights": r.get("segment_weights") or {}}})
     post = meta["derived_post_days"]
     c1_end = as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"] + post)
     ctx.state["active"] = {"experiment_id": exp_id, "category": plan["category"], "cfg": cfg,
@@ -99,10 +102,27 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         exp_id=a["experiment_id"], cohort=cohort, cfg=a["cfg"], recipients=rec, experiment_accounts=cg,
         accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
         rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"])
+    files = bia_tuning.split_holdout(ctx, files)
+    if a["cfg"].get("arms"):
+        files[contact_policy.PAYLOAD] = arms.split(files[contact_policy.PAYLOAD], a["cfg"]["arms"], ctx.secret,
+                                                   a["experiment_id"])
+        n = files[contact_policy.PAYLOAD]["arm"].value_counts().to_dict()
+        files[packs.SUMMARY] += ("- **Lengan perlakuan**: " + ", ".join(f"{arms.LABELS.get(k, k)} {v:,}" for k, v in n.items())
+                                 + " (diacak di antara penerima, kolom `arm` di payload).\n")
+    hr = payload_hints.rules(ctx.gov)
+    if hr["enabled"]:
+        try:
+            files[contact_policy.PAYLOAD] = payload_hints.apply(files[contact_policy.PAYLOAD], a["cfg"], ds, lines, t0, hr)
+            files[packs.SUMMARY] += payload_hints.summary_line(files[contact_policy.PAYLOAD])
+        except Exception as e:
+            ctx.log(t0, "PAYLOAD_HINTS_FAILED", experiment_id=a["experiment_id"], error=f"{type(e).__name__}: {e}")
     r = tch.rules(ctx.gov)
     if r["enabled"]:
         pay = tch.schedule(files[contact_policy.PAYLOAD], ds["accounts"], lines, t0, a["experiment_id"], ctx.secret, r)
+        win = int(((r.get("channels") or {}).get(tch.PUSH) or {}).get("window_days") or 28)
+        pay = tch.apply_caps(pay, contact_policy.channel_history(ctx, t0, win), r)
         files[contact_policy.PAYLOAD] = pay
+        files["finance__channel_cost.json"] = tch.channel_cost(pay, r)
         files[packs.SUMMARY] += tch.summary_line(pay)
     ctx.storage.write(run, files)
     contact_policy.record_offer(ctx, run, files[contact_policy.PAYLOAD], f"{a['experiment_id']} cohort {cohort}")

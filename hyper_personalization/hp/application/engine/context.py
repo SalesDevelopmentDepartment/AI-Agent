@@ -10,6 +10,8 @@ from hp.domain.engine.state import new_state
 
 ASSIGNMENT_FILE = "experiment_assignment.csv"
 MAPPING_FILE = "id_mapping_RESTRICTED.csv"
+OUTCOME_FILE = "data_science__experiment_outcomes.csv"
+OUTCOME_COLUMNS = ["account_pid", "cohort", "z_offer", "s_flag", "y", "x", "k"]
 
 
 @dataclass

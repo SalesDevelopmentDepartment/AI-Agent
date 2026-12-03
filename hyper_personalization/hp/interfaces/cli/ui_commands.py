@@ -9,10 +9,14 @@ from types import SimpleNamespace
 import pandas as pd
 
 from hp.infrastructure.vcs.git_activity import GitActivity
+from hp.interfaces.cli import programs
+from hp.interfaces.web.engines.program import ProgramEngineApp
 from hp.interfaces.web.engines.promotion import PromotionEngineApp
 from hp.interfaces.web.engines.winback import WinbackEngineApp
 from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
+
+UI_PROGRAMS = ("complement", "discovery")
 
 
 def _pull(targets: dict[str, str]) -> None:
@@ -57,6 +61,10 @@ def cmd_ui(a):
     if not a.no_winback and Path(a.winback_config).is_file():
         winback = WinbackEngineApp(promotion, a.winback_config, a.sim_winback_state)
         engines[winback.engine_id] = winback
+    for name in a.program_page or UI_PROGRAMS:
+        spec = programs.EXTRA.get(name)
+        if spec and name != "winback" and Path(spec["config"]).is_file():
+            engines[name] = ProgramEngineApp(name, promotion, spec["config"], programs.state_dir(name, False))
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
     serve(Platform(engines, activity, a.team), a.host, a.port, frozenset(a.editor))
 
@@ -74,6 +82,8 @@ def register(sub) -> None:
                    help="folder status mesin win-back mode simulasi")
     s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
     s.add_argument("--no-winback", action="store_true", help="jangan tampilkan mesin win-back")
+    s.add_argument("--program-page", action="append", default=None,
+                   help="mesin aksi lain yang diberi halaman (default: complement, discovery)")
     s.add_argument("--config", default="config/pilot_config.json")
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--assume-app-consent", action="store_true")

@@ -63,8 +63,10 @@ MODULES = [
                "Deteksi kontaminasi kelompok pembanding dan funnel di laporan evaluasi",
                "Langkah tanpa sumber data dilaporkan tidak terpantau",
                "Funnel di tab Pemantauan dan halaman modul"],
-        pending=["Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP)",
-                 "Promo POS khusus eksperimen dan pencatatan promo_id oleh POS/IT saat pilot"],
+        pending=[],
+        blocked=[
+                 "Event viewed dari App",
+                 "promo_id POS khusus eksperimen saat pilot"],
         deps=["app"],
     ),
     module(
@@ -90,7 +92,9 @@ MODULES = [
                "Penghentian produksi tercatat di registry dan model card",
                "Guardrail frekuensi kontak dari CPL: ledger kontak diperiksa setiap siklus, pelanggaran batas "
                "dicatat sebagai CONTACT_CAP_BREACH"],
-        pending=["Sumber event opt-out dan complaint dari App (bersama EXL dan APP)"],
+        pending=[],
+        blocked=[
+                 "Event opt-out dan complaint dari App"],
         deps=["experiment"],
     ),
     module(
@@ -110,7 +114,9 @@ MODULES = [
                "Tabel fairness dan coverage di tab Pemantauan dan halaman modul",
                "Dampak bersih offer per kelompok di setiap evaluasi eksperimen, dengan uji heterogenitas dan "
                "penandaan kelompok yang dirugikan"],
-        pending=["Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL)"],
+        pending=[],
+        blocked=[
+                 "Redeem POS per kelompok (promo_id)"],
         deps=["promotion"],
     ),
     module(
@@ -124,7 +130,9 @@ MODULES = [
         source=["Dokumen §10.2 pelindungan data pribadi", "Kesepakatan: PII tidak pernah tampil di UI"],
         built=["Pseudonimisasi HMAC", "Filter consent di targeting", "UI hanya menampilkan agregat",
                "Aktivasi aplikasi diterima sebagai consent penawaran; member yang tercatat menolak tetap dikecualikan"],
-        pending=["Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent"],
+        pending=[],
+        blocked=[
+                 "Consent per tujuan dan opt-out dari sumber resmi App"],
         deps=["c360"],
     ),
     module(
@@ -141,7 +149,6 @@ MODULES = [
                "Model card otomatis saat peluncuran dan diperbarui saat keputusan",
                "Drift fitur dan skor dengan PSI pada setiap rollout produksi, peringatan waspada dan alert",
                "Registry, model card, dan drift di tab Pemantauan dan halaman modul"],
-        pending=["Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5)"],
     ),
     module(
         "operations", "OPS", "Keandalan Operasi", L, 1, "partial",
@@ -169,8 +176,10 @@ MODULES = [
                "Panduan aktivasi DBA di docs/09_aktivasi_run_harian.md",
                "Cadangan status mesin dan riwayat run ke PostgreSQL setiap run (hanya file yang berubah), "
                "hp state-restore untuk memulihkan, dan UI yang menampilkan pilot produksi dari cadangan tanpa file RESTRICTED"],
-        pending=["Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA",
-                 "URL webhook chat atau server SMTP internal dari tim IT"],
+        pending=[],
+        blocked=[
+                 "Pendaftaran jadwal dan tabel cadangan di server mesin oleh DBA",
+                 "URL webhook chat atau server SMTP dari tim IT"],
         deps=["readiness"],
     ),
 ]

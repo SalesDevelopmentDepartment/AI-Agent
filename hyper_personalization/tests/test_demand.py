@@ -27,7 +27,7 @@ def lines():
 
 def test_run_backtests_and_forecasts(lines):
     res, out = demand_service.run(lines, AS_OF, horizon_weeks=4)
-    assert res["available"] and res["best"] in fc.METHODS and set(res["wape"]) == set(fc.METHODS)
+    assert res["available"] and set(res["wape"]) == set(fc.METHODS) | {fc.GBM} and res["best"] in res["wape"]
     assert (out["week"] > fc.weekly(lines, AS_OF)["week"].max()).all() and out["week"].nunique() == 4
     assert (out["units_forecast"] >= 0).all()
     assert "WAPE" in demand_service.report(res)

@@ -39,6 +39,9 @@ def _pay(ids: pd.Series, cfg: dict, exp_id: str, t0, days: int) -> pd.DataFrame:
                         "valid_to": str((t0 + pd.Timedelta(days=days - 1)).date())})
     if o.get("max_discount_rp"):
         out["max_discount_rp"] = float(o["max_discount_rp"])
+    for k in ("bundle_with", "benefit"):
+        if o.get(k):
+            out[k] = o[k]
     return out
 
 

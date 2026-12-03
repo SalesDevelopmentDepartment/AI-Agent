@@ -11,6 +11,7 @@ from hp.application.member_sync_service import sync_members
 from hp.application.simulation_service import daily_row
 from hp.infrastructure.db.connections import mssql_connect, pg_connect
 from hp.infrastructure.db.member_repository import MssqlMemberSource, PostgresMemberSink
+from hp.application import foundation_service
 from hp.infrastructure.ops.notifier import Notifier
 from hp.infrastructure.ops.run_lock import AlreadyRunning, RunLock
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -166,6 +167,24 @@ def restore_state(a, force: bool = False) -> dict:
         con.close()
 
 
+MERCH_WEEKDAY = 0
+
+
+def _merch_weekly(a, as_of: pd.Timestamp, cache: dict, notifier) -> dict:
+    c = _data(a, as_of, cache)
+    files, meta = foundation_service.run_merch(c["lines"], as_of, c["ds"].get("products"))
+    out = Path("outputs/insight") / f"{as_of:%Y-%m-%d}_merch"
+    out.mkdir(parents=True, exist_ok=True)
+    for f, df in files.items():
+        df.to_csv(out / f, index=False)
+    (out / "management__merch_insight.md").write_text(meta["report"], encoding="utf-8")
+    body = (f"{meta['alerts']} kategori berubah signifikan: " + "; ".join(meta["top"])) if meta["alerts"] else \
+        "Tidak ada kategori yang berubah signifikan minggu ini."
+    sent = notifier.send({"level": "info", "title": "Insight mingguan Merchandising (MIN)",
+                          "body": body + f"\nLaporan lengkap: {out / 'management__merch_insight.md'}"})
+    return {"alerts": meta["alerts"], "sent": sent}
+
+
 def cmd_daily(a):
     as_of = pd.Timestamp(a.as_of).normalize() if a.as_of else pd.Timestamp.now().normalize()
     if getattr(a, "simulate", None) and a.state == ENGINE_STATE:
@@ -184,6 +203,9 @@ def cmd_daily(a):
     steps.append(("engine", lambda: _engine_step(a, as_of, cache)))
     for name in extra:
         steps.append((name, lambda n=name: _extra_step(a, as_of, cache, n)))
+    done = (FileEngineStorage(a.state).load_state() or {}).get("last_step") == str(as_of.date()) and not a.force
+    if as_of.day_of_week == MERCH_WEEKDAY and not done and not getattr(a, "simulate", None)             and not getattr(a, "skip_insight", False):
+        steps.append(("merch_insight", lambda: _merch_weekly(a, as_of, cache, notifier)))
     if not getattr(a, "skip_backup", False):
         steps.append(("backup_state", lambda: backup_state(a, only=_engine_mirrors(a))))
     try:
@@ -248,6 +270,7 @@ def register(sub) -> None:
     s.add_argument("--force", action="store_true", help="jalankan mesin walau hari ini sudah dijalankan")
     s.add_argument("--digest", action="store_true", help="kirim ringkasan harian selain alert")
     s.add_argument("--skip-backup", action="store_true", help="jangan salin status mesin ke PostgreSQL")
+    s.add_argument("--skip-insight", action="store_true", help="jangan kirim insight mingguan Merchandising (MIN) hari Senin")
     s.add_argument("--simulate", default=None, metavar="SKENARIO",
                    help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
     s.add_argument("--sim-config", default="config/simulation.json")

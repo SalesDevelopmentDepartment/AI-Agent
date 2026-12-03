@@ -13,7 +13,7 @@ Rujukan dokumen strategi: Dokumen §8. Jumlah modul: 4.
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/cpl-contact` |
 | Ukuran keberhasilan | Opt-out & kontaminasi antareksperimen |
@@ -51,12 +51,12 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 - Pemantauan kontak per siklus di tab Pemantauan dan halaman modul
 - Buku kontak dan kunci eksperimen lintas mesin: PRM dan WBK saling membaca sebelum memilih member
 - Arbitrase PRM vs WBK sebelum randomisasi: member di irisan (kunjungan terakhir 30-60 hari) yang sudah melewati jarak kunjungan khasnya minimal 1,5x ke WBK, sisanya ke PRM (governance arbitration)
+- Arbitrase lintas mesin berbasis nilai per segmen dari tabel efek (bobot alokasi per segmen)
+- Analisis opt-out menurut frekuensi kontak lintas mesin (hp executive)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun
-- [ ] Slot paralel aktif saat lebih dari satu eksperimen berjalan bersamaan
-- [ ] Opt-out menurut frekuensi kontak (butuh event opt-out dari App)
+- Event opt-out dari App
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -70,7 +70,7 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 | | |
 |---|---|
 | Tahap | 5 · Next Best Action |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/nba-nba` |
 | Ukuran keberhasilan | Nilai kebijakan vs aksi tunggal terbaik |
@@ -104,12 +104,12 @@ Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin
 - Alokasi satu mesin aksi per member aktif per periode (91 hari) secara acak berbobot (governance nba), berbasis HMAC sehingga stabil dan dapat diaudit
 - Propensitas alokasi dicatat per eksperimen (nba_allocation.json) untuk evaluasi off-policy
 - Member yang mulai menjauh tetap diatur arbitrase WBK; semua mesin aksi berjalan paralel tanpa slot
+- Pemilihan berbasis nilai per segmen dari tabel efek (governance nba.mode = value), tetap dengan eksplorasi dan propensitas tercatat per member
+- Evaluasi off-policy (IPS) kebijakan berbasis nilai vs kebijakan saat ini dari propensitas tercatat
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata
-- [ ] Evaluasi off-policy dan pilihan tanpa aksi di luar global holdout
-- [ ] Mesin lain (RPL, LOY, dan seterusnya) masuk saat dibangun
+- Hasil eksperimen nyata setelah pilot live
 
 **Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
 
@@ -123,7 +123,7 @@ Orkestrator yang memilih satu aksi utama per member berdasarkan bukti dari mesin
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Ditunda sampai ada pemicu |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/bdt-bandit` |
 | Ukuran keberhasilan | Regret vs kebijakan tetap |
@@ -150,6 +150,14 @@ Thompson Sampling atau LinUCB untuk menyeimbangkan eksplorasi dan eksploitasi se
 
 - Kebijakan alokasi adaptif
 
+**Sudah dibangun**
+
+- Thompson sampling untuk bobot alokasi NBA dengan porsi minimum dan langkah perubahan dibatasi (governance nba.mode = adaptive)
+
+**Menunggu pihak luar**
+
+- Hasil eksperimen nyata setelah pilot live
+
 **Pemicu untuk mulai:** NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan.
 
 **Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
@@ -164,7 +172,7 @@ Thompson Sampling atau LinUCB untuk menyeimbangkan eksplorasi dan eksploitasi se
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Ditunda sampai ada pemicu |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/opt-offer-opt` |
 | Ukuran keberhasilan | Nilai teralokasi vs heuristik |
@@ -191,6 +199,14 @@ Optimasi berkendala untuk alokasi offer di bawah batas margin, stok, budget, dan
 **Keluaran**
 
 - Alokasi offer optimal per siklus
+
+**Sudah dibangun**
+
+- Optimasi diskon per segmen dalam plafon anggaran (knapsack pilihan ganda, dibanding heuristik)
+
+**Menunggu pihak luar**
+
+- Hasil eksperimen nyata setelah pilot live
 
 **Pemicu untuk mulai:** Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai.
 

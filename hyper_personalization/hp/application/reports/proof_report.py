@@ -162,6 +162,18 @@ def _program(result: dict, h: str) -> list[str]:
     return out
 
 
+EXTRA_TITLES = {
+    "complement": ("Mesin pelengkap (CMP)", "Voucher kategori pelengkap untuk member yang rutin membeli kategori jangkar "
+                   "tetapi jarang membeli pelengkapnya. Aturan keputusan dan strategi pembanding sama dengan PRM."),
+    "discovery": ("Mesin discovery (DSC)", "Voucher kategori baru yang mirip dengan kebiasaan belanja member, untuk "
+                  "member yang belum pernah membeli kategori itu. Aturan keputusan dan strategi pembanding sama dengan "
+                  "PRM."),
+    "bundle": ("Mesin bundle (BND)", "Diskon kategori pelengkap yang hanya berlaku bila dibeli bersama kategori jangkar."),
+    "replenishment": ("Mesin pengingat beli ulang (RPL)", "Pengingat tanpa diskon saat member mendekati jadwal beli."),
+    "loyalty": ("Mesin poin loyalty (LOY)", "Poin, bukan diskon, untuk kategori yang rutin dibeli."),
+}
+
+
 def render(result: dict) -> str:
     wb = result.get("winback")
     out = ["# Pembuktian mesin hyper-personalization melalui simulasi", "",
@@ -182,6 +194,9 @@ def render(result: dict) -> str:
                 "dan target mesin tanpa uji.", ""] + _program(wb, "###")
     else:
         out += _program(result, "##")
+    for name, res in (result.get("programs") or {}).items():
+        title, desc = EXTRA_TITLES.get(name, (name, ""))
+        out += ["", f"## {title}", "", desc, ""] + _program(res, "###")
     cal = result["calibration"]
     out += ["", "## Kalibrasi respons dari promo historis", "", f"Metode: {cal['method']}. "
             f"Kemiringan gabungan {cal['pooled_slope']:.2f} dari {cal['pooled_cells']:,} sel toko-minggu-kategori"

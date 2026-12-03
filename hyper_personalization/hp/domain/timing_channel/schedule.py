@@ -9,7 +9,9 @@ PERSONAL = "personal"
 FIXED = "fixed"
 PUSH = "push"
 IN_APP = "in_app_offer"
-DEFAULTS = {"enabled": True, "personal_share": 0.5, "fixed_hour": 9, "lead_days": 1, "lookback_days": 180}
+DEFAULTS = {"enabled": True, "personal_share": 0.5, "fixed_hour": 9, "lead_days": 1, "lookback_days": 180,
+            "channels": {PUSH: {"cost_rp": 0.0, "max_per_window": 4, "window_days": 28},
+                         IN_APP: {"cost_rp": 0.0, "max_per_window": None, "window_days": 28}}}
 
 
 def rules(gov: dict) -> dict:
@@ -57,13 +59,37 @@ def schedule(pay: pd.DataFrame, accounts: pd.DataFrame, lines: pd.DataFrame, as_
     return out
 
 
+def apply_caps(pay: pd.DataFrame, recent: pd.DataFrame, r: dict) -> pd.DataFrame:
+    if pay.empty or "channel" not in pay:
+        return pay
+    out = pay.copy()
+    push = (r.get("channels") or {}).get(PUSH) or {}
+    cap = push.get("max_per_window")
+    out["push_capped"] = False
+    if cap is not None and len(recent):
+        n = recent[recent["channel"] == PUSH].groupby(recent["account_id"].astype(str)).size()
+        over = (out["channel"] == PUSH) & (out["account_id"].astype(str).map(n).fillna(0) >= int(cap))
+        out.loc[over, "channel"] = IN_APP
+        out.loc[over, "push_capped"] = True
+    return out
+
+
+def channel_cost(pay: pd.DataFrame, r: dict) -> dict:
+    ch = r.get("channels") or {}
+    counts = pay["channel"].value_counts().to_dict() if "channel" in pay else {}
+    cost = {c: float(n) * float((ch.get(c) or {}).get("cost_rp") or 0.0) for c, n in counts.items()}
+    return {"counts": {k: int(v) for k, v in counts.items()}, "cost_rp": cost, "total_rp": float(sum(cost.values()))}
+
+
 def summary_line(pay: pd.DataFrame) -> str:
     if pay.empty or "timing_arm" not in pay:
         return ""
     n_personal = int((pay["timing_arm"] == PERSONAL).sum())
     n_push = int((pay["channel"] == PUSH).sum())
+    capped = int(pay["push_capped"].sum()) if "push_capped" in pay else 0
+    extra = f" {capped:,} member dialihkan ke in-app karena sudah mencapai batas push per periode." if capped else ""
     return (f"- **Waktu & kanal (TCH)**: {n_personal:,} dari {len(pay):,} voucher dikirim pada jadwal personal "
-            f"(`send_date`, `send_hour`), sisanya pada jadwal tetap; {n_push:,} lewat push, sisanya in-app. "
+            f"(`send_date`, `send_hour`), sisanya pada jadwal tetap; {n_push:,} lewat push, sisanya in-app.{extra} "
             "App team mengirim sesuai kolom ini.\n")
 
 
