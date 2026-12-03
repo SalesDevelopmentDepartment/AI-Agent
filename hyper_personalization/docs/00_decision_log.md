@@ -253,3 +253,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   melewati jarak kunjungan khasnya minimal 1,5× ke WBK, sisanya ke PRM. Arbitrase berbasis nilai harapan ditunda
   sampai ada estimasi uplift per mesin dari eksperimen; sebelum itu "nilai harapan" hanya asumsi. Aturan aktif hanya
   saat kedua mesin berjalan bersama (governance `arbitration`).
+- 2026-12-03: Mesin pelengkap (CMP) dibangun sebagai program ketiga. Kandidat adalah pasangan kategori dari lift
+  co-occurrence keranjang; target adalah pembeli rutin kategori jangkar dengan porsi belanja pelengkap kecil. Karena
+  target belum membeli pelengkap, efek realistis CMP memakai batas atas voucher (dikali
+  `complement.assumed_max_conversion`), bukan asumsi kenaikan kontribusi kategori. Alokasi slot eksperimen kini
+  melihat slot yang dipakai mesin lain, sehingga mesin paralel tidak memilih slot yang sama. Run harian menjalankan
+  semua program tambahan yang terdaftar di `hp/interfaces/cli/programs.py`.

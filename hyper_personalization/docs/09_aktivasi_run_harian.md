@@ -58,6 +58,7 @@ Hasil yang diharapkan (sekitar 6 menit):
 | `refresh_tables` | `ok` | ±2 menit |
 | `engine` | `ok`, `"action": "LAUNCH"`, nama kategori, dan ringkasan `simulasi` | ±4 menit |
 | `winback` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `complement` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `backup_state` | `ok`, jumlah file yang disalin | beberapa detik |
 
 Baris terakhir: `Selesai: berhasil`. Bila `action` tetap `NO_GO`, alasannya ada di
@@ -67,6 +68,9 @@ mesin win-back.
 Langkah `winback` menjalankan mesin win-back (WBK) memakai data yang sama. Kedua mesin saling membaca kunci kontak,
 sehingga satu member hanya berada di satu eksperimen. Status WBK mode simulasi disimpan di
 `outputs\simulation_winback` (cadangan `simulation_winback`). Untuk menjalankan tanpa WBK, tambahkan `--no-winback`.
+
+Langkah `complement` menjalankan mesin pelengkap (CMP) dengan cara yang sama (status `outputs\simulation_complement`,
+cadangan `simulation_complement`). Lewati dengan `--no-complement`. Lihat `docs/13_complement.md`.
 
 ## 5. Daftarkan jadwal harian
 

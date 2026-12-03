@@ -5,6 +5,7 @@ import math
 
 import pandas as pd
 
+from hp.domain.complement import policy as complement
 from hp.domain.contact import arbitration
 from hp.domain.customer import features
 from hp.domain.experiment.holdout import global_holdout_mask
@@ -79,6 +80,14 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
         catf = winback.lapse_frame(visits, acct)
         elig = winback.eligibility(ds["accounts"], acct, ds["store_sku"], cfg["eligibility"])
+    elif complement.is_complement(cfg):
+        comp, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
+                                                 t["affinity_lookback_days"])
+        anchor, _ = features.category_features(lines, as_of, complement.anchor_of(cfg), t["interval_shrinkage_k"],
+                                               t["affinity_lookback_days"])
+        rules = {**cfg["eligibility"], "full_gain_ratio": t["overdue_gain"]["full_from"]}
+        catf = complement.score_frame(anchor, comp, rules)
+        elig = complement.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), rules, anchor, comp)
     else:
         catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
@@ -117,7 +126,8 @@ _HIST_CACHE: dict = {}
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
            json.dumps(ds.get("arbitration"), sort_keys=True),
-           json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program")],
+           json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program"),
+                       cfg.get("complement")],
                       sort_keys=True))
     if key not in _HIST_CACHE:
         if len(_HIST_CACHE) > 256:

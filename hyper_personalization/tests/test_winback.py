@@ -124,8 +124,8 @@ def test_daily_runs_winback_step_in_simulation(data, tmp_path, monkeypatch):
     steps = {s["step"]: s for s in run["steps"]}
     assert run["ok"] and steps["winback"]["detail"]["action"] == "LAUNCH"
     assert (wb_state / files.MARKER_FILE).exists() and (state / files.LEDGER_FILE).exists()
-    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, ops_commands.SIM_WINBACK_MIRROR}
-    assert ops_commands._winback_state(SimpleNamespace()) is None
+    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, "simulation_winback"}
+    assert ops_commands._extra(SimpleNamespace()) == {}
 
 
 def test_proof_includes_winback_section(data):

@@ -59,5 +59,12 @@
     "lapse_ratio": 1.5,
     "min_lapse_days": 30,
     "overlap_max_recency_days": 60
+  },
+  "complement": {
+    "max_pairs": 8,
+    "min_support": 0.01,
+    "min_lift": 1.2,
+    "lookback_days": 365,
+    "assumed_max_conversion": 1.0
   }
 }

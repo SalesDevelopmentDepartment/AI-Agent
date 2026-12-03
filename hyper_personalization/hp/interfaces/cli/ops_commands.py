@@ -17,6 +17,7 @@ from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
 from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
 from hp.infrastructure.simulation import files as sim_files
 from hp.interfaces.cli.engine_commands import build_engine, load_source, sources_for
+from hp.interfaces.cli import programs
 from hp.interfaces.cli.simulation_commands import SIM_STATE, world_for
 
 RUNS_FILE = "runs.jsonl"
@@ -24,10 +25,6 @@ ENGINE_MIRROR = "promotion"
 SIM_MIRROR = "simulation"
 OPS_MIRROR = "ops"
 ENGINE_STATE = "outputs/engine"
-WINBACK_STATE = "outputs/winback"
-SIM_WINBACK_STATE = "outputs/simulation_winback"
-WINBACK_MIRROR = "winback"
-SIM_WINBACK_MIRROR = "simulation_winback"
 VISIBILITY_SQL = {
     "core.fact_sales": "SELECT count(*) FROM (SELECT 1 FROM core.fact_sales WHERE date_key BETWEEN %(k_from)s AND %(k_to)s LIMIT 1) x",
     "core.fact_inventory_daily": "SELECT count(*) FROM (SELECT 1 FROM core.fact_inventory_daily "
@@ -86,10 +83,8 @@ def _refresh(as_of: pd.Timestamp):
     return {"procedures": len(calls), "quarter": quarter}
 
 
-def _winback_state(a) -> str | None:
-    if getattr(a, "no_winback", True) or not Path(getattr(a, "winback_config", None) or "-").is_file():
-        return None
-    return getattr(a, "winback_state", None) or (SIM_WINBACK_STATE if getattr(a, "simulate", None) else WINBACK_STATE)
+def _extra(a) -> dict:
+    return programs.active(a)
 
 
 def _data(a, as_of: pd.Timestamp, cache: dict) -> dict:
@@ -99,7 +94,7 @@ def _data(a, as_of: pd.Timestamp, cache: dict) -> dict:
         ops_service.require_engine_data(len(ds["accounts"]), len(lines))
         world = None
         if getattr(a, "simulate", None):
-            extra = [r for r in (_winback_state(a),) if r]
+            extra = [st for st, _ in _extra(a).values()]
             world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of, extra_roots=extra)
             lines = world.augment(lines, as_of)
         cache.update(ds=ds, lines=lines, info=info, world=world)
@@ -117,8 +112,7 @@ def _program_step(a, as_of: pd.Timestamp, cache: dict, state: str, config: str, 
 
 
 def _engine_step(a, as_of: pd.Timestamp, cache: dict):
-    wb = _winback_state(a)
-    out = _program_step(a, as_of, cache, a.state, a.config, (wb,) if wb else ())
+    out = _program_step(a, as_of, cache, a.state, a.config, tuple(st for st, _ in _extra(a).values()))
     world = cache.get("world")
     if world is not None and not out.get("skipped"):
         sim_files.append_ledger(a.state, daily_row(world.outcomes, as_of, a.simulate)
@@ -127,8 +121,11 @@ def _engine_step(a, as_of: pd.Timestamp, cache: dict):
     return out
 
 
-def _winback_step(a, as_of: pd.Timestamp, cache: dict):
-    return _program_step(a, as_of, cache, _winback_state(a), a.winback_config, (a.state,))
+def _extra_step(a, as_of: pd.Timestamp, cache: dict, name: str):
+    extra = _extra(a)
+    state, config = extra[name]
+    peers = (a.state,) + tuple(st for n, (st, _) in extra.items() if n != name)
+    return _program_step(a, as_of, cache, state, config, peers)
 
 
 def _mirror(a) -> str:
@@ -137,9 +134,8 @@ def _mirror(a) -> str:
 
 def _trees(a) -> dict:
     trees = {_mirror(a): LocalTree(a.state), OPS_MIRROR: LocalTree(a.ops, include={RUNS_FILE})}
-    wb = _winback_state(a)
-    if wb:
-        trees[SIM_WINBACK_MIRROR if getattr(a, "simulate", None) else WINBACK_MIRROR] = LocalTree(wb)
+    for name, (state, _) in _extra(a).items():
+        trees[programs.mirror(name, bool(getattr(a, "simulate", None)))] = LocalTree(state)
     return trees
 
 
@@ -175,8 +171,8 @@ def cmd_daily(a):
         a.state = SIM_STATE
     ops = Path(a.ops)
     notifier = Notifier(ops / "alerts")
-    wb = _winback_state(a)
-    states = [a.state] + ([wb] if wb else [])
+    extra = _extra(a)
+    states = [a.state] + [st for st, _ in extra.values()]
     before = {st: (FileEngineStorage(st).load_state() or {}).get("history", []) for st in states}
     cache: dict = {}
     steps = []
@@ -185,8 +181,8 @@ def cmd_daily(a):
     if not a.skip_refresh:
         steps.append(("refresh_tables", lambda: _refresh(as_of)))
     steps.append(("engine", lambda: _engine_step(a, as_of, cache)))
-    if wb:
-        steps.append(("winback", lambda: _winback_step(a, as_of, cache)))
+    for name in extra:
+        steps.append((name, lambda n=name: _extra_step(a, as_of, cache, n)))
     if not getattr(a, "skip_backup", False):
         steps.append(("backup_state", lambda: backup_state(a, only=_engine_mirrors(a))))
     try:
@@ -254,10 +250,7 @@ def register(sub) -> None:
     s.add_argument("--simulate", default=None, metavar="SKENARIO",
                    help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
     s.add_argument("--sim-config", default="config/simulation.json")
-    s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
-    s.add_argument("--winback-state", default=None,
-                   help="folder status WBK (default outputs/winback, mode simulasi outputs/simulation_winback)")
-    s.add_argument("--no-winback", action="store_true", help="jangan jalankan mesin win-back")
+    programs.add_args(s)
     s.set_defaults(f=cmd_daily, source="pg", data=None)
     s = sub.add_parser("alert-test", help="kirim pesan uji ke kanal alert yang dikonfigurasi")
     s.add_argument("--ops", default="outputs/ops")
@@ -267,8 +260,7 @@ def register(sub) -> None:
         s = sub.add_parser(name, help=text)
         s.add_argument("--state", default="outputs/engine")
         s.add_argument("--ops", default="outputs/ops")
-        s.add_argument("--mirror", choices=[ENGINE_MIRROR, SIM_MIRROR, WINBACK_MIRROR, SIM_WINBACK_MIRROR],
-                       default=ENGINE_MIRROR)
+        s.add_argument("--mirror", choices=[ENGINE_MIRROR, SIM_MIRROR, *programs.MIRRORS], default=ENGINE_MIRROR)
         if name == "state-restore":
             s.add_argument("--force", action="store_true", help="timpa walau status lokal lebih baru")
         s.set_defaults(f=fn)
