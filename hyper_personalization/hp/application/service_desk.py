@@ -45,7 +45,7 @@ def staff_card(account_id: str, lines: pd.DataFrame, as_of, active: pd.DataFrame
     if active is not None and not active.empty:
         mine = active[active["account_id"].astype(str) == str(account_id)]
         offers = mine["receipt_message"].tolist() if "receipt_message" in mine else []
-    band = "sering (≥ 2 kali seminggu)" if visits >= 104 else "rutin (mingguan)" if visits >= 52 else \
+    band = "sering (2 kali seminggu atau lebih)" if visits >= 104 else "rutin (mingguan)" if visits >= 52 else \
         "bulanan" if visits >= 12 else "jarang"
     return {"account_id": str(account_id), "available": True, "frekuensi": band, "kunjungan_12_bulan": int(visits),
             "hari_sejak_kunjungan_terakhir": last, "kategori_favorit": [str(c) for c in fav.index],

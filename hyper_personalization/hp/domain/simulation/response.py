@@ -32,14 +32,16 @@ def conversion(p0: np.ndarray, lift: float) -> np.ndarray:
     return np.clip((p1 - p0) / (1 - p0), 0.0, 1.0)
 
 
-def respond(v: pd.DataFrame, lift, params: dict, u: dict) -> pd.DataFrame:
-    pct = v["discount_pct"].to_numpy(float) / 100.0
+def respond(v: pd.DataFrame, lift, params: dict, u: dict, terms: pd.DataFrame | None = None) -> pd.DataFrame:
+    pct = (terms["cost_pct"].to_numpy(float) if terms is not None else v["discount_pct"].to_numpy(float)) / 100.0
     cap_units = v["max_units"].to_numpy(float)
+    view_rate = terms["view_rate"].to_numpy(float) if terms is not None else float(params["view_rate"])
+    attach = terms["attach"].to_numpy(float) if terms is not None else 1.0
     delivered = u["delivery"] >= float(params["delivery_failure_rate"])
-    viewed = delivered & (u["view"] < float(params["view_rate"]))
+    viewed = delivered & (u["view"] < view_rate)
     anyway = v["real_buy"].to_numpy(bool)
     redeem_anyway = viewed & anyway & (u["redeem"] < float(params["redeem_if_buying"]))
-    incremental = viewed & ~anyway & (u["convert"] < conversion(v["p0"].to_numpy(float), lift))
+    incremental = viewed & ~anyway & (u["convert"] < conversion(v["p0"].to_numpy(float), lift) * attach)
     real_value = v["real_value"].fillna(0.0).to_numpy(float)
     real_price = v["real_unit_price"].fillna(v["unit_price"]).to_numpy(float)
     ticket, price, margin = (v[c].to_numpy(float) for c in ("ticket", "unit_price", "margin"))

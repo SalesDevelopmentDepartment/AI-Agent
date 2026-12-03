@@ -9,6 +9,8 @@ dependencies = [
     "pandas>=2.2",
     "psycopg2-binary>=2.9",
     "pyodbc>=5.0",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.17.1",
 ]
 
 [project.scripts]

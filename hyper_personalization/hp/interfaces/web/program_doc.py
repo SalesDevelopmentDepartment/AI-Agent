@@ -35,6 +35,8 @@ def _layer_file(i: int, layer: dict) -> str:
 def _next(m: dict) -> str:
     if m["pending"]:
         return m["pending"][0]
+    if m.get("blocked"):
+        return f"Menunggu: {m['blocked'][0]}"
     if m["trigger"]:
         return f"Menunggu pemicu: {m['trigger']}"
     if m["status"] == "planned":
@@ -63,6 +65,8 @@ def _module(m: dict, data: dict, team: dict) -> list[str]:
         lines += ["", "**Sudah dibangun**", "", *_bullets(m["built"])]
     if m["pending"]:
         lines += ["", "**Yang harus dikerjakan**", "", *[f"- [ ] {x}" for x in m["pending"]]]
+    if m.get("blocked"):
+        lines += ["", "**Menunggu pihak luar**", "", *_bullets(m["blocked"])]
     if m["trigger"]:
         lines += ["", f"**Pemicu untuk mulai:** {m['trigger']}"]
     if phase:

@@ -3,6 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.demand import gbm
+from hp.domain.demand.holidays import ridge_holiday
+
 LAGS = (1, 2, 4, 52)
 
 
@@ -52,7 +55,9 @@ def ridge(s: pd.Series, horizon: int, alpha: float = 1.0) -> np.ndarray:
     return np.array(out)
 
 
-METHODS = {"seasonal_naive": seasonal_naive, "moving_average": moving_average, "ridge_lag": ridge}
+METHODS = {"seasonal_naive": seasonal_naive, "moving_average": moving_average, "ridge_lag": ridge,
+           "ridge_holiday": ridge_holiday}
+GBM = "gbm"
 
 
 def wape(actual: np.ndarray, pred: np.ndarray) -> float:
@@ -60,18 +65,19 @@ def wape(actual: np.ndarray, pred: np.ndarray) -> float:
     return float(np.abs(actual - pred).sum() / total) if total > 0 else float("nan")
 
 
-def backtest(df: pd.DataFrame, keys=("category", "store_id"), horizon: int = 8) -> dict:
-    series = _series(df, keys)
-    actual, preds = [], {m: [] for m in METHODS}
-    for s in series.values():
-        if len(s) <= horizon + 8:
-            continue
+def backtest(df: pd.DataFrame, keys=("category", "store_id"), horizon: int = 8, use_gbm: bool = True) -> dict:
+    series = [s for s in _series(df, keys).values() if len(s) > horizon + 8]
+    if not series:
+        return {"available": False}
+    model = gbm.fit([s.iloc[:-horizon] for s in series], horizon) if use_gbm else None
+    actual, preds = [], {m: [] for m in [*METHODS, *([GBM] if model is not None else [])]}
+    for s in series:
         train, test = s.iloc[:-horizon], s.iloc[-horizon:].to_numpy(float)
         actual.append(test)
         for m, f in METHODS.items():
             preds[m].append(f(train, horizon))
-    if not actual:
-        return {"available": False}
+        if model is not None:
+            preds[GBM].append(gbm.predict(model, train, horizon))
     a = np.concatenate(actual)
     scores = {m: wape(a, np.concatenate(p)) for m, p in preds.items()}
     return {"available": True, "series": len(actual), "horizon_weeks": horizon, "wape": scores,
@@ -79,9 +85,14 @@ def backtest(df: pd.DataFrame, keys=("category", "store_id"), horizon: int = 8) 
 
 
 def forecast(df: pd.DataFrame, method: str, keys=("category", "store_id"), horizon: int = 4) -> pd.DataFrame:
-    f = METHODS[method]
+    series = _series(df, keys)
+    if method == GBM:
+        model = gbm.fit(list(series.values()), horizon)
+        f = (lambda s, h: gbm.predict(model, s, h)) if model is not None else moving_average
+    else:
+        f = METHODS[method]
     rows = []
-    for k, s in _series(df, keys).items():
+    for k, s in series.items():
         start = s.index.max() + pd.Timedelta(days=7)
         for h, v in enumerate(f(s, horizon)):
             rows.append({**dict(zip(keys, k if isinstance(k, tuple) else (k,))),

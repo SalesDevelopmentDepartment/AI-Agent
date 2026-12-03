@@ -16,7 +16,6 @@ MODULES = [
               ("Profil", "Fitur per member untuk semua mesin.")],
         source=["Dokumen §3 tahap 2, §4.1–4.2", "Kesepakatan: coverage identitas menjadi metrik kunci dan gate data"],
         built=["dim_member dan sinkronisasi harian dari DBWH", "Identity map kartu ke HP ternormalisasi (62…)", "Pseudonimisasi HMAC untuk semua keluaran"],
-        pending=["Pemetaan consent dan preferensi resmi", "Penanganan kartu yang dipakai satu rumah tangga", "Rekonsiliasi dengan laporan penjualan resmi"],
     ),
     module(
         "readiness", "RDY", "Data Readiness Gate", L, 1, "built",
@@ -37,9 +36,10 @@ MODULES = [
         inputs=["Fitur RFM per member", "Belanja per kategori"],
         outputs=["Segmen per member", "Strata eksperimen", "Pergeseran segmen untuk Merchandising"],
         flow=[("RFM", "Skor kuintil per member."), ("Clustering", "K-Means atau HDBSCAN sebagai pembanding."), ("Validasi", "Stabilitas antarperiode.")],
+        built=[
+               "Segmen RFM per member, termasuk At Risk",
+               "K-Means sebagai pembanding RFM dengan uji stabilitas 28 hari dan keterpisahan segmen (hp segments)"],
         source=["Dokumen §5.1, §11.2 urutan 1"],
-        built=["Segmen RFM per member, termasuk At Risk"],
-        pending=["K-Means, GMM, atau HDBSCAN sebagai pembanding RFM", "Uji stabilitas segmen pada data nyata"],
     ),
     module(
         "affinity", "AFF", "Afinitas & Asosiasi Produk", L, 4, "partial",
@@ -50,9 +50,15 @@ MODULES = [
         outputs=["Afinitas kategori per member", "Pasangan pelengkap dan substitusi"],
         flow=[("Afinitas", "Porsi belanja per kategori dengan shrinkage."), ("Asosiasi", "FP-Growth atau co-occurrence per toko."),
               ("Pisahkan", "Pelengkap berbeda dari substitusi.")],
+        built=[
+               "Afinitas kategori per member yang dipakai targeting promosi",
+               "Hubungan antar kategori: pelengkap (lift keranjang) vs substitusi (dibeli member yang sama, jarang bersamaan) (hp affinity)",
+               "Asosiasi untuk CMP/BND dan pasangan SKU pengganti untuk SBS",
+               "SKU pelengkap per pasangan kategori pelengkap (data_science__sku_complements.csv)"],
         source=["Dokumen §5.2, §11.2 urutan 2"],
-        built=["Afinitas kategori per member yang dipakai targeting promosi"],
-        pending=["Asosiasi produk FP-Growth atau co-occurrence", "Pembeda pelengkap dan substitusi"],
+        pending=[],
+        blocked=[
+                 "Nama produk dari core.dim_item (product_name_column)"],
         deps=["c360"],
     ),
     module(
@@ -64,9 +70,14 @@ MODULES = [
         outputs=["Interval dan rasio keterlambatan per member", "Sinyal jatuh tempo untuk pengingat"],
         flow=[("Interval", "Median interval per member-kategori."), ("Shrinkage", "Ditarik ke pola kategori bila data sedikit."),
               ("Jatuh tempo", "Bobot overdue untuk targeting.")],
+        built=[
+               "Interval dengan shrinkage hierarkis",
+               "Bobot overdue gain di skor targeting",
+               "Backtest prediksi tanggal beli berikutnya: shrinkage vs median mentah vs median populasi (hp backtest-timing)",
+               "Survival Kaplan-Meier (median sisa waktu) dibandingkan pada backtest yang sama (hp backtest-timing)"],
         source=["Dokumen §2.3, §5.1, §11.2 urutan 4"],
-        built=["Interval dengan shrinkage hierarkis", "Bobot overdue gain di skor targeting"],
-        pending=["Backtest akurasi pada data nyata", "Model survival atau BG/NBD bila mengalahkan baseline"],
+        pending=[],
+        blocked=[],
         deps=["c360"],
     ),
     module(
@@ -77,13 +88,18 @@ MODULES = [
         inputs=["Segmen RFM", "Frekuensi kunjungan per periode"],
         outputs=["Skor risiko tidak aktif", "Estimasi nilai pelanggan"],
         flow=[("Deteksi", "Perubahan frekuensi."), ("Nilai", "BG/NBD + Gamma-Gamma bila mengalahkan baseline."), ("Prioritas", "Masukan untuk win-back.")],
+        built=[
+               "Segmen At Risk dari RFM",
+               "Deteksi penurunan frekuensi per member (uji Poisson 90 vs 275 hari)",
+               "Perkiraan nilai 90 hari dan peluang masih aktif, dengan backtest vs pembanding naif (hp clv)",
+               "BG/NBD + Gamma-Gamma dibandingkan pada backtest yang sama; model terbaik dipilih otomatis (hp clv)"],
         source=["Dokumen §2.6, §5.1, §11.2 urutan 5"],
-        built=["Segmen At Risk dari RFM"],
-        pending=["Deteksi perubahan frekuensi per member", "CLV BG/NBD + Gamma-Gamma"],
+        pending=[],
+        blocked=[],
         deps=["segmentation"],
     ),
     module(
-        "propensity", "PRP", "Purchase Propensity", L, 6, "deferred",
+        "propensity", "PRP", "Purchase Propensity", L, 6, "partial",
         question="Seberapa besar kemungkinan pelanggan membeli kategori tertentu dalam horizon tertentu?",
         summary="Model probabilitas beli. Propensity tidak sama dengan dampak promosi, sehingga model ini tidak pernah memutuskan diskon sendiri.",
         metric="AUC & kalibrasi pada validasi berbasis waktu", channel="Data internal",
@@ -91,8 +107,15 @@ MODULES = [
         outputs=["Probabilitas beli per member-kategori"],
         flow=[("Label", "Membeli kategori dalam horizon tertentu."), ("Model", "Logistic baseline, lalu LightGBM atau CatBoost."),
               ("Bandingkan", "Harus mengalahkan afinitas × interval.")],
+        built=[
+               "Regresi logistik peluang beli kategori 28 hari dengan backtest berbasis waktu vs skor mesin (hp backtest-propensity)",
+               "Kalibrasi Platt per kategori dengan Brier score mentah vs kalibrasi",
+               "Opsi governance propensity_exclusion: member dengan peluang terkalibrasi di atas ambang dikeluarkan dari promosi (near_certain_buyer)"],
         source=["Dokumen §5.1, §5.5, §11.2 urutan 3", "Kesepakatan: model kompleks ditunda sampai baseline terkalahkan"],
         trigger="Dibangun hanya jika mengalahkan skor afinitas × interval pada backtest berbasis waktu.",
+        pending=[],
+        blocked=[
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["affinity", "timing"],
     ),
     module(
@@ -105,6 +128,11 @@ MODULES = [
         flow=[("Data acak", "Hanya dari eksperimen."), ("Model", "T, X, atau R-learner, causal forest."), ("Uji", "Harus mengalahkan tabel segmen.")],
         source=["Dokumen §5.3, §5.5, §11.2 urutan 6", "Kesepakatan: uplift ditunda sampai data heterogenitas cukup"],
         trigger="Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen.",
+        built=[
+               "T-learner dari outcome eksperimen acak semua mesin, dibanding tabel efek segmen dengan koefisien Qini pada data uji (hp learn-policy)"],
+        pending=[],
+        blocked=[
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["experiment"],
     ),
 ]

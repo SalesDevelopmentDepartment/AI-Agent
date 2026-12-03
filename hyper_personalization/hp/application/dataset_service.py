@@ -16,6 +16,8 @@ from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
 from hp.domain.shared.calendar import overlaps_ramadan
+from hp.domain.customer import propensity
+from hp.domain.customer.segmentation import rfm_segments
 from hp.domain.targeting import policy
 from hp.domain.winback import policy as winback
 
@@ -131,8 +133,15 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
             elig = replenishment.regular_buyers(elig, catf, cfg["eligibility"])
     elig = _arbitrate(elig, ds, lines, acct, as_of, winback.is_winback(cfg))
     if ds.get("nba") and not winback.is_winback(cfg):
-        elig = nba.apply(elig, cfg.get("program") or "promotion", secret, as_of, ds["nba"], ds["nba"]["programs"])
+        segs = None
+        if ds["nba"].get("segment_weights"):
+            seg = rfm_segments(acct)
+            segs = elig["account_id"].astype(str).map(seg.set_index(seg["account_id"].astype(str))["segment"]
+                                                       .astype(str)).fillna("unknown")
+        elig = nba.apply(elig, cfg.get("program") or "promotion", secret, as_of, ds["nba"], ds["nba"]["programs"],
+                         segs)
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
+    _propensity_exclusions(elig, ds.get("propensity_exclusion"), lines, as_of, cfg)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
     scored = policy.score_and_select(elig, catf, t, secret, cfg["experiment_id"])
@@ -142,6 +151,21 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
             "n_selected_s1": scored.attrs["n_selected"], "n_target_s1": scored.attrs["n_target"],
             "derived_post_days": post}
     return scored, meta
+
+
+_NEAR_CERTAIN: dict = {}
+
+
+def _propensity_exclusions(elig: pd.DataFrame, pe: dict | None, lines: pd.DataFrame, as_of, cfg: dict) -> None:
+    if not pe or (cfg.get("program") or "promotion") not in pe.get("programs", ["promotion"]):
+        return
+    c, thr = cfg["offer"]["category"], float(pe.get("threshold", 0.9))
+    key = (str(pd.Timestamp(as_of).date()), c, thr, len(lines))
+    if key not in _NEAR_CERTAIN:
+        _NEAR_CERTAIN.clear()
+        _NEAR_CERTAIN[key] = propensity.near_certain(lines, as_of, c, thr)
+    hit = elig["account_id"].astype(str).isin(_NEAR_CERTAIN[key]) & elig["eligible"]
+    elig.loc[hit, ["eligible", "ineligible_reason"]] = [False, "near_certain_buyer"]
 
 
 def _contact_exclusions(elig: pd.DataFrame, cp: dict | None, as_of) -> None:

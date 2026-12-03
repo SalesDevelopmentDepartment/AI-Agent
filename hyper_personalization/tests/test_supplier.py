@@ -62,3 +62,20 @@ def test_launch_marks_supplier_offer(data, tmp_path):
     pay = pd.read_csv(run / "app_team__offer_payload_RESTRICTED.csv")
     assert (pay["supplier"] == "PT Contoh").all() and (pay["supplier_promo_id"] == "SP-1").all()
     assert "didanai supplier" in (run / "management__summary.md").read_text(encoding="utf-8")
+
+
+def test_supplier_report_lists_tested_and_untested_promos(tmp_path):
+    import pandas as pd
+    from hp.application import supplier_report
+    from hp.application.engine.context import OUTCOME_FILE
+    pd.DataFrame({"z_offer": [1, 1, 0]}).to_csv(tmp_path / OUTCOME_FILE, index=False)
+    state = {"registry": [{"experiment_id": "SUP-1", "category": "coffee", "status": "produksi",
+                           "result": {"decision": "SCALE_UP_CONTROLLED", "est": 1500.0, "ci": [200.0, 2800.0]},
+                           "learning": {"supplier": "ABC", "promo_id": "P1", "funded_share": 0.5,
+                                        "face_value_max": 10000.0, "outcomes_run": str(tmp_path)}}]}
+    promos = [{"supplier": "ABC", "promo_id": "P1", "category": "coffee", "funded_share": 0.5},
+              {"supplier": "XYZ", "promo_id": "P2", "category": "tea", "funded_share": 0.3}]
+    df = supplier_report.performance(state, promos)
+    assert len(df) == 2 and df.loc[df["promo_id"] == "P1", "max_supplier_funding"].iloc[0] == 10000.0
+    md = supplier_report.report(df)
+    assert "ABC" in md and "belum diuji" in md and "lanjut ke produksi" in md

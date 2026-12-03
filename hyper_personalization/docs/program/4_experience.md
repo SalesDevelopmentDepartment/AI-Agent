@@ -13,7 +13,7 @@ Rujukan dokumen strategi: Dokumen §2.4, §2.8, §2.9, §6. Jumlah modul: 5.
 | | |
 |---|---|
 | Tahap | 2 · Data nyata & shadow |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/app-app` |
 | Ukuran keberhasilan | Delivery & view rate |
@@ -46,11 +46,11 @@ Kanal aktivasi pertama: App menayangkan offer dan Buy It Again, lalu mencatat se
 - Payload voucher dan Buy It Again per member
 - Instruksi pencatatan exposure untuk tim App
 - Spesifikasi integrasi untuk vendor aplikasi (docs/12_spesifikasi_integrasi_app.md): tiga tingkat, format file voucher dan event, aturan tampilan dan penukaran, uji penerimaan
+- Impor file event App (delivered/viewed) ke ml_stg.hp_offer_exposure dengan validasi dan kunci idempoten (hp import-app-events)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Integrasi App dan uji delivery oleh vendor (Tingkat 1)
-- [ ] Impor file event aplikasi ke ml_stg.hp_offer_exposure setelah format disepakati vendor
+- Integrasi App oleh vendor (spesifikasi docs/12)
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
@@ -64,7 +64,7 @@ Kanal aktivasi pertama: App menayangkan offer dan Buy It Again, lalu mencatat se
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/jrn-journey` |
 | Ukuran keberhasilan | Conversion & revenue per sesi |
@@ -99,11 +99,10 @@ Personalisasi tampilan dan urutan konten di App atau e-commerce, termasuk pencar
 - Backtest NDCG@K urutan personal vs populer dari transaksi 28 hari berikutnya (hp backtest-journey)
 - Shopping list memakai Buy It Again yang sudah ada
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi
-- [ ] Uji A/B tampilan personal vs umum di App
-- [ ] Pencarian semantik
+- Event sesi App (view, search, add-to-cart)
+- Uji A/B tampilan di App
 
 **Pemicu untuk mulai:** Event digital per sesi tercatat dan aksi rekomendasi Tahap 4 terbukti bernilai.
 
@@ -118,7 +117,7 @@ Personalisasi tampilan dan urutan konten di App atau e-commerce, termasuk pencar
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/str-instore` |
 | Ukuran keberhasilan | Redemption di toko & kontribusi |
@@ -151,10 +150,9 @@ Menghubungkan loyalty app, POS, dan digital receipt dengan penawaran berbasis ko
 - File voucher aktif per member dari semua mesin untuk POS dan struk digital (hp pos-offers)
 - Pesan struk dalam bahasa Indonesia sesuai jenis penawaran (voucher, poin, pengingat, bundle, semua kategori)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Integrasi POS untuk menampilkan dan mencatat penawaran di kasir
-- [ ] Exposure dan redemption dari POS
+- Integrasi POS untuk menampilkan dan mencatat penawaran di kasir
 
 **Pemicu untuk mulai:** Integrasi POS untuk menulis offer disetujui IT dan tidak mengganggu operasi kasir.
 
@@ -170,7 +168,7 @@ Menghubungkan loyalty app, POS, dan digital receipt dengan penawaran berbasis ko
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/srv-service` |
 | Ukuran keberhasilan | Waktu penyelesaian & kepuasan |
@@ -202,12 +200,12 @@ Ringkasan preferensi dan riwayat yang diizinkan untuk staf, serta klasifikasi fe
 
 - Kartu konteks staf dengan data minimum: frekuensi, kunjungan terakhir, tiga kategori favorit, voucher aktif (hp staff-card)
 - Klasifikasi tema dan sentimen feedback dengan LLM lokal (Ollama qwen3:14b), cadangan aturan kata kunci bila server tidak terjangkau atau jawaban tidak valid (hp classify-feedback)
+- Antrean review untuk feedback penting: keamanan pangan, keselamatan, uang/poin, reputasi, keluhan berulang, dan klasifikasi LLM yang berbeda dari aturan (service__review_queue.csv)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Kanal layanan dan aturan akses data minimum yang disepakati
-- [ ] Sumber feedback pelanggan yang rutin
-- [ ] Review manusia untuk kasus penting
+- Kanal layanan dan aturan akses data minimum
+- Sumber feedback pelanggan yang rutin
 
 **Pemicu untuk mulai:** Kanal layanan dan aturan akses data minimum disepakati.
 
@@ -222,7 +220,7 @@ Ringkasan preferensi dan riwayat yang diizinkan untuk staf, serta klasifikasi fe
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/ast-assistant` |
 | Ukuran keberhasilan | Akurasi jawaban & keamanan |
@@ -257,12 +255,13 @@ LLM sebagai antarmuka percakapan dan penjelasan. Prediksi, harga, dan stok tetap
 - Jawaban hanya dari fakta sistem: pencarian produk aktif 12 bulan, Buy It Again, voucher aktif, harga rata-rata 90 hari dari transaksi
 - Cadangan tanpa LLM (aturan kata kunci dan jawaban templat) bila server tidak terjangkau
 - ID dan data pribadi member tidak dikirim ke LLM; indeks embedding disimpan di cache (hp ask)
+- Pemeriksaan keterbumian setiap jawaban LLM (produk dan harga harus ada di fakta, jika tidak memakai templat) dan evaluasi berkala (hp assistant-eval)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Nama produk dari core.dim_item (isi product_name_column di config/llm.json)
-- [ ] Stok real-time dan izin API untuk dipakai di App
-- [ ] Antarmuka percakapan di App dan evaluasi kualitas jawaban
+- Nama produk dari core.dim_item (product_name_column)
+- Stok real-time dan API izin
+- Antarmuka percakapan di App
 
 **Pemicu untuk mulai:** Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia.
 

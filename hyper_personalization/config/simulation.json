@@ -11,7 +11,12 @@
       "view_rate": 0.5,
       "redeem_if_buying": 0.6,
       "new_trip_share": 0.0,
-      "pull_forward_share": 0.0
+      "pull_forward_share": 0.0,
+      "reminder_log_odds": 0.0,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.0
     },
     "pesimis": {
       "label": "Pesimis",
@@ -20,7 +25,12 @@
       "view_rate": 0.3,
       "redeem_if_buying": 0.7,
       "new_trip_share": 0.1,
-      "pull_forward_share": 0.3
+      "pull_forward_share": 0.3,
+      "reminder_log_odds": 0.05,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.03
     },
     "dasar": {
       "label": "Dasar",
@@ -29,7 +39,12 @@
       "view_rate": 0.5,
       "redeem_if_buying": 0.6,
       "new_trip_share": 0.25,
-      "pull_forward_share": 0.15
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08
     },
     "optimis": {
       "label": "Optimis",
@@ -38,7 +53,12 @@
       "view_rate": 0.7,
       "redeem_if_buying": 0.5,
       "new_trip_share": 0.4,
-      "pull_forward_share": 0.05
+      "pull_forward_share": 0.05,
+      "reminder_log_odds": 0.3,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.15
     },
     "batas_atas": {
       "label": "Batas atas",
@@ -49,7 +69,12 @@
       "view_rate": 0.7,
       "redeem_if_buying": 0.5,
       "new_trip_share": 0.4,
-      "pull_forward_share": 0.05
+      "pull_forward_share": 0.05,
+      "reminder_log_odds": 0.3,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.15
     }
   },
   "daily_scenario": "dasar",

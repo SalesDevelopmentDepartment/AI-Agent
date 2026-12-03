@@ -40,7 +40,7 @@ def _program(state: dict, code: str) -> dict:
                        if str(h.get("event", "")).startswith(DECISION_PREFIXES)]}
 
 
-def daily(sim_state: Path, winback_state: Path | None = None) -> dict:
+def daily(sim_state: Path, winback_state: Path | None = None, extra: dict | None = None) -> dict:
     rows = files.load_ledger(sim_state)
     state = _json(sim_state / STATE_FILE)
     marked = (sim_state / files.MARKER_FILE).exists()
@@ -49,7 +49,8 @@ def daily(sim_state: Path, winback_state: Path | None = None) -> dict:
     out = {"available": True, "marked": marked, "rows": rows, "status": None, "active": None, "production": [],
            "events": [], "calibration": None, "programs": []}
     wb = _json(winback_state / STATE_FILE) if winback_state is not None else None
-    programs = [_program(st, code) for st, code in ((state, "PRM"), (wb, "WBK")) if st]
+    states = [(state, "PRM"), (wb, "WBK")] + [(_json(Path(d) / STATE_FILE), code) for code, d in (extra or {}).items()]
+    programs = [_program(st, code) for st, code in states if st]
     if programs:
         first = programs[0]
         out |= {k: first[k] for k in ("status", "last_step", "active", "production")}
@@ -62,5 +63,5 @@ def daily(sim_state: Path, winback_state: Path | None = None) -> dict:
     return out
 
 
-def view(proof_dir: Path, sim_state: Path, winback_state: Path | None = None) -> dict:
-    return {"proof": proof(proof_dir), "daily": daily(sim_state, winback_state)}
+def view(proof_dir: Path, sim_state: Path, winback_state: Path | None = None, extra: dict | None = None) -> dict:
+    return {"proof": proof(proof_dir), "daily": daily(sim_state, winback_state, extra)}

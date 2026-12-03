@@ -21,11 +21,13 @@ from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
 from hp.infrastructure.security.secrets import get_secret
 from hp.infrastructure.simulation import files
 from hp.infrastructure.synthetic import generator as synthetic
+from hp.interfaces.cli import programs
 from hp.interfaces.cli.common import load_prepared, to_json, write_text
 from hp.interfaces.cli.engine_commands import _print_step, build_engine, sources_for
 
 SIM_STATE = "outputs/simulation"
 PROOF_MIRROR = "proof"
+PROOF_PROGRAMS = ("complement", "discovery")
 PROOF_FILES = {"proof_result.json", "management__bukti_simulasi.md"}
 
 
@@ -129,6 +131,12 @@ def cmd_sim_proof(a):
     if not a.no_winback and Path(a.winback_config).is_file():
         res["winback"] = proof_service.run(ds, lines, load_config(a.winback_config), gov, secret, cfg, cal, dates,
                                            on_progress=lambda m: say(f"WBK {m}"))
+    for name in a.proof_program or PROOF_PROGRAMS:
+        spec = programs.EXTRA.get(name)
+        if spec and name != "winback" and Path(spec["config"]).is_file():
+            res.setdefault("programs", {})[name] = proof_service.run(
+                ds, lines, load_config(spec["config"]), gov, secret, cfg, cal, dates,
+                on_progress=lambda m, n=name: say(f"{n} {m}"))
     out = Path(a.out)
     write_text(out / "proof_result.json", json.dumps(res, indent=2, ensure_ascii=False, default=str))
     md = proof_report.render(res)
@@ -194,6 +202,8 @@ def register(sub) -> None:
     s.add_argument("--no-backup", action="store_true", help="jangan cadangkan laporan ke PostgreSQL")
     s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")
     s.add_argument("--no-winback", action="store_true", help="laporan tanpa mesin win-back")
+    s.add_argument("--proof-program", action="append", default=None,
+                   help="mesin aksi tambahan di laporan (default: complement, discovery)")
     s.set_defaults(f=cmd_sim_proof)
     s = sub.add_parser("sim-calibrate", help="SIMULASI: kalibrasi respons member dari promo historis")
     _common(s)

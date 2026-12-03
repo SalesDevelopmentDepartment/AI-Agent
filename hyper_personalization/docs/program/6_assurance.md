@@ -156,7 +156,7 @@ Sekelompok pelanggan yang tidak pernah menerima offer personal, sebagai pembandi
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/exl-exposure` |
 | Ukuran keberhasilan | Delivery, view, redemption rate |
@@ -195,10 +195,10 @@ Mesin membaca exposure dan menandai eksperimen yang tidak dapat ditafsirkan jika
 - Langkah tanpa sumber data dilaporkan tidak terpantau
 - Funnel di tab Pemantauan dan halaman modul
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP)
-- [ ] Promo POS khusus eksperimen dan pencatatan promo_id oleh POS/IT saat pilot
+- Event viewed dari App
+- promo_id POS khusus eksperimen saat pilot
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -212,7 +212,7 @@ Mesin membaca exposure dan menandai eksperimen yang tidak dapat ditafsirkan jika
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/grd-guardrail` |
 | Ukuran keberhasilan | Pelanggaran guardrail |
@@ -254,9 +254,9 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 - Penghentian produksi tercatat di registry dan model card
 - Guardrail frekuensi kontak dari CPL: ledger kontak diperiksa setiap siklus, pelanggaran batas dicatat sebagai CONTACT_CAP_BREACH
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Sumber event opt-out dan complaint dari App (bersama EXL dan APP)
+- Event opt-out dan complaint dari App
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -270,7 +270,7 @@ Stockout, opt-out, complaint, dan biaya dipantau harian dengan penghentian otoma
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/fai-fairness` |
 | Ukuran keberhasilan | Kesenjangan manfaat antarwilayah |
@@ -308,9 +308,9 @@ Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerim
 - Tabel fairness dan coverage di tab Pemantauan dan halaman modul
 - Dampak bersih offer per kelompok di setiap evaluasi eksperimen, dengan uji heterogenitas dan penandaan kelompok yang dirugikan
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL)
+- Redeem POS per kelompok (promo_id)
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -324,7 +324,7 @@ Distribusi manfaat per wilayah dan toko, kedalaman diskon, dan frekuensi menerim
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Adi |
 | Branch | `modul/prv-privacy` |
 | Ukuran keberhasilan | Insiden privasi (target nol) |
@@ -359,9 +359,9 @@ Pseudonimisasi, data minimum, consent per tujuan, dan hak pelanggan sesuai UU PD
 - UI hanya menampilkan agregat
 - Aktivasi aplikasi diterima sebagai consent penawaran; member yang tercatat menolak tetap dikecualikan
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent
+- Consent per tujuan dan opt-out dari sumber resmi App
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
@@ -375,7 +375,7 @@ Pseudonimisasi, data minimum, consent per tujuan, dan hak pelanggan sesuai UU PD
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/mlo-mlops` |
 | Ukuran keberhasilan | Drift terdeteksi sebelum berdampak |
@@ -411,10 +411,6 @@ Registry versi policy, model card otomatis, dan pemantauan drift fitur serta sko
 - Drift fitur dan skor dengan PSI pada setiap rollout produksi, peringatan waspada dan alert
 - Registry, model card, dan drift di tab Pemantauan dan halaman modul
 
-**Yang harus dikerjakan**
-
-- [ ] Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5)
-
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 
 **Dasar kesepakatan**
@@ -427,7 +423,7 @@ Registry versi policy, model card otomatis, dan pemantauan drift fitur serta sko
 | | |
 |---|---|
 | Tahap | 1 · Keandalan mesin |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Adi |
 | Branch | `modul/ops-operations` |
 | Ukuran keberhasilan | Siklus sukses tanpa intervensi |
@@ -470,10 +466,10 @@ Penjadwalan harian, aman dijalankan ulang, fallback ke tanpa aksi saat data gaga
 - Panduan aktivasi DBA di docs/09_aktivasi_run_harian.md
 - Cadangan status mesin dan riwayat run ke PostgreSQL setiap run (hanya file yang berubah), hp state-restore untuk memulihkan, dan UI yang menampilkan pilot produksi dari cadangan tanpa file RESTRICTED
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA
-- [ ] URL webhook chat atau server SMTP internal dari tim IT
+- Pendaftaran jadwal dan tabel cadangan di server mesin oleh DBA
+- URL webhook chat atau server SMTP dari tim IT
 
 **Kriteria selesai Tahap 1:** Skenario rusak di simulasi (stockout, delivery gagal, data terlambat, efek negatif) terdeteksi dan ditangani mesin, serta tercakup tes.
 

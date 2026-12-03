@@ -54,6 +54,13 @@ def record_decision(ctx: EngineContext, as_of, run: str, active: dict, code: str
     entry["status"] = STATUS.get(code, "tidak dilanjutkan")
     entry["result"] = {"decision": code, "date": str(pd.Timestamp(as_of).date()), "est": est.get("est"),
                        "ci": est.get("ci")}
+    entry["learning"] = {"program": ctx.program, "plan_dir": active.get("plan_dir"),
+                         "outcomes_run": active.get("outcomes_run"),
+                         "discount_pct": (active.get("cfg") or {}).get("offer", {}).get("discount_pct"),
+                         "face_value_max": active.get("face_value_max"),
+                         "supplier": (active.get("cfg") or {}).get("offer", {}).get("supplier"),
+                         "promo_id": (active.get("cfg") or {}).get("offer", {}).get("supplier_promo_id"),
+                         "funded_share": (active.get("cfg") or {}).get("offer", {}).get("funded_share")}
     ctx.storage.write(run, {CARD_FILE: mlops_service.model_card(entry)})
 
 

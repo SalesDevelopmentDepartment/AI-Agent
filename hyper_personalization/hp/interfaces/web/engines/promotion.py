@@ -17,6 +17,10 @@ from hp.infrastructure.security.secrets import get_secret
 from hp.interfaces.web import assurance_view, proof_view, runs
 
 
+SIM_EXTRA = {"CMP": "outputs/simulation_complement", "DSC": "outputs/simulation_discovery",
+             "BND": "outputs/simulation_bundle", "RPL": "outputs/simulation_replenishment",
+             "LOY": "outputs/simulation_loyalty", "SUP": "outputs/simulation_supplier"}
+
 class PromotionEngineApp:
     engine_id = "promotion"
 
@@ -130,7 +134,7 @@ class PromotionEngineApp:
                 "engine": lambda: runs.engine_overview(self.state_dir),
                 "assurance": lambda: assurance_view.assurance(self.state_dir),
                 "bia_backtest": lambda: assurance_view.bia_backtest(self.state_dir),
-                "proof": lambda: proof_view.view(self.proof_dir, self.sim_state, self.sim_winback_state),
+                "proof": lambda: proof_view.view(self.proof_dir, self.sim_state, self.sim_winback_state, SIM_EXTRA),
                 "run": lambda: runs.run_detail(self.state_dir, (query.get("name") or [""])[0]),
             }
         else:

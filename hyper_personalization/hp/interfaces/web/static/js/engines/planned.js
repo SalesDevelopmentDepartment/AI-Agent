@@ -58,6 +58,7 @@ export async function render(root, ctx) {
   const progress = [
     m.built.length ? card("Sudah dibangun", list(m.built, "check"), { cls: "st-box built" }) : "",
     m.pending.length ? card("Yang tersisa", list(m.pending, "clock"), { cls: "st-box pending" }) : "",
+    (m.blocked || []).length ? card("Menunggu pihak luar", list(m.blocked, "lock"), { cls: "st-box trigger" }) : "",
     m.trigger ? card("Pemicu untuk mulai", `<p style="margin:0">${esc(m.trigger)}</p>`, { cls: "st-box trigger" }) : "",
   ].filter(Boolean);
   root.innerHTML = `

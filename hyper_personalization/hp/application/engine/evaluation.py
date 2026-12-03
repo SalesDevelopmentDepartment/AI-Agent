@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
 
 from hp.application import action_pack_service as packs
 from hp.application.dataset_service import build_outcomes
-from hp.application.engine import fairness_check, launch, model_registry
-from hp.application.engine.context import EngineContext
+from hp.application.engine import bia_tuning, contact_policy, fairness_check, launch, model_registry
+from hp.application.engine.context import OUTCOME_COLUMNS, OUTCOME_FILE, EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
 from hp.application.reports.evaluation_report import render_report
 from hp.domain.engine.freshness import covers
 from hp.domain.experiment.decision import DECISIONS, decide
 from hp.domain.experiment.estimation import estimate
+from hp.domain.offer import arms
 
 
 def outcomes(ctx: EngineContext, lines, cohorts: list[int], outcome_transform) -> pd.DataFrame:
@@ -23,6 +26,21 @@ def outcomes(ctx: EngineContext, lines, cohorts: list[int], outcome_transform) -
         parts.append(build_outcomes(lines, asg[asg["cohort"] == c], a["cfg"], t0, a["post_days"], ctx.secret))
     df = pd.concat(parts, ignore_index=True)
     return outcome_transform(df) if outcome_transform else df
+
+
+def _arm_of(ctx: EngineContext, a: dict, stage: int) -> pd.Series:
+    if not a["cfg"].get("arms"):
+        return pd.Series(dtype=object)
+    _, mp = ctx.assignment()
+    pid = mp.set_index(mp["account_id"].astype(str))["account_pid"]
+    parts = []
+    for run in (a.get("plan_dir"), a.get("cohort2_dir") if stage == 2 else None):
+        p = Path(run) / contact_policy.PAYLOAD if run else None
+        if p is not None and p.is_file():
+            pay = pd.read_csv(p, dtype={"account_id": "string"})
+            if "arm" in pay:
+                parts.append(pd.Series(pay["arm"].to_numpy(), index=pay["account_id"].astype(str).map(pid).to_numpy()))
+    return pd.concat(parts) if parts else pd.Series(dtype=object)
 
 
 def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fresh: dict | None = None) -> dict:
@@ -41,9 +59,15 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fres
                  a.get("guardrail", {}).get("suspend", []), stage, an["n_stages"], an.get("min_effect_of_interest"))
     a["last_estimate"] = {"est": res["primary"]["est"], "ci": list(res["primary"]["ci"])}
     run = ctx.storage.new_run(as_of, f"eval_stage{stage}")
+    ctx.storage.write(run, {OUTCOME_FILE: df[[c for c in OUTCOME_COLUMNS if c in df.columns]]})
+    a["outcomes_run"] = run
     report = render_report(res, dec, f"Evaluasi {a['experiment_id']} tahap {stage}")
     if a.get("exposure"):
         report += "\n## Exposure dan funnel\n\n" + "\n".join(a["exposure"]["summary"]) + "\n"
+    arm_md = arms.lines_md(arms.compare(df, _arm_of(ctx, a, stage)))
+    if arm_md:
+        report += "\n## Perbandingan lengan perlakuan\n\n" + "\n".join(arm_md) + "\n"
+    report += "\n## Nilai Buy It Again (holdout)\n\n" + "\n".join(bia_tuning.holdout_report(ctx, lines, a, stage)) + "\n"
     report += "\n## Dampak per kelompok (fairness)\n\n" + "\n".join(
         fairness_check.benefit(ctx, ds, lines, as_of, run, df, stage)) + "\n"
     ctx.log(as_of, f"EVALUATE_STAGE{stage}", experiment_id=a["experiment_id"], decision=dec["code"],

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pandas as pd
 
 from hp.application.engine.context import MAPPING_FILE, EngineContext
@@ -54,6 +57,22 @@ def offers(ctx: EngineContext) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["account_id", "start", "end", "source"])
 
 
+def channel_history(ctx: EngineContext, as_of, window_days: int) -> pd.DataFrame:
+    since = pd.Timestamp(as_of) - pd.Timedelta(days=int(window_days))
+    parts = []
+    for storage, state in books(ctx):
+        for b in state.get("contacts", []):
+            if pd.Timestamp(b["end"]) < since:
+                continue
+            p = storage.read_frame(b["run"], PAYLOAD, dtype={"account_id": "string"})
+            if "channel" not in p:
+                continue
+            day = pd.to_datetime(p["send_date"] if "send_date" in p else p["valid_from"])
+            keep = (day >= since) & (day <= pd.Timestamp(as_of))
+            parts.append(pd.DataFrame({"account_id": p.loc[keep, "account_id"].astype(str), "channel": p.loc[keep, "channel"]}))
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["account_id", "channel"])
+
+
 def locks(ctx: EngineContext, as_of, offer_rows: pd.DataFrame) -> pd.DataFrame:
     parts = [offer_rows]
     for storage, state in books(ctx):
@@ -67,12 +86,23 @@ def locks(ctx: EngineContext, as_of, offer_rows: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)
 
 
+def load_policy(path: str) -> dict | None:
+    p = Path(path) if path else None
+    return json.loads(p.read_text(encoding="utf-8")) if p is not None and p.is_file() else None
+
+
 def nba_plan(ctx: EngineContext) -> dict | None:
     r = nba.rules(ctx.gov)
     if not ctx.peers or not r["enabled"]:
         return None
     known = ctx.programs or [ctx.program] + [s.get("program") for _, s in books(ctx)[1:] if s.get("program")]
     plan = {**r, "programs": sorted(set(known) | {ctx.program})}
+    learned = load_policy(r.get("policy_file") or "") if r.get("mode") in ("value", "adaptive") else None
+    if learned:
+        if r["mode"] == "adaptive" and learned.get("nba_weights"):
+            plan["weights"] = {k: float(v) for k, v in learned["nba_weights"].items() if float(v) > 0}
+        plan["segment_weights"] = learned.get("segment_weights") or {}
+        plan["policy_as_of"] = learned.get("as_of")
     shares = nba.shares(r["weights"], plan["programs"])
     return plan if len(shares) > 1 and ctx.program in shares else None
 
@@ -95,6 +125,9 @@ def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str
         out["arbitration"] = arb
     if plan is not None:
         out["nba"] = plan
+    pe = ctx.gov.get("propensity_exclusion") or {}
+    if pe.get("enabled"):
+        out["propensity_exclusion"] = pe
     return out
 
 

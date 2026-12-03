@@ -21,11 +21,12 @@ MODULES = [
                "Pemantauan kontak per siklus di tab Pemantauan dan halaman modul",
                "Buku kontak dan kunci eksperimen lintas mesin: PRM dan WBK saling membaca sebelum memilih member",
                "Arbitrase PRM vs WBK sebelum randomisasi: member di irisan (kunjungan terakhir 30-60 hari) yang sudah "
-               "melewati jarak kunjungan khasnya minimal 1,5x ke WBK, sisanya ke PRM (governance arbitration)"],
-        pending=["Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain "
-                 "(RPL, CMP, dan seterusnya) masuk saat dibangun",
-                 "Slot paralel aktif saat lebih dari satu eksperimen berjalan bersamaan",
-                 "Opt-out menurut frekuensi kontak (butuh event opt-out dari App)"],
+               "melewati jarak kunjungan khasnya minimal 1,5x ke WBK, sisanya ke PRM (governance arbitration)",
+               "Arbitrase lintas mesin berbasis nilai per segmen dari tabel efek (bobot alokasi per segmen)",
+               "Analisis opt-out menurut frekuensi kontak lintas mesin (hp executive)"],
+        pending=[],
+        blocked=[
+                 "Event opt-out dari App"],
         deps=["c360"],
     ),
     module(
@@ -41,10 +42,12 @@ MODULES = [
         built=["Alokasi satu mesin aksi per member aktif per periode (91 hari) secara acak berbobot (governance nba), "
                "berbasis HMAC sehingga stabil dan dapat diaudit",
                "Propensitas alokasi dicatat per eksperimen (nba_allocation.json) untuk evaluasi off-policy",
-               "Member yang mulai menjauh tetap diatur arbitrase WBK; semua mesin aksi berjalan paralel tanpa slot"],
-        pending=["Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata",
-                 "Evaluasi off-policy dan pilihan tanpa aksi di luar global holdout",
-                 "Mesin lain (RPL, LOY, dan seterusnya) masuk saat dibangun"],
+               "Member yang mulai menjauh tetap diatur arbitrase WBK; semua mesin aksi berjalan paralel tanpa slot",
+               "Pemilihan berbasis nilai per segmen dari tabel efek (governance nba.mode = value), tetap dengan eksplorasi dan propensitas tercatat per member",
+               "Evaluasi off-policy (IPS) kebijakan berbasis nilai vs kebijakan saat ini dari propensitas tercatat"],
+        pending=[],
+        blocked=[
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["contact", "promotion", "replenishment", "winback", "complement", "discovery", "loyalty"],
     ),
     module(
@@ -57,6 +60,11 @@ MODULES = [
         flow=[("Prior", "Dari hasil eksperimen."), ("Alokasi", "Porsi aksi diperbarui berkala."), ("Pengaman", "Guardrail dan batas eksplorasi.")],
         source=["Dokumen §5.3, §11.3", "Kesepakatan: bandit ditunda sampai baseline eksperimen dan guardrail matang"],
         trigger="NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan.",
+        built=[
+               "Thompson sampling untuk bobot alokasi NBA dengan porsi minimum dan langkah perubahan dibatasi (governance nba.mode = adaptive)"],
+        pending=[],
+        blocked=[
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["nba", "guardrail"],
     ),
     module(
@@ -69,6 +77,11 @@ MODULES = [
         flow=[("Objective", "Nilai bersih yang diharapkan."), ("Batas", "Margin, stok, budget, cap."), ("Solusi", "MILP dibanding heuristik.")],
         source=["Dokumen §5.3 offer optimization", "Kesepakatan: MILP ditunda"],
         trigger="Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai.",
+        built=[
+               "Optimasi diskon per segmen dalam plafon anggaran (knapsack pilihan ganda, dibanding heuristik)"],
+        pending=[],
+        blocked=[
+                 "Hasil eksperimen nyata setelah pilot live"],
         deps=["nba", "uplift"],
     ),
 ]

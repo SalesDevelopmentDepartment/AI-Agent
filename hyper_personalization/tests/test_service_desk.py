@@ -42,3 +42,18 @@ def test_staff_card_has_minimum_data_only():
     assert set(card) == {"account_id", "available", "frekuensi", "kunjungan_12_bulan", "hari_sejak_kunjungan_terakhir",
                          "kategori_favorit", "voucher_aktif"}
     assert service_desk.staff_card("X", lines, "2026-06-01")["available"] is False
+
+
+def test_review_queue_prioritises_food_safety_and_disagreement():
+    from hp.domain.service import review
+    df = pd.DataFrame({"text": ["anak saya keracunan setelah makan roti", "kasir jutek", "kasir lama", "kasir tidak ramah",
+                                "harga mahal", "aplikasi bagus"],
+                       "theme": ["kualitas_produk", "pelayanan", "pelayanan", "pelayanan", "promo", "aplikasi"],
+                       "sentiment": ["negatif", "negatif", "negatif", "negatif", "negatif", "positif"],
+                       "method": ["aturan", "aturan", "aturan", "aturan", "llm", "llm"]})
+    rules = pd.DataFrame({"theme": ["kualitas_produk", "pelayanan", "pelayanan", "pelayanan", "harga", "aplikasi"]})
+    q = review.queue(df, rules)
+    assert q.iloc[0]["priority"] == 1 and "keamanan_pangan" in q.iloc[0]["reasons"]
+    assert (q["reasons"].str.contains("negatif_berulang")).sum() == 3
+    assert "klasifikasi_ragu" in q.loc[q["text"] == "harga mahal", "reasons"].iloc[0]
+    assert "aplikasi bagus" not in set(q["text"])

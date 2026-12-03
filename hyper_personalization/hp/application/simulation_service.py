@@ -5,7 +5,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from hp.domain.simulation import members, response, synthetic_lines
+from hp.domain.simulation import members, programs, response, synthetic_lines
 from hp.domain.simulation.calibration import slope_for
 
 VOUCHER_FILE = "simulation__vouchers_RESTRICTED.csv"
@@ -15,17 +15,20 @@ LABEL = "SIMULASI"
 MAX_LIFT = 1e9
 
 
-def lifts(v: pd.DataFrame, calibration: dict, scenario: dict) -> np.ndarray:
+def lifts(v: pd.DataFrame, calibration: dict, scenario: dict, t: pd.DataFrame | None = None) -> np.ndarray:
     if scenario.get("max_conversion"):
         return np.full(len(v), MAX_LIFT)
+    t = programs.terms(v, scenario) if t is None else t
     m = float(scenario["slope_multiplier"])
-    keys = v[["category", "discount_pct"]].astype({"discount_pct": float}).drop_duplicates()
+    keys = pd.DataFrame({"c": v["category"].to_numpy(), "d": t["lift_pct"].to_numpy(float)}).drop_duplicates()
     table = {(c, d): response.odds_lift(slope_for(calibration, c), d, m) for c, d in keys.itertuples(index=False)}
-    return np.array([table[(c, float(d))] for c, d in zip(v["category"], v["discount_pct"])], dtype=float)
+    out = np.array([table[(c, float(d))] for c, d in zip(v["category"], t["lift_pct"])], dtype=float)
+    return np.where(t["reminder"].to_numpy(bool), programs.reminder_lift(scenario), out)
 
 
 def simulate(v: pd.DataFrame, calibration: dict, scenario: dict, u: dict) -> pd.DataFrame:
-    return response.respond(v, lifts(v, calibration, scenario), scenario, u)
+    t = programs.terms(v, scenario)
+    return response.respond(v, lifts(v, calibration, scenario, t), scenario, u, t)
 
 
 class SimulatedWorld:

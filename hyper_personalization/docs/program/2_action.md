@@ -60,10 +60,10 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 - Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL
 - Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun tidak mencapai MDE) tidak diluncurkan
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Integrasi App dan exposure log (aplikasi dikelola pihak ketiga)
-- [ ] Pilot live pertama
+- Integrasi App oleh vendor (spesifikasi docs/12)
+- Pilot live pertama
 
 **Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.
 
@@ -77,7 +77,7 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 | | |
 |---|---|
 | Tahap | 3 · Pilot live voucher |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/bia-bia` |
 | Ukuran keberhasilan | Hit rate vs rekomendasi populer |
@@ -111,10 +111,11 @@ Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua k
 - Backtest berjalan vs rekomendasi populer: 8 titik potong dua mingguan, half-life dipilih di periode tuning lalu diuji di periode setelahnya, CI dengan SE per member (uv run hp backtest-bia)
 - Hasil backtest di halaman modul
 - Mesin mengulang backtest setiap 28 hari dan daftar Buy It Again di paket App memakai half-life terpilih
+- Holdout Buy It Again (governance bia_holdout_share): sebagian account tidak diberi rekomendasi, nilainya diukur di laporan evaluasi
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Dievaluasi sebagai keputusan, bukan daftar statis
+- Integrasi App oleh vendor (spesifikasi docs/12)
 
 **Kriteria selesai Tahap 3:** Satu siklus selesai dengan keputusan yang valid secara statistik, apa pun hasilnya, dengan exposure tercatat dan tanpa kontaminasi.
 
@@ -128,7 +129,7 @@ Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua k
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/rpl-replenishment` |
 | Ukuran keberhasilan | Incremental repeat purchase & contribution |
@@ -164,12 +165,12 @@ Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim 
 - Pengingat tanpa diskon lewat notifikasi in-app atau push (TCH); eksposur diskon nol
 - Efek realistis = batas atas (satu pembelian tambahan, tanpa biaya diskon) x asumsi porsi terdorong
 - Langkah replenishment di run harian dan porsi NBA, termasuk mode simulasi
+- SKU rutin per member di payload dan cek ketersediaan di toko utama (routine_sku, routine_sku_in_stock)
+- Model respons simulasi untuk pengingat tanpa diskon (reminder_log_odds per skenario, biaya nol)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] SKU rutin per member (bukan hanya kategori) dan cek ketersediaan stok
-- [ ] Model respons simulasi untuk pengingat tanpa diskon (tahap simulasi terpadu)
-- [ ] Pilot live setelah integrasi notifikasi App
+- Integrasi App oleh vendor (spesifikasi docs/12)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -183,7 +184,7 @@ Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim 
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/wbk-winback` |
 | Ukuran keberhasilan | Incremental net contribution per member target |
@@ -224,11 +225,11 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 - Langkah winback di run harian, termasuk mode simulasi (outputs/simulation_winback)
 - Laporan pembuktian sim-proof: WBK dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada populasi member yang mulai menjauh
 - Halaman mesin di UI: ringkasan keputusan, audiens yang mulai menjauh, evaluasi tingkat diskon dengan batas atas, dan riwayat
+- Lengan pesan tanpa voucher untuk 30% penerima (config arms), dibandingkan dengan voucher dan kontrol di laporan evaluasi
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding
-- [ ] Pilot live setelah integrasi App
+- Integrasi App oleh vendor (spesifikasi docs/12)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -242,7 +243,7 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/cmp-complement` |
 | Ukuran keberhasilan | Incremental net contribution per member target |
@@ -279,12 +280,12 @@ Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member ya
 - Perencanaan per pasangan jangkar-pelengkap memakai evaluasi kandidat PRM
 - Efek realistis = batas atas voucher x asumsi porsi terdorong (governance complement), karena target belum membeli pelengkap sehingga kontribusi kategorinya mendekati nol
 - Langkah complement di run harian, termasuk mode simulasi (outputs/simulation_complement)
+- SKU pelengkap yang disarankan di payload (sku_hint)
+- Bagian CMP di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF)
-- [ ] Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)
-- [ ] Pilot live setelah integrasi App
+- Integrasi App oleh vendor (spesifikasi docs/12)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -298,7 +299,7 @@ Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member ya
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/dsc-discovery` |
 | Ukuran keberhasilan | Incremental net contribution per member target |
@@ -334,12 +335,13 @@ Menawarkan kategori yang belum pernah dibeli member tetapi sering dibeli member 
 - Matriks porsi belanja kategori dan kemiripan kategori (kosinus)
 - Perencanaan per kategori tujuan memakai evaluasi kandidat PRM; efek realistis = batas atas x asumsi porsi terdorong (governance discovery)
 - Langkah discovery di run harian, termasuk mode simulasi (outputs/simulation_discovery)
+- Saran merek per member di payload (brand_hint): merek yang sudah dibeli member dan tersedia di kategori baru, atau merek terpopuler
+- Bagian DSC di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Kemiripan tingkat SKU dan atribut produk (bersama AFF)
-- [ ] Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)
-- [ ] Pilot live setelah integrasi App
+- Integrasi App oleh vendor (spesifikasi docs/12)
+- Nama produk dari core.dim_item (product_name_column)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -353,7 +355,7 @@ Menawarkan kategori yang belum pernah dibeli member tetapi sering dibeli member 
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/loy-loyalty` |
 | Ukuran keberhasilan | Incremental contribution vs voucher diskon |
@@ -387,12 +389,13 @@ Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan ke
 - Poin sebagai pengganti diskon untuk pembeli rutin yang mendekati jadwal belinya (targeting RPL)
 - Biaya poin = persen poin x porsi poin yang ditukar (governance loyalty.redemption_share)
 - Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA
+- Uji tiga lengan: poin vs voucher diskon vs kontrol (config arms), selisih poin dan voucher dilaporkan
+- Model respons simulasi untuk poin: nilai yang dirasakan dan biaya poin terpisah (points_perceived_value, points_cost_ratio)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Sistem poin di App dan pencatatan poin per member
-- [ ] Seleksi berbasis efek diskon rendah per segmen setelah ada hasil eksperimen voucher
-- [ ] Uji tiga lengan: poin vs voucher vs kontrol
+- Sistem poin di App dan pencatatan poin per member
+- Hasil eksperimen nyata setelah pilot live
 
 **Pemicu untuk mulai:** Sistem poin dapat diberikan dan dicatat per member melalui App.
 
@@ -408,7 +411,7 @@ Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan ke
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/sbs-substitute` |
 | Ukuran keberhasilan | Penyelamatan penjualan saat stockout |
@@ -441,12 +444,13 @@ Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tida
 - Pasangan SKU pengganti per kategori: sering dibeli bergantian oleh member yang sama, jarang dalam satu keranjang
 - Tiga alternatif untuk SKU favorit setiap member; SKU yang stoknya habis dibuang bila data stok tersedia (hp substitutes)
 - Backtest: ketepatan alternatif saat member pindah SKU vs SKU terpopuler di kategori (hp backtest-substitute)
+- Preferensi merek yang sama untuk pasangan pengganti (same_brand_boost) dengan pembanding di backtest
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Data stok store-SKU harian yang andal untuk memicu rekomendasi saat SKU habis
-- [ ] Uji di App: alternatif vs tanpa rekomendasi
-- [ ] Atribut produk (merek, ukuran) untuk kemiripan
+- Data stok store-SKU harian yang andal
+- Integrasi App oleh vendor (spesifikasi docs/12)
+- Nama produk dari core.dim_item (product_name_column)
 
 **Pemicu untuk mulai:** Data stok store-SKU harian andal dan pasangan substitusi tervalidasi.
 
@@ -461,7 +465,7 @@ Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tida
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/bnd-bundle` |
 | Ukuran keberhasilan | Incremental net contribution per member target |
@@ -497,12 +501,13 @@ Diskon kategori kedua bila dibeli bersama kategori jangkar dalam satu transaksi,
 - Perencanaan per pasangan memakai evaluasi kandidat PRM; batas atas tanpa kunjungan baru (bundle menambah isi keranjang, bukan kunjungan)
 - Kolom bundle_with di payload dan instruksi POS di paket tindakan
 - Langkah bundle di run harian, termasuk mode simulasi (outputs/simulation_bundle)
+- Pasangan SKU paket dan harga paket vs harga normal di payload (bundle_skus, bundle_price)
+- Model respons simulasi khusus bundle: konversi hanya bila kategori jangkar ikut dibeli (bundle_attach)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Bundle lintas SKU dengan harga paket
-- [ ] Model respons simulasi khusus bundle (tahap simulasi terpadu)
-- [ ] Pilot live setelah integrasi App dan aturan POS
+- Integrasi App oleh vendor (spesifikasi docs/12)
+- Aturan diskon bundle di POS
 
 **Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
 
@@ -516,7 +521,7 @@ Diskon kategori kedua bila dibeli bersama kategori jangkar dalam satu transaksi,
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/sup-supplier` |
 | Ukuran keberhasilan | Relevansi & kontribusi bersih setelah dana supplier |
@@ -550,11 +555,11 @@ Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate ya
 - Promo supplier dibaca dari config/supplier_config.json (supplier.promos) dengan porsi pendanaan
 - Gate relevansi dan aturan keputusan sama dengan offer internal; margin dan batas atas memakai porsi diskon yang ditanggung PEPITO
 - Kolom supplier, supplier_promo_id, funded_share di payload; langkah supplier di run harian dan NBA
+- Laporan kinerja per supplier: promo diuji/belum, keputusan, kontribusi bersih per member, dan dana supplier maksimum (hp supplier-report)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Data pendanaan supplier per promo dari sistem promosi
-- [ ] Laporan kinerja per supplier
+- Data pendanaan supplier per promo dari sistem promosi
 
 **Pemicu untuk mulai:** Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU.
 
@@ -569,7 +574,7 @@ Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate ya
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/tch-timing-channel` |
 | Ukuran keberhasilan | Engagement tanpa kenaikan opt-out |
@@ -603,12 +608,12 @@ Memilih waktu dan kanal berdasarkan respons, izin, dan frequency cap.
 - Kanal push bila push aktif dan token perangkat valid, selain itu in-app
 - Uji jadwal personal vs tetap di dalam kelompok penerima (HMAC per eksperimen), dibandingkan dari tingkat penukaran; tidak mengganggu estimand utama eksperimen
 - Kolom timing_arm, send_date, send_hour, channel di payload dan instruksi App di paket tindakan
+- Biaya dan batas push per periode per kanal (governance timing_channel.channels); member di atas batas dialihkan ke in-app, biaya kanal di finance__channel_cost.json
+- Model respons simulasi untuk waktu kirim: jadwal personal menaikkan peluang voucher dilihat (personal_timing_view_boost)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Respons per jam dan per kanal dari exposure log setelah App mengirim event
-- [ ] Biaya kanal dan frequency cap per kanal
-- [ ] Model respons simulasi untuk efek waktu
+- Event exposure per jam dan kanal dari App
 
 **Pemicu untuk mulai:** Exposure log telah berjalan dan lebih dari satu kanal berizin tersedia.
 

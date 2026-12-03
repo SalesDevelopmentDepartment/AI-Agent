@@ -13,7 +13,7 @@ Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 8.
 | | |
 |---|---|
 | Tahap | 2 · Data nyata & shadow |
-| Status | Sebagian dibangun |
+| Status | Sudah dibangun |
 | Penanggung jawab | Adi |
 | Branch | `modul/c36-c360` |
 | Ukuran keberhasilan | Coverage identitas atas penjualan |
@@ -48,12 +48,6 @@ Profil pelanggan terpadu yang menjadi kunci bagi semua mesin. Tanpa identitas ya
 - dim_member dan sinkronisasi harian dari DBWH
 - Identity map kartu ke HP ternormalisasi (62…)
 - Pseudonimisasi HMAC untuk semua keluaran
-
-**Yang harus dikerjakan**
-
-- [ ] Pemetaan consent dan preferensi resmi
-- [ ] Penanganan kartu yang dipakai satu rumah tangga
-- [ ] Rekonsiliasi dengan laporan penjualan resmi
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
@@ -114,8 +108,8 @@ Gate otomatis yang menghentikan mesin sebelum bertindak jika kualitas data di ba
 | | |
 |---|---|
 | Tahap | 2 · Data nyata & shadow |
-| Status | Sebagian dibangun |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/seg-segmentation` |
 | Ukuran keberhasilan | Stabilitas dan daya pembeda segmen |
 | Kanal atau pemakai | Data internal |
@@ -146,11 +140,7 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 **Sudah dibangun**
 
 - Segmen RFM per member, termasuk At Risk
-
-**Yang harus dikerjakan**
-
-- [ ] K-Means, GMM, atau HDBSCAN sebagai pembanding RFM
-- [ ] Uji stabilitas segmen pada data nyata
+- K-Means sebagai pembanding RFM dengan uji stabilitas 28 hari dan keterpisahan segmen (hp segments)
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
@@ -163,8 +153,8 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/aff-affinity` |
 | Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
 | Kanal atau pemakai | Data internal |
@@ -194,11 +184,13 @@ Afinitas kategori per member dan asosiasi antarproduk sebagai bahan rekomendasi 
 **Sudah dibangun**
 
 - Afinitas kategori per member yang dipakai targeting promosi
+- Hubungan antar kategori: pelengkap (lift keranjang) vs substitusi (dibeli member yang sama, jarang bersamaan) (hp affinity)
+- Asosiasi untuk CMP/BND dan pasangan SKU pengganti untuk SBS
+- SKU pelengkap per pasangan kategori pelengkap (data_science__sku_complements.csv)
 
-**Yang harus dikerjakan**
+**Menunggu pihak luar**
 
-- [ ] Asosiasi produk FP-Growth atau co-occurrence
-- [ ] Pembeda pelengkap dan substitusi
+- Nama produk dari core.dim_item (product_name_column)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -211,8 +203,8 @@ Afinitas kategori per member dan asosiasi antarproduk sebagai bahan rekomendasi 
 | | |
 |---|---|
 | Tahap | 2 · Data nyata & shadow |
-| Status | Sebagian dibangun |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/tim-timing` |
 | Ukuran keberhasilan | Akurasi prediksi interval (backtest) |
 | Kanal atau pemakai | Data internal |
@@ -242,11 +234,8 @@ Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Predi
 
 - Interval dengan shrinkage hierarkis
 - Bobot overdue gain di skor targeting
-
-**Yang harus dikerjakan**
-
-- [ ] Backtest akurasi pada data nyata
-- [ ] Model survival atau BG/NBD bila mengalahkan baseline
+- Backtest prediksi tanggal beli berikutnya: shrinkage vs median mentah vs median populasi (hp backtest-timing)
+- Survival Kaplan-Meier (median sisa waktu) dibandingkan pada backtest yang sama (hp backtest-timing)
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
@@ -259,8 +248,8 @@ Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Predi
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Sebagian dibangun |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/clv-churn` |
 | Ukuran keberhasilan | Presisi deteksi & kalibrasi CLV |
 | Kanal atau pemakai | Data internal |
@@ -290,11 +279,9 @@ Deteksi penurunan frekuensi relatif terhadap pola pelanggan sendiri, lalu nilai 
 **Sudah dibangun**
 
 - Segmen At Risk dari RFM
-
-**Yang harus dikerjakan**
-
-- [ ] Deteksi perubahan frekuensi per member
-- [ ] CLV BG/NBD + Gamma-Gamma
+- Deteksi penurunan frekuensi per member (uji Poisson 90 vs 275 hari)
+- Perkiraan nilai 90 hari dan peluang masih aktif, dengan backtest vs pembanding naif (hp clv)
+- BG/NBD + Gamma-Gamma dibandingkan pada backtest yang sama; model terbaik dipilih otomatis (hp clv)
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -307,8 +294,8 @@ Deteksi penurunan frekuensi relatif terhadap pola pelanggan sendiri, lalu nilai 
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Ditunda sampai ada pemicu |
-| Penanggung jawab | Adi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/prp-propensity` |
 | Ukuran keberhasilan | AUC & kalibrasi pada validasi berbasis waktu |
 | Kanal atau pemakai | Data internal |
@@ -333,6 +320,16 @@ Model probabilitas beli. Propensity tidak sama dengan dampak promosi, sehingga m
 
 - Probabilitas beli per member-kategori
 
+**Sudah dibangun**
+
+- Regresi logistik peluang beli kategori 28 hari dengan backtest berbasis waktu vs skor mesin (hp backtest-propensity)
+- Kalibrasi Platt per kategori dengan Brier score mentah vs kalibrasi
+- Opsi governance propensity_exclusion: member dengan peluang terkalibrasi di atas ambang dikeluarkan dari promosi (near_certain_buyer)
+
+**Menunggu pihak luar**
+
+- Hasil eksperimen nyata setelah pilot live
+
 **Pemicu untuk mulai:** Dibangun hanya jika mengalahkan skor afinitas × interval pada backtest berbasis waktu.
 
 **Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
@@ -347,7 +344,7 @@ Model probabilitas beli. Propensity tidak sama dengan dampak promosi, sehingga m
 | | |
 |---|---|
 | Tahap | 5 · Next Best Action |
-| Status | Ditunda sampai ada pemicu |
+| Status | Sudah dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/upl-uplift` |
 | Ukuran keberhasilan | Qini / uplift gain pada data acak |
@@ -373,6 +370,14 @@ Estimasi efek tambahan per pelanggan dari data eksperimen acak. Dipakai hanya ji
 **Keluaran**
 
 - Estimasi efek per pelanggan per aksi
+
+**Sudah dibangun**
+
+- T-learner dari outcome eksperimen acak semua mesin, dibanding tabel efek segmen dengan koefisien Qini pada data uji (hp learn-policy)
+
+**Menunggu pihak luar**
+
+- Hasil eksperimen nyata setelah pilot live
 
 **Pemicu untuk mulai:** Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen.
 

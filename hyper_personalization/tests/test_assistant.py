@@ -12,7 +12,7 @@ WORDS = ["kopi", "susu", "sabun"]
 class FakeLLM:
     embed_model = "fake"
 
-    def __init__(self, understand=None, answer="Ini pilihan untuk Anda.", fail=False):
+    def __init__(self, understand=None, answer="Ini pilihan untuk Anda: Susu UHT.", fail=False):
         self.understand, self.answer, self.fail, self.embeds = understand, answer, fail, 0
 
     def embed(self, texts):
@@ -74,3 +74,22 @@ def test_invalid_llm_understanding_is_replaced():
     bot = Assistant(products, lines, AS_OF, FakeLLM({"intent": "jualan", "query": 5}), None)
     assert bot.facts("A", "beli lagi yang biasa")["understand"] == "aturan"
     assert np.isclose(search.normalise(np.array([[3.0, 4.0]])), [[0.6, 0.8]]).all()
+
+
+def test_grounding_rejects_invented_prices_and_products():
+    from hp.domain.assistant import grounding
+    items = [{"produk": "susu uht coklat 1l", "harga_rata_rata": 18500.0}]
+    ok = grounding.check("Coba Susu UHT coklat 1L, sekitar Rp18.500.", items)
+    assert ok["grounded"] and ok["mentioned"] == 1
+    bad = grounding.check("Coba susu uht coklat 1l, hanya Rp9.900!", items)
+    assert not bad["grounded"] and bad["bad_prices"] == [9900]
+    alien = grounding.check("Coba susu uht coklat 1l atau keju cheddar slice.", items, ["keju cheddar slice", "susu uht coklat 1l"])
+    assert not alien["grounded"] and alien["foreign_products"]
+    assert grounding.check("Maaf, belum ada yang cocok.", [])["grounded"]
+
+
+def test_ungrounded_llm_answer_falls_back_to_template(tmp_path):
+    products, lines = _data()
+    llm = FakeLLM({"intent": "cari_produk", "query": "susu"}, answer="Coba Susu UHT, cuma Rp5.000 hari ini.")
+    r = Assistant(products, lines, AS_OF, llm, IndexStore(tmp_path)).ask("A", "saya cari susu")
+    assert r["answer_method"] == "template_guard" and r["grounding"]["bad_prices"] == [5000]

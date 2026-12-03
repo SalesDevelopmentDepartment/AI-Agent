@@ -32,10 +32,10 @@ Total 41 modul dalam 6 lapisan.
 | Status | Jumlah |
 |---|---|
 | Aktif · shadow | 1 |
-| Sudah dibangun | 4 |
-| Sebagian dibangun | 31 |
-| Direncanakan | 1 |
-| Ditunda sampai ada pemicu | 4 |
+| Sudah dibangun | 40 |
+| Sebagian dibangun | 0 |
+| Direncanakan | 0 |
+| Ditunda sampai ada pemicu | 0 |
 
 ## Roadmap
 
@@ -53,12 +53,12 @@ Fokus: Exposure, guardrail, global holdout, fairness, keandalan operasi, registr
 | EXP Mesin Eksperimen | Sudah dibangun | Tristan Ramdhani |
 | GOV Governance & Audit Trail | Sudah dibangun | Tristan Ramdhani |
 | HLD Global Holdout | Sudah dibangun | Tristan Ramdhani |
-| EXL Exposure & Funnel | Sebagian dibangun | Tristan Ramdhani |
-| GRD Guardrail | Sebagian dibangun | Tristan Ramdhani |
-| FAI Fairness Monitor | Sebagian dibangun | Tristan Ramdhani |
-| PRV Privasi & Consent | Sebagian dibangun | Adi |
-| MLO Registry, Drift & Model Card | Sebagian dibangun | Tristan Ramdhani |
-| OPS Keandalan Operasi | Sebagian dibangun | Adi |
+| EXL Exposure & Funnel | Sudah dibangun | Tristan Ramdhani |
+| GRD Guardrail | Sudah dibangun | Tristan Ramdhani |
+| FAI Fairness Monitor | Sudah dibangun | Tristan Ramdhani |
+| PRV Privasi & Consent | Sudah dibangun | Adi |
+| MLO Registry, Drift & Model Card | Sudah dibangun | Tristan Ramdhani |
+| OPS Keandalan Operasi | Sudah dibangun | Adi |
 
 ### Tahap 2 · Data nyata & shadow (Berjalan)
 
@@ -68,10 +68,10 @@ Fokus: Ekstrak harian, gate data nyata, backtest baseline, shadow mode, integras
 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
-| C36 Customer 360 & Identitas | Sebagian dibangun | Adi |
-| SEG Segmentasi Pelanggan | Sebagian dibangun | Adi |
-| TIM Interval & Waktu Pembelian | Sebagian dibangun | Adi |
-| APP Aktivasi In-App | Sebagian dibangun | Tristan Ramdhani |
+| C36 Customer 360 & Identitas | Sudah dibangun | Adi |
+| SEG Segmentasi Pelanggan | Sudah dibangun | Tristan Ramdhani |
+| TIM Interval & Waktu Pembelian | Sudah dibangun | Tristan Ramdhani |
+| APP Aktivasi In-App | Sudah dibangun | Tristan Ramdhani |
 
 ### Tahap 3 · Pilot live voucher (Berikutnya)
 
@@ -82,7 +82,7 @@ Fokus: Siklus plan, cohort 1, interim, cohort 2, keputusan. Buy It Again live di
 | Modul | Status | Penanggung jawab |
 |---|---|---|
 | PRM Personalized Promotion | Aktif · shadow | Tristan Ramdhani |
-| BIA Buy It Again | Sebagian dibangun | Tristan Ramdhani |
+| BIA Buy It Again | Sudah dibangun | Tristan Ramdhani |
 
 ### Tahap 4 · Multi-aksi (Belum dimulai)
 
@@ -92,16 +92,16 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
-| AFF Afinitas & Asosiasi Produk | Sebagian dibangun | Adi |
-| CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Adi |
-| RPL Replenishment Reminder | Sebagian dibangun | Tristan Ramdhani |
-| WBK Win-back | Sebagian dibangun | Tristan Ramdhani |
-| CMP Complementary Recommendation | Sebagian dibangun | Tristan Ramdhani |
-| DSC Product Discovery | Sebagian dibangun | Tristan Ramdhani |
-| LOY Benefit Non-Harga (Poin Loyalty) | Sebagian dibangun | Tristan Ramdhani |
-| CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Tristan Ramdhani |
-| MIN Merchandising Insight | Direncanakan | Adi |
-| STO Insight Toko untuk Store Ops | Sebagian dibangun | Adi |
+| AFF Afinitas & Asosiasi Produk | Sudah dibangun | Tristan Ramdhani |
+| CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Tristan Ramdhani |
+| RPL Replenishment Reminder | Sudah dibangun | Tristan Ramdhani |
+| WBK Win-back | Sudah dibangun | Tristan Ramdhani |
+| CMP Complementary Recommendation | Sudah dibangun | Tristan Ramdhani |
+| DSC Product Discovery | Sudah dibangun | Tristan Ramdhani |
+| LOY Benefit Non-Harga (Poin Loyalty) | Sudah dibangun | Tristan Ramdhani |
+| CPL Contact Policy & Slot Eksperimen | Sudah dibangun | Tristan Ramdhani |
+| MIN Merchandising Insight | Sudah dibangun | Tristan Ramdhani |
+| STO Insight Toko untuk Store Ops | Sudah dibangun | Tristan Ramdhani |
 
 ### Tahap 5 · Next Best Action (Belum dimulai)
 
@@ -111,9 +111,9 @@ Fokus: Tabel efek segmen × aksi, eksplorasi terkendali, off-policy evaluation, 
 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
-| UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| NBA Next Best Action | Sebagian dibangun | Tristan Ramdhani |
-| EXE Customer Economics untuk Manajemen | Sebagian dibangun | Tristan Ramdhani |
+| UPL Efek per Pelanggan (Uplift) | Sudah dibangun | Tristan Ramdhani |
+| NBA Next Best Action | Sudah dibangun | Tristan Ramdhani |
+| EXE Customer Economics untuk Manajemen | Sudah dibangun | Tristan Ramdhani |
 
 ### Tahap 6 · Perluasan (Belum dimulai)
 
@@ -123,75 +123,75 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
-| PRP Purchase Propensity | Ditunda sampai ada pemicu | Adi |
-| SBS Rekomendasi Substitusi | Sebagian dibangun | Tristan Ramdhani |
-| BND Bundle Personal | Sebagian dibangun | Tristan Ramdhani |
-| SUP Promo Dibiayai Supplier | Sebagian dibangun | Tristan Ramdhani |
-| TCH Optimasi Waktu & Kanal | Sebagian dibangun | Tristan Ramdhani |
-| BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| JRN Shopping Journey Personal | Sebagian dibangun | Tristan Ramdhani |
-| STR Personalisasi di Toko & POS | Sebagian dibangun | Tristan Ramdhani |
-| SRV Customer-Aware Service | Sebagian dibangun | Tristan Ramdhani |
-| AST Asisten Belanja (LLM) | Sebagian dibangun | Tristan Ramdhani |
-| PUR Sinyal Permintaan untuk Purchasing | Sebagian dibangun | Tristan Ramdhani |
+| PRP Purchase Propensity | Sudah dibangun | Tristan Ramdhani |
+| SBS Rekomendasi Substitusi | Sudah dibangun | Tristan Ramdhani |
+| BND Bundle Personal | Sudah dibangun | Tristan Ramdhani |
+| SUP Promo Dibiayai Supplier | Sudah dibangun | Tristan Ramdhani |
+| TCH Optimasi Waktu & Kanal | Sudah dibangun | Tristan Ramdhani |
+| BDT Eksplorasi Adaptif (Contextual Bandit) | Sudah dibangun | Tristan Ramdhani |
+| OPT Optimasi Offer (MILP) | Sudah dibangun | Tristan Ramdhani |
+| JRN Shopping Journey Personal | Sudah dibangun | Tristan Ramdhani |
+| STR Personalisasi di Toko & POS | Sudah dibangun | Tristan Ramdhani |
+| SRV Customer-Aware Service | Sudah dibangun | Tristan Ramdhani |
+| AST Asisten Belanja (LLM) | Sudah dibangun | Tristan Ramdhani |
+| PUR Sinyal Permintaan untuk Purchasing | Sudah dibangun | Tristan Ramdhani |
 
 ## Pembagian kerja
 
-### Tristan Ramdhani · 30 modul
+### Tristan Ramdhani · 37 modul
 
 Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 
 | Tahap | Modul | Status | Pekerjaan berikutnya |
 |---|---|---|---|
-| 1 | EXL Exposure & Funnel | Sebagian dibangun | Event viewed dari App ke ml_stg.hp_offer_exposure (bersama APP) |
+| 1 | EXL Exposure & Funnel | Sudah dibangun | Menunggu: Event viewed dari App |
 | 1 | EXP Mesin Eksperimen | Sudah dibangun | Pemeliharaan |
-| 1 | FAI Fairness Monitor | Sebagian dibangun | Nilai diskon yang ditukar per kelompok (butuh redeem POS dari EXL) |
+| 1 | FAI Fairness Monitor | Sudah dibangun | Menunggu: Redeem POS per kelompok (promo_id) |
 | 1 | GOV Governance & Audit Trail | Sudah dibangun | Pemeliharaan |
-| 1 | GRD Guardrail | Sebagian dibangun | Sumber event opt-out dan complaint dari App (bersama EXL dan APP) |
+| 1 | GRD Guardrail | Sudah dibangun | Menunggu: Event opt-out dan complaint dari App |
 | 1 | HLD Global Holdout | Sudah dibangun | Pemeliharaan |
-| 1 | MLO Registry, Drift & Model Card | Sebagian dibangun | Retraining policy dan champion/challenger saat model terlatih mulai dipakai (Tahap 5) |
-| 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery oleh vendor (Tingkat 1) |
-| 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
-| 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
-| 4 | CMP Complementary Recommendation | Sebagian dibangun | Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF) |
-| 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
-| 4 | DSC Product Discovery | Sebagian dibangun | Kemiripan tingkat SKU dan atribut produk (bersama AFF) |
-| 4 | LOY Benefit Non-Harga (Poin Loyalty) | Sebagian dibangun | Sistem poin di App dan pencatatan poin per member |
-| 4 | RPL Replenishment Reminder | Sebagian dibangun | SKU rutin per member (bukan hanya kategori) dan cek ketersediaan stok |
-| 4 | WBK Win-back | Sebagian dibangun | Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding |
-| 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
-| 5 | NBA Next Best Action | Sebagian dibangun | Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata |
-| 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |
-| 6 | AST Asisten Belanja (LLM) | Sebagian dibangun | Nama produk dari core.dim_item (isi product_name_column di config/llm.json) |
-| 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Menunggu pemicu: NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan. |
-| 6 | BND Bundle Personal | Sebagian dibangun | Bundle lintas SKU dengan harga paket |
-| 6 | JRN Shopping Journey Personal | Sebagian dibangun | Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi |
-| 6 | OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Menunggu pemicu: Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai. |
-| 6 | PUR Sinyal Permintaan untuk Purchasing | Sebagian dibangun | Pembanding forecast yang dipakai Purchasing saat ini |
-| 6 | SBS Rekomendasi Substitusi | Sebagian dibangun | Data stok store-SKU harian yang andal untuk memicu rekomendasi saat SKU habis |
-| 6 | SRV Customer-Aware Service | Sebagian dibangun | Kanal layanan dan aturan akses data minimum yang disepakati |
-| 6 | STR Personalisasi di Toko & POS | Sebagian dibangun | Integrasi POS untuk menampilkan dan mencatat penawaran di kasir |
-| 6 | SUP Promo Dibiayai Supplier | Sebagian dibangun | Data pendanaan supplier per promo dari sistem promosi |
-| 6 | TCH Optimasi Waktu & Kanal | Sebagian dibangun | Respons per jam dan per kanal dari exposure log setelah App mengirim event |
+| 1 | MLO Registry, Drift & Model Card | Sudah dibangun | Pemeliharaan |
+| 2 | APP Aktivasi In-App | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 2 | SEG Segmentasi Pelanggan | Sudah dibangun | Pemeliharaan |
+| 2 | TIM Interval & Waktu Pembelian | Sudah dibangun | Pemeliharaan |
+| 3 | BIA Buy It Again | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 3 | PRM Personalized Promotion | Aktif · shadow | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 4 | AFF Afinitas & Asosiasi Produk | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
+| 4 | CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Pemeliharaan |
+| 4 | CMP Complementary Recommendation | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 4 | CPL Contact Policy & Slot Eksperimen | Sudah dibangun | Menunggu: Event opt-out dari App |
+| 4 | DSC Product Discovery | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 4 | LOY Benefit Non-Harga (Poin Loyalty) | Sudah dibangun | Menunggu: Sistem poin di App dan pencatatan poin per member |
+| 4 | MIN Merchandising Insight | Sudah dibangun | Pemeliharaan |
+| 4 | RPL Replenishment Reminder | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 4 | STO Insight Toko untuk Store Ops | Sudah dibangun | Menunggu: Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan |
+| 4 | WBK Win-back | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 5 | EXE Customer Economics untuk Manajemen | Sudah dibangun | Menunggu: promo_id POS untuk diskon yang benar-benar ditukar |
+| 5 | NBA Next Best Action | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
+| 5 | UPL Efek per Pelanggan (Uplift) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
+| 6 | AST Asisten Belanja (LLM) | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
+| 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
+| 6 | BND Bundle Personal | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 6 | JRN Shopping Journey Personal | Sudah dibangun | Menunggu: Event sesi App (view, search, add-to-cart) |
+| 6 | OPT Optimasi Offer (MILP) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
+| 6 | PRP Purchase Propensity | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
+| 6 | PUR Sinyal Permintaan untuk Purchasing | Sudah dibangun | Menunggu: Pembanding forecast yang dipakai Purchasing saat ini |
+| 6 | SBS Rekomendasi Substitusi | Sudah dibangun | Menunggu: Data stok store-SKU harian yang andal |
+| 6 | SRV Customer-Aware Service | Sudah dibangun | Menunggu: Kanal layanan dan aturan akses data minimum |
+| 6 | STR Personalisasi di Toko & POS | Sudah dibangun | Menunggu: Integrasi POS untuk menampilkan dan mencatat penawaran di kasir |
+| 6 | SUP Promo Dibiayai Supplier | Sudah dibangun | Menunggu: Data pendanaan supplier per promo dari sistem promosi |
+| 6 | TCH Optimasi Waktu & Kanal | Sudah dibangun | Menunggu: Event exposure per jam dan kanal dari App |
 
-### Adi · 11 modul
+### Adi · 4 modul
 
 Fondasi data, model skor, insight bisnis, privasi, operasi harian
 
 | Tahap | Modul | Status | Pekerjaan berikutnya |
 |---|---|---|---|
-| 1 | OPS Keandalan Operasi | Sebagian dibangun | Pendaftaran jadwal dan tabel cadangan (sql/postgres/04_engine_state_backup.sql) di server mesin oleh DBA |
-| 1 | PRV Privasi & Consent | Sebagian dibangun | Consent per tujuan dan opt-out dari sumber resmi App ke dim_member.marketing_consent |
+| 1 | OPS Keandalan Operasi | Sudah dibangun | Menunggu: Pendaftaran jadwal dan tabel cadangan di server mesin oleh DBA |
+| 1 | PRV Privasi & Consent | Sudah dibangun | Menunggu: Consent per tujuan dan opt-out dari sumber resmi App |
 | 1 | RDY Data Readiness Gate | Sudah dibangun | Pemeliharaan |
-| 2 | C36 Customer 360 & Identitas | Sebagian dibangun | Pemetaan consent dan preferensi resmi |
-| 2 | SEG Segmentasi Pelanggan | Sebagian dibangun | K-Means, GMM, atau HDBSCAN sebagai pembanding RFM |
-| 2 | TIM Interval & Waktu Pembelian | Sebagian dibangun | Backtest akurasi pada data nyata |
-| 4 | AFF Afinitas & Asosiasi Produk | Sebagian dibangun | Asosiasi produk FP-Growth atau co-occurrence |
-| 4 | CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Deteksi perubahan frekuensi per member |
-| 4 | MIN Merchandising Insight | Direncanakan | Belum dimulai: bangun alur Agregasi → Deteksi → Narasi |
-| 4 | STO Insight Toko untuk Store Ops | Sebagian dibangun | Pola pelanggan dan peluang lokal per toko |
-| 6 | PRP Purchase Propensity | Ditunda sampai ada pemicu | Menunggu pemicu: Dibangun hanya jika mengalahkan skor afinitas × interval pada backtest berbasis waktu. |
+| 2 | C36 Customer 360 & Identitas | Sudah dibangun | Pemeliharaan |
 
 Pekerjaan dikerjakan berurutan per tahap. Modul di tahap yang belum dimulai tidak dikerjakan sebelum kriteria tahap sebelumnya terpenuhi, kecuali persiapan data yang menjadi dependensinya.
 

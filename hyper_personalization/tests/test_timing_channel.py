@@ -75,3 +75,18 @@ def test_launch_payload_carries_schedule(data, tmp_path):
     pay = pd.read_csv(run / "app_team__offer_payload_RESTRICTED.csv")
     assert {"timing_arm", "send_date", "send_hour", "channel"} <= set(pay.columns)
     assert "Waktu & kanal" in (run / "management__summary.md").read_text(encoding="utf-8")
+
+
+def test_push_cap_and_channel_cost():
+    import pandas as pd
+    from hp.domain.timing_channel import schedule as tch
+    pay = pd.DataFrame({"account_id": ["a", "b", "c"], "channel": [tch.PUSH, tch.PUSH, tch.IN_APP],
+                        "timing_arm": tch.FIXED})
+    recent = pd.DataFrame({"account_id": ["a"] * 4 + ["b"], "channel": tch.PUSH})
+    r = {**tch.DEFAULTS, "channels": {tch.PUSH: {"cost_rp": 150, "max_per_window": 4, "window_days": 28},
+                                       tch.IN_APP: {"cost_rp": 0}}}
+    out = tch.apply_caps(pay, recent, r)
+    assert list(out["channel"]) == [tch.IN_APP, tch.PUSH, tch.IN_APP] and out["push_capped"].sum() == 1
+    c = tch.channel_cost(out, r)
+    assert c["total_rp"] == 150 and c["counts"][tch.IN_APP] == 2
+    assert "batas push" in tch.summary_line(out)

@@ -7,7 +7,8 @@ from hp.domain.substitute import pairs as sbs
 RESULT_FILE = "substitute_backtest.json"
 REPORT_FILE = "management__substitute_backtest.md"
 ALT_FILE = "app_team__substitutes_RESTRICTED.csv"
-DEFAULTS = {"k": 3, "lookback_days": 365, "favourite_days": 180, "max_skus": 200, "min_both": 5}
+DEFAULTS = {"k": 3, "lookback_days": 365, "favourite_days": 180, "max_skus": 200, "min_both": 5,
+            "same_brand_boost": 0.5}
 
 
 def rules(gov: dict) -> dict:
@@ -25,14 +26,21 @@ def unavailable_skus(inventory, skus: list[str], as_of) -> set:
     return set(stock[stock <= 0].index.astype(str))
 
 
-def recommend(lines: pd.DataFrame, as_of, r: dict, inventory=None) -> pd.DataFrame:
+def recommend(lines: pd.DataFrame, as_of, r: dict, inventory=None, products=None) -> pd.DataFrame:
     pairs = sbs.substitute_pairs(lines, as_of, int(r["lookback_days"]), int(r["max_skus"]), int(r["min_both"]))
+    pairs = sbs.brand_boost(pairs, products, float(r["same_brand_boost"]))
     fav = sbs.favourite_skus(lines, as_of, int(r["favourite_days"]))
     gone = unavailable_skus(inventory, sorted(pairs["substitute"].astype(str).unique()), as_of)
     return sbs.alternatives(fav, pairs, int(r["k"]), gone)
 
 
-def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56) -> dict:
+def _hits(alts: pd.DataFrame, switch: pd.DataFrame) -> float:
+    alt = alts.groupby(["account_id", "category"])["substitute"].agg(set)
+    h = [s in alt.get((a, c), set()) for a, c, s in switch.itertuples(index=False)]
+    return float(sum(h) / len(h))
+
+
+def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56, products=None) -> dict:
     t = pd.Timestamp(as_of) - pd.Timedelta(days=horizon_days)
     k = int(r["k"])
     pairs = sbs.substitute_pairs(lines, t, int(r["lookback_days"]), int(r["max_skus"]), int(r["min_both"]))
@@ -57,7 +65,9 @@ def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56) -> dic
         base.append(s in top)
     return {"available": True, "as_of": str(t.date()), "horizon_days": horizon_days, "k": k,
             "switch_events": int(len(switch)), "hit_rate": float(sum(hits) / len(hits)),
-            "popular_hit_rate": float(sum(base) / len(base)), "pairs": int(len(pairs))}
+            "popular_hit_rate": float(sum(base) / len(base)), "pairs": int(len(pairs)),
+            "brand_hit_rate": _hits(sbs.alternatives(fav, sbs.brand_boost(pairs, products, float(r["same_brand_boost"])), k),
+                                    switch) if products is not None and "brand" in products.columns else None}
 
 
 def report(res: dict) -> str:
@@ -70,6 +80,8 @@ def report(res: dict) -> str:
         "kategori SKU favoritnya.", "",
         f"| Rekomendasi {res['k']} alternatif | Tepat |", "|---|---|",
         f"| Pasangan pengganti (SBS) | {res['hit_rate']:.1%} |",
-        f"| SKU terpopuler di kategori | {res['popular_hit_rate']:.1%} |", "",
+        f"| SKU terpopuler di kategori | {res['popular_hit_rate']:.1%} |"]
+        + ([f"| Pasangan pengganti dengan preferensi merek yang sama | {res['brand_hit_rate']:.1%} |"]
+           if res.get("brand_hit_rate") is not None else []) + ["",
         "Uji di App (alternatif saat SKU habis vs tanpa rekomendasi) menunggu data stok harian yang andal dan integrasi "
         "App."]) + "\n"
