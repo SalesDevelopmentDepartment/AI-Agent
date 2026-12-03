@@ -1,7 +1,14 @@
 {
   "members": [
-    {"name": "Tristan Ramdhani", "focus": "Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App"},
-    {"name": "Adi", "ip": "192.168.86.28", "focus": "Fondasi data, model skor, insight bisnis, privasi, operasi harian"}
+    {
+      "name": "Tristan Ramdhani",
+      "focus": "Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App"
+    },
+    {
+      "name": "Adi",
+      "ip": "192.168.86.28",
+      "focus": "Fondasi data, model skor, insight bisnis, privasi, operasi harian"
+    }
   ],
   "assignments": {
     "c360": "Adi",
@@ -14,14 +21,14 @@
     "uplift": "Tristan Ramdhani",
     "promotion": "Tristan Ramdhani",
     "bia": "Tristan Ramdhani",
-    "replenishment": "Adi",
+    "replenishment": "Tristan Ramdhani",
     "winback": "Tristan Ramdhani",
     "complement": "Tristan Ramdhani",
     "discovery": "Tristan Ramdhani",
-    "loyalty": "Adi",
-    "substitute": "Adi",
+    "loyalty": "Tristan Ramdhani",
+    "substitute": "Tristan Ramdhani",
     "bundle": "Tristan Ramdhani",
-    "supplier": "Adi",
+    "supplier": "Tristan Ramdhani",
     "timing_channel": "Tristan Ramdhani",
     "contact": "Tristan Ramdhani",
     "nba": "Tristan Ramdhani",
@@ -29,12 +36,12 @@
     "offer_opt": "Tristan Ramdhani",
     "app": "Tristan Ramdhani",
     "journey": "Tristan Ramdhani",
-    "instore": "Adi",
-    "service": "Adi",
+    "instore": "Tristan Ramdhani",
+    "service": "Tristan Ramdhani",
     "assistant": "Tristan Ramdhani",
     "merch_insight": "Adi",
     "store_ops": "Adi",
-    "demand": "Adi",
+    "demand": "Tristan Ramdhani",
     "economics": "Tristan Ramdhani",
     "experiment": "Tristan Ramdhani",
     "governance": "Tristan Ramdhani",

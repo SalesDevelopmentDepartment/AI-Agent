@@ -22,12 +22,14 @@ def critical_value(base_cfg: dict) -> float:
 def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, secret: bytes, c: str, ex,
              crit: float, extra: dict | None = None) -> tuple[dict, dict | None]:
     a = base_cfg["analysis"]
-    tag = {k: v for k, v in (extra or {}).items() if k not in ("cfg", "offer")}
+    tag = {k: v for k, v in (extra or {}).items() if k not in ("cfg", "offer", "discounts")}
+    mscale = float((extra or {}).get("margin_discount_scale", 1.0))
     if ex == "ALL":
         return {"category": c, **tag, "status": "excluded (hasil siklus sebelumnya / produksi)"}, None
     eco = category_economics(lines, as_of, c)
-    feasible = [d for d in sorted(gov["allowed_discount_pct"])
-                if margin_after_discount(eco["margin"], d) >= gov["min_margin_after_discount"] and d not in (ex or [])]
+    feasible = [d for d in sorted((extra or {}).get("discounts", gov["allowed_discount_pct"]))
+                if margin_after_discount(eco["margin"], d * mscale) >= gov["min_margin_after_discount"]
+                and d not in (ex or [])]
     if not feasible:
         return {"category": c, **tag, "margin": eco["margin"], "feasible_discounts": [],
                 "status": "tidak ada diskon yang menjaga margin floor"}, None
@@ -44,7 +46,7 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
     st = power.stratum_stats(hist) if (hist["s_flag"] == 1).sum() > 2 and (hist["s_flag"] == 0).sum() > 2 else None
     if N < 50 or st is None:
         return {"category": c, **tag, "margin": eco["margin"], "n_eligible": N, "status": "populasi terlalu kecil"}, None
-    face = d / 100 * eco["avg_unit_price"] * gov["max_units_per_voucher"]
+    face = d * mscale / 100 * eco["avg_unit_price"] * gov["max_units_per_voucher"]
     cap = gov.get("max_discount_liability_per_cycle_rp")
     budget = int(cap // face) if cap and face > 0 else None
     tb = power.design_table(st, N, cfg["targeting"]["top_share"], cfg["design"]["candidates"], a["alpha"],
@@ -58,7 +60,8 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
     cat_contrib = float(hist.loc[hist["s_flag"] == 1, "y_cat"].mean())
     lift = float(gov.get("assumed_max_category_lift", 1.0))
     targets = scored0.loc[scored0["eligible"] & (scored0["s_flag"] == 1), "account_id"]
-    upper = upper_bound.effect(lines, targets, c, as_of, cfg["windows"]["treatment_days"], d,
+    scale = float((extra or {}).get("upper_discount_scale", 1.0))
+    upper = upper_bound.effect(lines, targets, c, as_of, cfg["windows"]["treatment_days"], d * scale,
                                gov["max_units_per_voucher"], new_trip=bool((extra or {}).get("upper_new_trip", True)))
     factor = (extra or {}).get("upper_factor")
     if factor is not None:
@@ -75,7 +78,7 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
             "upper_bound_gate": bool(gov.get("upper_bound_gate", True)),
             "upper_bound_ratio": upper / row["MDE_theta_H"] if row["MDE_theta_H"] > 0 else 0.0,
             "status": "layak" if ok else fail,
-            "feasible_discounts": feasible, "margin_after_discount": margin_after_discount(eco["margin"], d),
+            "feasible_discounts": feasible, "margin_after_discount": margin_after_discount(eco["margin"], d * mscale),
             "avg_unit_price": eco["avg_unit_price"], "face_value": face,
             "category_contribution_s1": cat_contrib, "assumed_lift": lift,
             "threshold": gov["min_plausible_effect_to_mde"], "SE_theta_H": float(row["SE_theta_H"]),

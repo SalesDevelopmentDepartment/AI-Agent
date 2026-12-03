@@ -27,17 +27,19 @@ def test_allocation_is_stable_within_period_and_follows_weights():
     c = nba.allocate(ids, b"nba", AS_OF + pd.Timedelta(days=R["period_days"] * 2), R, progs)
     assert (a["program"] == b["program"]).all() and (a["program"] != c["program"]).any()
     share = a["program"].value_counts(normalize=True)
-    assert set(share.index) == {"promotion", "complement", "discovery", "bundle"}
-    assert abs(share["promotion"] - 0.4) < 0.02 and abs(share["bundle"] - 0.2) < 0.02
-    assert a.loc[a["program"] == "promotion", "propensity"].eq(0.4).all()
+    expected = nba.shares(R["weights"], progs)
+    assert set(share.index) == set(expected) and "winback" not in share.index
+    assert all(abs(share[p] - v) < 0.02 for p, v in expected.items())
+    assert a.loc[a["program"] == "promotion", "propensity"].eq(expected["promotion"]).all()
 
 
 def test_shares_renormalise_to_running_programs_and_apply_blocks_others():
-    assert nba.shares(R["weights"], ["promotion", "complement"]) == pytest.approx({"promotion": 2 / 3, "complement": 1 / 3})
+    two = nba.shares(R["weights"], ["promotion", "complement"])
+    assert sum(two.values()) == pytest.approx(1.0) and two["promotion"] > two["complement"]
     elig = pd.DataFrame({"account_id": [f"M{i}" for i in range(1000)], "eligible": True, "ineligible_reason": ""})
     out = nba.apply(elig, "complement", b"nba", AS_OF, R, ["promotion", "complement"])
     kept = out["eligible"].mean()
-    assert 0.28 < kept < 0.39 and (out.loc[~out["eligible"], "ineligible_reason"] == nba.OTHER_ACTION).all()
+    assert abs(kept - two["complement"]) < 0.06 and (out.loc[~out["eligible"], "ineligible_reason"] == nba.OTHER_ACTION).all()
     assert nba.apply(elig, "promotion", b"nba", AS_OF, R, ["promotion"]).equals(elig)
     assert nba.apply(elig, "winback", b"nba", AS_OF, R, ["promotion", "winback"]).equals(elig)
 

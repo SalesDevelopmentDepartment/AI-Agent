@@ -30,13 +30,21 @@ MODULES = [
         deps=["promotion"],
     ),
     module(
-        "demand", "PUR", "Sinyal Permintaan untuk Purchasing", L, 6, "planned",
+        "demand", "PUR", "Sinyal Permintaan untuk Purchasing", L, 6, "partial",
         question="Sinyal permintaan agregat apa yang membantu Purchasing merencanakan pembelian?",
         summary="Agregat dari perilaku pelanggan dan rencana aksi mesin untuk forecasting. Forecast toko tidak disamakan dengan kebutuhan individu.",
         metric="Akurasi forecast vs metode saat ini", channel="Laporan internal",
         inputs=["Penjualan per SKU-toko-waktu", "Rencana aksi mesin"],
         outputs=["Sinyal permintaan per kategori dan toko"],
         flow=[("Agregasi", "SKU x toko x minggu."), ("Forecast", "Baseline musiman, lalu gradient boosting."), ("Uji", "Dibanding metode saat ini.")],
+        built=[
+               "Agregasi unit kategori x toko x minggu",
+               "Tiga metode: minggu yang sama tahun lalu, rata-rata 4 minggu, regresi lag; dipilih otomatis lewat backtest WAPE 8 minggu",
+               "Forecast 4 minggu untuk Purchasing (hp demand-forecast)"],
+        pending=[
+                 "Pembanding forecast yang dipakai Purchasing saat ini",
+                 "Tingkat SKU dan efek promo/libur",
+                 "Gradient boosting bila mengalahkan metode sederhana"],
         source=["Dokumen §2.11 Purchasing / Supply Chain, §5.4 time-series forecasting"],
         trigger="Tim Purchasing siap memakai sinyal dan memiliki pembanding forecast saat ini.",
         deps=["store_ops"],

@@ -128,8 +128,8 @@ Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua k
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/rpl-replenishment` |
 | Ukuran keberhasilan | Incremental repeat purchase & contribution |
 | Kanal atau pemakai | In-app notification |
@@ -157,6 +157,19 @@ Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim 
 
 - Daftar pengingat per member
 - Rencana stok SKU rutin
+
+**Sudah dibangun**
+
+- Target: pembeli rutin kategori (minimal 4 hari beli setahun) yang berada di 0,7-1,5x jarak beli biasanya; skor = afinitas x bobot jatuh tempo
+- Pengingat tanpa diskon lewat notifikasi in-app atau push (TCH); eksposur diskon nol
+- Efek realistis = batas atas (satu pembelian tambahan, tanpa biaya diskon) x asumsi porsi terdorong
+- Langkah replenishment di run harian dan porsi NBA, termasuk mode simulasi
+
+**Yang harus dikerjakan**
+
+- [ ] SKU rutin per member (bukan hanya kategori) dan cek ketersediaan stok
+- [ ] Model respons simulasi untuk pengingat tanpa diskon (tahap simulasi terpadu)
+- [ ] Pilot live setelah integrasi notifikasi App
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -340,8 +353,8 @@ Menawarkan kategori yang belum pernah dibeli member tetapi sering dibeli member 
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/loy-loyalty` |
 | Ukuran keberhasilan | Incremental contribution vs voucher diskon |
 | Kanal atau pemakai | In-app offer |
@@ -369,6 +382,18 @@ Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan ke
 - Daftar penerima benefit non-harga
 - Biaya poin untuk Finance
 
+**Sudah dibangun**
+
+- Poin sebagai pengganti diskon untuk pembeli rutin yang mendekati jadwal belinya (targeting RPL)
+- Biaya poin = persen poin x porsi poin yang ditukar (governance loyalty.redemption_share)
+- Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA
+
+**Yang harus dikerjakan**
+
+- [ ] Sistem poin di App dan pencatatan poin per member
+- [ ] Seleksi berbasis efek diskon rendah per segmen setelah ada hasil eksperimen voucher
+- [ ] Uji tiga lengan: poin vs voucher vs kontrol
+
 **Pemicu untuk mulai:** Sistem poin dapat diberikan dan dicatat per member melalui App.
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
@@ -383,8 +408,8 @@ Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan ke
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/sbs-substitute` |
 | Ukuran keberhasilan | Penyelamatan penjualan saat stockout |
 | Kanal atau pemakai | In-app recommendation |
@@ -410,6 +435,18 @@ Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tida
 **Keluaran**
 
 - Alternatif per SKU per member
+
+**Sudah dibangun**
+
+- Pasangan SKU pengganti per kategori: sering dibeli bergantian oleh member yang sama, jarang dalam satu keranjang
+- Tiga alternatif untuk SKU favorit setiap member; SKU yang stoknya habis dibuang bila data stok tersedia (hp substitutes)
+- Backtest: ketepatan alternatif saat member pindah SKU vs SKU terpopuler di kategori (hp backtest-substitute)
+
+**Yang harus dikerjakan**
+
+- [ ] Data stok store-SKU harian yang andal untuk memicu rekomendasi saat SKU habis
+- [ ] Uji di App: alternatif vs tanpa rekomendasi
+- [ ] Atribut produk (merek, ukuran) untuk kemiripan
 
 **Pemicu untuk mulai:** Data stok store-SKU harian andal dan pasangan substitusi tervalidasi.
 
@@ -479,8 +516,8 @@ Diskon kategori kedua bila dibeli bersama kategori jangkar dalam satu transaksi,
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/sup-supplier` |
 | Ukuran keberhasilan | Relevansi & kontribusi bersih setelah dana supplier |
 | Kanal atau pemakai | In-app offer |
@@ -507,6 +544,17 @@ Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate ya
 
 - Offer supplier yang lolos gate
 - Laporan kinerja per supplier
+
+**Sudah dibangun**
+
+- Promo supplier dibaca dari config/supplier_config.json (supplier.promos) dengan porsi pendanaan
+- Gate relevansi dan aturan keputusan sama dengan offer internal; margin dan batas atas memakai porsi diskon yang ditanggung PEPITO
+- Kolom supplier, supplier_promo_id, funded_share di payload; langkah supplier di run harian dan NBA
+
+**Yang harus dikerjakan**
+
+- [ ] Data pendanaan supplier per promo dari sistem promosi
+- [ ] Laporan kinerja per supplier
 
 **Pemicu untuk mulai:** Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU.
 

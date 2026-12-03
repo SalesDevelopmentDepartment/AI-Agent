@@ -52,7 +52,8 @@ def schedule(pay: pd.DataFrame, accounts: pd.DataFrame, lines: pd.DataFrame, as_
     out["send_hour"] = np.where(personal, hour, int(r["fixed_hour"]))
     acc = accounts.assign(account_id=accounts["account_id"].astype(str)).set_index("account_id")
     reach = (acc["push_opt_in"].astype(bool) & acc["valid_device_token"].astype(bool)).reindex(ids).fillna(False)
-    out["channel"] = np.where(reach.to_numpy(bool), PUSH, IN_APP)
+    base = out["channel"] if "channel" in out else pd.Series(IN_APP, index=out.index)
+    out["channel"] = np.where(reach.to_numpy(bool), PUSH, base.fillna(IN_APP).to_numpy(object))
     return out
 
 
