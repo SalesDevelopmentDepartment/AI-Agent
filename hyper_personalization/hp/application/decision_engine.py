@@ -21,11 +21,11 @@ class DecisionEngine:
                  inventory: InventorySource | None = None, feedback: FeedbackSource | None = None,
                  redemption: RedemptionSource | None = None, delivery: DeliverySource | None = None,
                  exposure_events: ExposureEventSource | None = None, code_version: str = "tidak diketahui",
-                 peers: tuple = ()):
+                 peers: tuple = (), programs: tuple = ()):
         self.ctx = EngineContext(storage, base_cfg, gov, secret, inventory=inventory, feedback=feedback,
                                  code_version=code_version, state=storage.load_state() or new_state(),
                                  redemption=redemption, delivery=delivery, exposure_events=exposure_events,
-                                 peers=tuple(peers))
+                                 peers=tuple(peers), programs=tuple(programs))
 
     @property
     def state(self) -> dict:
@@ -66,5 +66,6 @@ class DecisionEngine:
         production.holdout_evaluations(self.ctx, lines, as_of, fresh)
         contact_policy.monitor(self.ctx, as_of)
         self.state["last_step"] = str(as_of.date())
+        self.state["program"] = self.ctx.program
         self.save()
         return out

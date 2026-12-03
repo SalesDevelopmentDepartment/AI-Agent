@@ -26,6 +26,11 @@ class EngineContext:
     delivery: DeliverySource | None = None
     exposure_events: ExposureEventSource | None = None
     peers: tuple = ()
+    programs: tuple = ()
+
+    @property
+    def program(self) -> str:
+        return self.base_cfg.get("program") or "promotion"
 
     def log(self, as_of, event: str, **kw) -> None:
         self.state["history"].append({"date": str(pd.Timestamp(as_of).date()), "event": event, **kw})

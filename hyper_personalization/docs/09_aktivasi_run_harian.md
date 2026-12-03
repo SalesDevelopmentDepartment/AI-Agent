@@ -59,6 +59,8 @@ Hasil yang diharapkan (sekitar 6 menit):
 | `engine` | `ok`, `"action": "LAUNCH"`, nama kategori, dan ringkasan `simulasi` | ±4 menit |
 | `winback` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `complement` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `discovery` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `bundle` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `backup_state` | `ok`, jumlah file yang disalin | beberapa detik |
 
 Baris terakhir: `Selesai: berhasil`. Bila `action` tetap `NO_GO`, alasannya ada di
@@ -70,7 +72,9 @@ sehingga satu member hanya berada di satu eksperimen. Status WBK mode simulasi d
 `outputs\simulation_winback` (cadangan `simulation_winback`). Untuk menjalankan tanpa WBK, tambahkan `--no-winback`.
 
 Langkah `complement` menjalankan mesin pelengkap (CMP) dengan cara yang sama (status `outputs\simulation_complement`,
-cadangan `simulation_complement`). Lewati dengan `--no-complement`. Lihat `docs/13_complement.md`.
+cadangan `simulation_complement`). Lewati dengan `--no-complement`. Lihat `docs/13_complement.md`. Langkah `discovery` (DSC) sama, lewati
+dengan `--no-discovery`; lihat `docs/14_discovery.md`. Langkah `bundle` (BND) sama, lewati dengan
+`--no-bundle`; lihat `docs/15_bundle.md`.
 
 ## 5. Daftarkan jadwal harian
 

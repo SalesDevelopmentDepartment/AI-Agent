@@ -21,6 +21,10 @@ REASON_LABELS = {
     "reserved_promotion": "Dialokasikan ke mesin promosi (masih dalam pola kunjungan)",
     "no_recent_anchor_purchase": "Tidak membeli kategori jangkar dalam batas hari terakhir",
     "already_buys_complement": "Sudah rutin membeli kategori pelengkap",
+    "already_buys_category": "Sudah pernah membeli kategori ini dalam 12 bulan",
+    "never_buys_complement": "Belum pernah membeli kategori kedua bundle",
+    "already_buys_together": "Sudah sering membeli kedua kategori dalam satu transaksi",
+    "nba_other_action": "Dialokasikan NBA ke mesin aksi lain pada periode ini",
 }
 
 

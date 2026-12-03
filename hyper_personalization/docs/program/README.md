@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 18 |
-| Direncanakan | 13 |
+| Sebagian dibangun | 23 |
+| Direncanakan | 8 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -97,7 +97,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | RPL Replenishment Reminder | Direncanakan | Adi |
 | WBK Win-back | Sebagian dibangun | Tristan Ramdhani |
 | CMP Complementary Recommendation | Sebagian dibangun | Tristan Ramdhani |
-| DSC Product Discovery | Direncanakan | Tristan Ramdhani |
+| DSC Product Discovery | Sebagian dibangun | Tristan Ramdhani |
 | LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Adi |
 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Tristan Ramdhani |
 | MIN Merchandising Insight | Direncanakan | Adi |
@@ -112,7 +112,7 @@ Fokus: Tabel efek segmen × aksi, eksplorasi terkendali, off-policy evaluation, 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| NBA Next Best Action | Direncanakan | Tristan Ramdhani |
+| NBA Next Best Action | Sebagian dibangun | Tristan Ramdhani |
 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Tristan Ramdhani |
 
 ### Tahap 6 · Perluasan (Belum dimulai)
@@ -125,12 +125,12 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 |---|---|---|
 | PRP Purchase Propensity | Ditunda sampai ada pemicu | Adi |
 | SBS Rekomendasi Substitusi | Direncanakan | Adi |
-| BND Bundle Personal | Direncanakan | Tristan Ramdhani |
+| BND Bundle Personal | Sebagian dibangun | Tristan Ramdhani |
 | SUP Promo Dibiayai Supplier | Direncanakan | Adi |
-| TCH Optimasi Waktu & Kanal | Direncanakan | Tristan Ramdhani |
+| TCH Optimasi Waktu & Kanal | Sebagian dibangun | Tristan Ramdhani |
 | BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Tristan Ramdhani |
 | OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| JRN Shopping Journey Personal | Direncanakan | Tristan Ramdhani |
+| JRN Shopping Journey Personal | Sebagian dibangun | Tristan Ramdhani |
 | STR Personalisasi di Toko & POS | Direncanakan | Adi |
 | SRV Customer-Aware Service | Direncanakan | Adi |
 | AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Tristan Ramdhani |
@@ -156,17 +156,17 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
 | 4 | CMP Complementary Recommendation | Sebagian dibangun | Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF) |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
-| 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
+| 4 | DSC Product Discovery | Sebagian dibangun | Kemiripan tingkat SKU dan atribut produk (bersama AFF) |
 | 4 | WBK Win-back | Sebagian dibangun | Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding |
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
-| 5 | NBA Next Best Action | Direncanakan | Belum dimulai: bangun alur Kandidat aksi → Arbitrase → Eksplorasi → Evaluasi |
+| 5 | NBA Next Best Action | Sebagian dibangun | Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata |
 | 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |
 | 6 | AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Menunggu pemicu: Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia. |
 | 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Menunggu pemicu: NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan. |
-| 6 | BND Bundle Personal | Direncanakan | Belum dimulai: bangun alur Kandidat → Personalisasi → Uji |
-| 6 | JRN Shopping Journey Personal | Direncanakan | Menunggu pemicu: Event digital per sesi tercatat dan aksi rekomendasi Tahap 4 terbukti bernilai. |
+| 6 | BND Bundle Personal | Sebagian dibangun | Bundle lintas SKU dengan harga paket |
+| 6 | JRN Shopping Journey Personal | Sebagian dibangun | Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi |
 | 6 | OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Menunggu pemicu: Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai. |
-| 6 | TCH Optimasi Waktu & Kanal | Direncanakan | Menunggu pemicu: Exposure log telah berjalan dan lebih dari satu kanal berizin tersedia. |
+| 6 | TCH Optimasi Waktu & Kanal | Sebagian dibangun | Respons per jam dan per kanal dari exposure log setelah App mengirim event |
 
 ### Adi · 18 modul
 

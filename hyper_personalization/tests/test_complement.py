@@ -21,7 +21,7 @@ BASE = json.loads((ROOT / "config/pilot_config.json").read_text(encoding="utf-8"
 GOV = json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8"))
 LOOSE = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False,
          "complement": {**GOV["complement"], "min_lift": 0.0},
-         "contact_policy": {**GOV["contact_policy"], "experiment_slots": 3}}
+         "contact_policy": {**GOV["contact_policy"], "experiment_slots": 3}, "nba": {**GOV["nba"], "enabled": False}}
 AS_OF = pd.Timestamp("2026-06-01")
 
 

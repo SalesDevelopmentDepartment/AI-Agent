@@ -20,9 +20,10 @@ from hp.interfaces.cli.common import load_prepared, to_json, write_text
 
 
 def build_engine(state_dir, config, governance, allow_demo_secret: bool = False, sources: dict | None = None,
-                 peers: tuple = ()) -> DecisionEngine:
+                 peers: tuple = (), programs: tuple = ()) -> DecisionEngine:
     return DecisionEngine(FileEngineStorage(state_dir), load_config(config), load_config(governance),
                           get_secret(allow_demo=allow_demo_secret), code_version=code_version(), peers=peers,
+                          programs=programs,
                           **(sources or {}))
 
 

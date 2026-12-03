@@ -259,3 +259,18 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   `complement.assumed_max_conversion`), bukan asumsi kenaikan kontribusi kategori. Alokasi slot eksperimen kini
   melihat slot yang dipakai mesin lain, sehingga mesin paralel tidak memilih slot yang sama. Run harian menjalankan
   semua program tambahan yang terdaftar di `hp/interfaces/cli/programs.py`.
+- 2026-12-03: Mesin discovery (DSC) dibangun sebagai program keempat. Skor member untuk kategori tujuan = porsi
+  belanjanya di setiap kategori × kemiripan kosinus kategori itu dengan kategori tujuan; target adalah member yang
+  belum membeli kategori tujuan dalam 12 bulan. Efek realistis memakai batas atas voucher seperti CMP.
+- 2026-12-03: Mesin bundle (BND) dibangun sebagai program kelima: diskon kategori kedua bila dibeli bersama
+  kategori jangkar dalam satu transaksi, untuk member yang membeli keduanya tetapi jarang bersamaan. Batas atas
+  bundle tidak memasukkan kunjungan baru karena bundle menambah isi keranjang, bukan kunjungan.
+- 2026-12-03: NBA versi pertama: member aktif dialokasikan acak berbobot ke satu mesin aksi (PRM, CMP, DSC, BND)
+  per periode 91 hari, berbasis HMAC, dengan propensitas dicatat per eksperimen. Pemilihan berbasis nilai harapan
+  ditunda sampai ada estimasi uplift dari eksperimen nyata. Dengan NBA semua mesin aksi berjalan paralel tanpa
+  slot; konsekuensinya setiap mesin menguji di populasi yang lebih kecil, yang akan disetel di tahap fine-tuning.
+- 2026-12-03: TCH (waktu dan kanal) dibangun sebagai lapisan di atas payload semua mesin aksi: separuh penerima
+  dikirimi pada jadwal personal (sehari sebelum perkiraan kunjungan, jam favorit), separuh pada jadwal tetap, lalu
+  dibandingkan dari tingkat penukaran. Uji ini di dalam kelompok penerima sehingga estimand utama tidak berubah.
+- 2026-12-03: JRN versi transaksi: urutan kategori beranda per member (porsi belanja terbaru + discovery) dan
+  backtest NDCG@5 terhadap urutan populer. Uji A/B di App menunggu event sesi.

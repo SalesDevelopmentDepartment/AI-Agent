@@ -66,5 +66,38 @@
     "min_lift": 1.2,
     "lookback_days": 365,
     "assumed_max_conversion": 1.0
+  },
+  "discovery": {
+    "assumed_max_conversion": 1.0
+  },
+  "bundle": {
+    "max_pairs": 8,
+    "min_support": 0.01,
+    "min_lift": 1.2,
+    "lookback_days": 365,
+    "assumed_max_conversion": 1.0
+  },
+  "nba": {
+    "enabled": true,
+    "period_days": 91,
+    "weights": {
+      "promotion": 0.4,
+      "complement": 0.2,
+      "discovery": 0.2,
+      "bundle": 0.2
+    }
+  },
+  "timing_channel": {
+    "enabled": true,
+    "personal_share": 0.5,
+    "fixed_hour": 9,
+    "lead_days": 1,
+    "lookback_days": 180
+  },
+  "journey": {
+    "k": 5,
+    "half_life_days": 60,
+    "lookback_days": 180,
+    "discovery_weight": 0.3
   }
 }

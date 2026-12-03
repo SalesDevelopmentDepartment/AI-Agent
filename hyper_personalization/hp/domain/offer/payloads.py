@@ -22,6 +22,8 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
     })
     if offer.get("max_discount_rp"):
         out["max_discount_rp"] = float(offer["max_discount_rp"])
+    if offer.get("bundle_with"):
+        out["bundle_with"] = offer["bundle_with"]
     return out
 
 

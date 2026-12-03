@@ -3,7 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 from hp.application.engine.context import MAPPING_FILE, EngineContext
-from hp.domain.contact import arbitration
+from hp.domain.contact import arbitration, nba
 from hp.domain.contact.policy import OTHER_SLOT, active_locks, blocked, cap_breaches, free_slot, offer_counts, slot_of
 
 PAYLOAD = "app_team__offer_payload_RESTRICTED.csv"
@@ -67,13 +67,24 @@ def locks(ctx: EngineContext, as_of, offer_rows: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)
 
 
+def nba_plan(ctx: EngineContext) -> dict | None:
+    r = nba.rules(ctx.gov)
+    if not ctx.peers or not r["enabled"]:
+        return None
+    known = ctx.programs or [ctx.program] + [s.get("program") for _, s in books(ctx)[1:] if s.get("program")]
+    plan = {**r, "programs": sorted(set(known) | {ctx.program})}
+    shares = nba.shares(r["weights"], plan["programs"])
+    return plan if len(shares) > 1 and ctx.program in shares else None
+
+
 def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str | None = None) -> dict:
     r = rules(ctx)
     rows = offers(ctx)
     lk = locks(ctx, as_of, rows)
     b = blocked(lk[lk["source"] != own], rows, as_of, int(r["max_offers_per_window"]), int(r["window_days"]),
                 bool(r["one_action_at_a_time"]))
-    if slot is not None and int(r["experiment_slots"]) > 1:
+    plan = nba_plan(ctx)
+    if slot is not None and int(r["experiment_slots"]) > 1 and plan is None:
         ids = ds["accounts"]["account_id"].astype(str)
         other = ids[slot_of(ids, ctx.secret, int(r["experiment_slots"])) != slot]
         b = pd.concat([b, pd.Series(OTHER_SLOT, index=other[~other.isin(b.index)].to_numpy(), dtype=object)])
@@ -82,6 +93,8 @@ def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str
     arb = arbitration.rules(ctx.gov)
     if ctx.peers and arb["enabled"]:
         out["arbitration"] = arb
+    if plan is not None:
+        out["nba"] = plan
     return out
 
 

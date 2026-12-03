@@ -285,35 +285,48 @@ Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member ya
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/dsc-discovery` |
-| Ukuran keberhasilan | Adopsi produk baru & incremental contribution |
-| Kanal atau pemakai | In-app recommendation |
+| Ukuran keberhasilan | Incremental net contribution per member target |
+| Kanal atau pemakai | In-app offer |
 | Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
 | Dipakai oleh | NBA Next Best Action |
 
 **Pertanyaan bisnis:** Produk baru apa yang kemungkinan disukai member tetapi belum pernah dibelinya?
 
-Memperkenalkan produk relevan di luar kebiasaan member untuk memperluas pengalaman belanja.
+Menawarkan kategori yang belum pernah dibeli member tetapi sering dibeli member dengan pola belanja serupa, sebagai eksperimen terkontrol.
 
 **Alur kerja**
 
-1. **Kemiripan**: Member dengan pola serupa.
-2. **Kandidat**: Produk yang belum pernah dibeli.
-3. **Eksperimen**: Discovery vs kontrol.
-4. **Evaluasi**: Adopsi dan kontribusi.
+1. **Kemiripan**: Kemiripan kategori dari member yang membeli keduanya (kosinus).
+2. **Skor**: Porsi belanja member x kemiripan kategorinya dengan kategori tujuan.
+3. **Target**: Belum membeli kategori tujuan dalam 12 bulan, skor tertinggi.
+4. **Eksperimen**: Desain dan aturan keputusan sama dengan PRM.
+5. **Evaluasi**: Kontribusi bersih.
 
 **Data yang dibutuhkan**
 
-- Kemiripan perilaku antar member
-- Atribut produk
-- Stok
+- Porsi belanja kategori per member (12 bulan)
+- Kemiripan kategori antar member
+- Margin kategori
 
 **Keluaran**
 
-- Daftar rekomendasi discovery
+- Daftar voucher discovery untuk App
 - Kategori dengan potensi penetrasi
+
+**Sudah dibangun**
+
+- Matriks porsi belanja kategori dan kemiripan kategori (kosinus)
+- Perencanaan per kategori tujuan memakai evaluasi kandidat PRM; efek realistis = batas atas x asumsi porsi terdorong (governance discovery)
+- Langkah discovery di run harian, termasuk mode simulasi (outputs/simulation_discovery)
+
+**Yang harus dikerjakan**
+
+- [ ] Kemiripan tingkat SKU dan atribut produk (bersama AFF)
+- [ ] Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)
+- [ ] Pilot live setelah integrasi App
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -411,34 +424,48 @@ Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tida
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/bnd-bundle` |
-| Ukuran keberhasilan | Incremental basket size & margin |
+| Ukuran keberhasilan | Incremental net contribution per member target |
 | Kanal atau pemakai | In-app offer |
 | Bergantung pada | CMP Complementary Recommendation, EXP Mesin Eksperimen |
 | Dipakai oleh | tidak ada |
 
 **Pertanyaan bisnis:** Kombinasi produk apa yang paling bernilai bagi pelanggan ini dan tetap aman untuk margin?
 
-Menyusun kombinasi produk dari afinitas multi-kategori, harga, margin, dan ketersediaan.
+Diskon kategori kedua bila dibeli bersama kategori jangkar dalam satu transaksi, untuk member yang membeli keduanya tetapi jarang dalam keranjang yang sama, sebagai eksperimen terkontrol.
 
 **Alur kerja**
 
-1. **Kandidat**: Pasangan pelengkap dengan margin cukup.
-2. **Personalisasi**: Sesuai afinitas member.
-3. **Uji**: Bundle vs kontrol.
+1. **Kandidat**: Pasangan kategori dari asosiasi keranjang.
+2. **Target**: Membeli jangkar 90 hari terakhir dan juga kategori kedua, tetapi jarang bersamaan.
+3. **Penawaran**: Diskon kategori kedua bila dibeli bersama jangkar dalam satu transaksi.
+4. **Uji**: Desain dan aturan keputusan sama dengan PRM.
 
 **Data yang dibutuhkan**
 
-- Pasangan pelengkap
-- Margin & stok
-- Afinitas multi-kategori
+- Pasangan pelengkap (asosiasi CMP)
+- Riwayat keranjang member
+- Margin kategori
 
 **Keluaran**
 
-- Bundle per member
+- Daftar voucher bundle untuk App dan aturan POS
 - Usulan bundle untuk Merchandising
+
+**Sudah dibangun**
+
+- Tingkat beli bersama per member (porsi kunjungan jangkar yang juga memuat kategori kedua)
+- Perencanaan per pasangan memakai evaluasi kandidat PRM; batas atas tanpa kunjungan baru (bundle menambah isi keranjang, bukan kunjungan)
+- Kolom bundle_with di payload dan instruksi POS di paket tindakan
+- Langkah bundle di run harian, termasuk mode simulasi (outputs/simulation_bundle)
+
+**Yang harus dikerjakan**
+
+- [ ] Bundle lintas SKU dengan harga paket
+- [ ] Model respons simulasi khusus bundle (tahap simulasi terpadu)
+- [ ] Pilot live setelah integrasi App dan aturan POS
 
 **Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
 
@@ -494,7 +521,7 @@ Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate ya
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/tch-timing-channel` |
 | Ukuran keberhasilan | Engagement tanpa kenaikan opt-out |
@@ -521,6 +548,19 @@ Memilih waktu dan kanal berdasarkan respons, izin, dan frequency cap.
 **Keluaran**
 
 - Waktu dan kanal per member
+
+**Sudah dibangun**
+
+- Jadwal personal dari kebiasaan belanja: perkiraan kunjungan berikutnya dan jam favorit
+- Kanal push bila push aktif dan token perangkat valid, selain itu in-app
+- Uji jadwal personal vs tetap di dalam kelompok penerima (HMAC per eksperimen), dibandingkan dari tingkat penukaran; tidak mengganggu estimand utama eksperimen
+- Kolom timing_arm, send_date, send_hour, channel di payload dan instruksi App di paket tindakan
+
+**Yang harus dikerjakan**
+
+- [ ] Respons per jam dan per kanal dari exposure log setelah App mengirim event
+- [ ] Biaya kanal dan frequency cap per kanal
+- [ ] Model respons simulasi untuk efek waktu
 
 **Pemicu untuk mulai:** Exposure log telah berjalan dan lebih dari satu kanal berizin tersedia.
 

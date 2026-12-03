@@ -106,7 +106,8 @@ def _program_step(a, as_of: pd.Timestamp, cache: dict, state: str, config: str, 
         return {"skipped": True, "reason": f"mesin sudah dijalankan untuk {as_of.date()}"}
     c = _data(a, as_of, cache)
     src = sources_for(a) | (c["world"].sources() if c["world"] else {})
-    engine = build_engine(state, config, a.governance, sources=src, peers=tuple(FileEngineStorage(p) for p in peers))
+    engine = build_engine(state, config, a.governance, sources=src, peers=tuple(FileEngineStorage(p) for p in peers),
+                          programs=("promotion", *_extra(a)))
     out = engine.step(c["ds"], c["lines"], c["info"], as_of)
     return out | {"status": engine.state.get("status")}
 

@@ -5,6 +5,8 @@ from pathlib import Path
 EXTRA = {
     "winback": {"label": "win-back (WBK)", "config": "config/winback_config.json"},
     "complement": {"label": "pelengkap (CMP)", "config": "config/complement_config.json"},
+    "discovery": {"label": "discovery (DSC)", "config": "config/discovery_config.json"},
+    "bundle": {"label": "bundle (BND)", "config": "config/bundle_config.json"},
 }
 MIRRORS = [m for name in EXTRA for m in (name, f"simulation_{name}")]
 
