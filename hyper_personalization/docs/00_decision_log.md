@@ -247,3 +247,9 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   kunjungan. Diskon lebih besar tidak menaikkan batas atas; yang dapat menaikkannya adalah mekanisme yang menghasilkan
   lebih dari satu kunjungan tambahan atau populasi yang lebih besar. Gate dapat dimatikan lewat governance
   `upper_bound_gate`. `sim-proof` tetap menguji kandidat tanpa gate dan melaporkan putusan gate per titik mulai.
+- 2026-12-03: Arbitrase PRM vs WBK. Sebelumnya member yang bisa disasar kedua mesin jatuh ke mesin yang meluncur
+  lebih dulu, sehingga populasi eksperimen bergantung pada urutan langkah harian. Kini irisan populasi (kunjungan
+  terakhir 30–60 hari) dibagi sebelum randomisasi dengan aturan yang tidak memakai data hasil: member yang sudah
+  melewati jarak kunjungan khasnya minimal 1,5× ke WBK, sisanya ke PRM. Arbitrase berbasis nilai harapan ditunda
+  sampai ada estimasi uplift per mesin dari eksperimen; sebelum itu "nilai harapan" hanya asumsi. Aturan aktif hanya
+  saat kedua mesin berjalan bersama (governance `arbitration`).
