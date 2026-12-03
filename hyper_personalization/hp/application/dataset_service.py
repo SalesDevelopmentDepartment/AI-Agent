@@ -5,6 +5,7 @@ import math
 
 import pandas as pd
 
+from hp.domain.contact import arbitration
 from hp.domain.customer import features
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
@@ -48,18 +49,41 @@ def account_profile(lines: pd.DataFrame, as_of) -> pd.DataFrame:
     return _account_features_cached(lines, as_of)
 
 
+_VISIT_CACHE: dict = {}
+
+
+def visit_features(lines: pd.DataFrame, as_of, shrink_k: float = 3.0, lookback_days: int = 365) -> pd.DataFrame:
+    key = (id(lines), len(lines), str(pd.Timestamp(as_of)), shrink_k, lookback_days)
+    if key not in _VISIT_CACHE:
+        if len(_VISIT_CACHE) > 16:
+            _VISIT_CACHE.clear()
+        _VISIT_CACHE[key] = features.category_features(lines, as_of, None, shrink_k, lookback_days)
+    return _VISIT_CACHE[key]
+
+
+def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataFrame, as_of, wb: bool) -> pd.DataFrame:
+    r = ds.get("arbitration")
+    if not r or not r.get("enabled", True):
+        return elig
+    visits, _ = visit_features(lines, as_of)
+    ids = elig["account_id"]
+    rec = ids.map(acct.set_index("account_id")["recency_days"]).fillna(10 ** 6)
+    ratio = ids.map(visits.set_index("account_id")["overdue_ratio"])
+    return arbitration.apply(elig, rec, ratio, wb, r)
+
+
 def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: bytes) -> tuple[pd.DataFrame, dict]:
     acct = _account_features_cached(lines, as_of)
     t = cfg["targeting"]
     if winback.is_winback(cfg):
-        visits, prior = features.category_features(lines, as_of, None, t["interval_shrinkage_k"],
-                                                   t["affinity_lookback_days"])
+        visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
         catf = winback.lapse_frame(visits, acct)
         elig = winback.eligibility(ds["accounts"], acct, ds["store_sku"], cfg["eligibility"])
     else:
         catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
         elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+    elig = _arbitrate(elig, ds, lines, acct, as_of, winback.is_winback(cfg))
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
@@ -92,6 +116,7 @@ _HIST_CACHE: dict = {}
 
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
+           json.dumps(ds.get("arbitration"), sort_keys=True),
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program")],
                       sort_keys=True))
     if key not in _HIST_CACHE:

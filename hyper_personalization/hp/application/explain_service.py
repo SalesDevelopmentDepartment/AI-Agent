@@ -17,6 +17,8 @@ REASON_LABELS = {
     "inactive_recently": "Tidak bertransaksi dalam batas hari terakhir",
     "home_store_lacks_offer_sku": "Toko utama tidak menjual SKU offer",
     "global_holdout": "Global holdout (tidak pernah menerima offer personal)",
+    "reserved_winback": "Dialokasikan ke mesin win-back (mulai menjauh)",
+    "reserved_promotion": "Dialokasikan ke mesin promosi (masih dalam pola kunjungan)",
 }
 
 

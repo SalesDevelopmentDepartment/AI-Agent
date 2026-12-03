@@ -40,6 +40,11 @@ sebelum memilih member. Dengan begitu satu member hanya menerima satu aksi dalam
 penawaran berlaku lintas mesin. Populasi kedua mesin hampir tidak beririsan: PRM menyasar member aktif, WBK menyasar
 member yang mulai menjauh.
 
+Irisannya (kunjungan terakhir 30–60 hari) dibagi dengan aturan arbitrase yang ditetapkan sebelum randomisasi:
+member yang sudah melewati jarak kunjungan khasnya minimal 1,5× dialokasikan ke WBK, sisanya ke PRM. Dengan begitu
+hasil eksperimen tidak bergantung pada mesin mana yang berjalan lebih dulu. Batasnya diatur di blok `arbitration`
+di `config/governance.json`, dan aturan ini hanya aktif saat kedua mesin berjalan bersama.
+
 ## Folder dan cadangan
 
 | Mode | Folder status | Cadangan PostgreSQL |

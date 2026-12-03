@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 from hp.application.engine.context import MAPPING_FILE, EngineContext
+from hp.domain.contact import arbitration
 from hp.domain.contact.policy import OTHER_SLOT, active_locks, blocked, cap_breaches, free_slot, offer_counts, slot_of
 
 PAYLOAD = "app_team__offer_payload_RESTRICTED.csv"
@@ -77,7 +78,11 @@ def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str
         other = ids[slot_of(ids, ctx.secret, int(r["experiment_slots"])) != slot]
         b = pd.concat([b, pd.Series(OTHER_SLOT, index=other[~other.isin(b.index)].to_numpy(), dtype=object)])
     key = f"{pd.Timestamp(as_of).date()}|{len(b)}|{int(pd.util.hash_pandas_object(b.sort_index(), index=True).sum()) if len(b) else 0}"
-    return {**ds, "contact_policy": {"as_of": str(pd.Timestamp(as_of).date()), "blocked": b, "key": key}}
+    out = {**ds, "contact_policy": {"as_of": str(pd.Timestamp(as_of).date()), "blocked": b, "key": key}}
+    arb = arbitration.rules(ctx.gov)
+    if ctx.peers and arb["enabled"]:
+        out["arbitration"] = arb
+    return out
 
 
 def allocate_slot(ctx: EngineContext) -> int:
