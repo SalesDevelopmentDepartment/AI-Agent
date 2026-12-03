@@ -86,8 +86,8 @@ def apply(ctx: EngineContext, ds: dict, as_of, slot: int | None = None, own: str
 
 
 def allocate_slot(ctx: EngineContext) -> int:
-    used = [ctx.active["slot"]] if ctx.active and ctx.active.get("slot") is not None else []
-    return free_slot(used, int(rules(ctx)["experiment_slots"])) or 0
+    used = [(state.get("active") or {}).get("slot") for _, state in books(ctx)]
+    return free_slot([s for s in used if s is not None], int(rules(ctx)["experiment_slots"])) or 0
 
 
 def monitor(ctx: EngineContext, as_of) -> dict:

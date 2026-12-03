@@ -229,35 +229,49 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 | | |
 |---|---|
 | Tahap | 4 · Multi-aksi |
-| Status | Direncanakan |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/cmp-complement` |
-| Ukuran keberhasilan | Incremental basket size & contribution |
-| Kanal atau pemakai | In-app recommendation |
+| Ukuran keberhasilan | Incremental net contribution per member target |
+| Kanal atau pemakai | In-app offer |
 | Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
 | Dipakai oleh | BND Bundle Personal, NBA Next Best Action |
 
 **Pertanyaan bisnis:** Produk pelengkap apa yang paling relevan untuk ditawarkan kepada member berdasarkan belanjanya?
 
-Merekomendasikan produk yang sering dibeli bersama untuk memperbesar keranjang belanja.
+Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member yang rutin membeli jangkar tetapi jarang membeli pelengkapnya, sebagai eksperimen terkontrol.
 
 **Alur kerja**
 
-1. **Asosiasi**: Pasangan produk dengan lift tinggi.
-2. **Personalisasi**: Disesuaikan dengan keranjang member.
-3. **Eksperimen**: Rekomendasi vs kontrol.
-4. **Evaluasi**: Ukuran keranjang dan kontribusi.
+1. **Asosiasi**: Lift co-occurrence kategori per keranjang, 12 bulan.
+2. **Target**: Membeli kategori jangkar 90 hari terakhir, porsi belanja pelengkap kecil.
+3. **Penawaran**: Voucher kategori pelengkap, diskon terkecil yang menjaga margin.
+4. **Eksperimen**: Desain dan aturan keputusan sama dengan PRM; slot terpisah bila berjalan paralel.
+5. **Evaluasi**: Kontribusi bersih seluruh belanja.
 
 **Data yang dibutuhkan**
 
-- Asosiasi produk per toko
-- Riwayat keranjang member
-- Margin & stok
+- Keranjang transaksi (co-occurrence kategori)
+- Riwayat kategori member
+- Margin kategori
 
 **Keluaran**
 
-- Rekomendasi pelengkap per member
-- Pasangan produk prioritas untuk Merchandising
+- Daftar voucher pelengkap untuk App
+- Pasangan kategori prioritas untuk Merchandising
+
+**Sudah dibangun**
+
+- Asosiasi kategori dari keranjang (support, confidence, lift)
+- Perencanaan per pasangan jangkar-pelengkap memakai evaluasi kandidat PRM
+- Efek realistis = batas atas voucher x asumsi porsi terdorong (governance complement), karena target belum membeli pelengkap sehingga kontribusi kategorinya mendekati nol
+- Langkah complement di run harian, termasuk mode simulasi (outputs/simulation_complement)
+
+**Yang harus dikerjakan**
+
+- [ ] Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF)
+- [ ] Masuk laporan pembuktian sim-proof dan halaman UI (tahap simulasi terpadu)
+- [ ] Pilot live setelah integrasi App
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 

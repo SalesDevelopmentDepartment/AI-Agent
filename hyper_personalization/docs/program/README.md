@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 17 |
-| Direncanakan | 14 |
+| Sebagian dibangun | 18 |
+| Direncanakan | 13 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -96,7 +96,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Adi |
 | RPL Replenishment Reminder | Direncanakan | Adi |
 | WBK Win-back | Sebagian dibangun | Tristan Ramdhani |
-| CMP Complementary Recommendation | Direncanakan | Tristan Ramdhani |
+| CMP Complementary Recommendation | Sebagian dibangun | Tristan Ramdhani |
 | DSC Product Discovery | Direncanakan | Tristan Ramdhani |
 | LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Adi |
 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Tristan Ramdhani |
@@ -154,7 +154,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 2 | APP Aktivasi In-App | Sebagian dibangun | Integrasi App dan uji delivery oleh vendor (Tingkat 1) |
 | 3 | BIA Buy It Again | Sebagian dibangun | Dievaluasi sebagai keputusan, bukan daftar statis |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Integrasi App dan exposure log (aplikasi dikelola pihak ketiga) |
-| 4 | CMP Complementary Recommendation | Direncanakan | Belum dimulai: bangun alur Asosiasi → Personalisasi → Eksperimen → Evaluasi |
+| 4 | CMP Complementary Recommendation | Sebagian dibangun | Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF) |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
 | 4 | DSC Product Discovery | Direncanakan | Belum dimulai: bangun alur Kemiripan → Kandidat → Eksperimen → Evaluasi |
 | 4 | WBK Win-back | Sebagian dibangun | Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding |

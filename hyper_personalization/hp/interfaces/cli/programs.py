@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+EXTRA = {
+    "winback": {"label": "win-back (WBK)", "config": "config/winback_config.json"},
+    "complement": {"label": "pelengkap (CMP)", "config": "config/complement_config.json"},
+}
+MIRRORS = [m for name in EXTRA for m in (name, f"simulation_{name}")]
+
+
+def state_dir(name: str, simulate: bool) -> str:
+    return f"outputs/simulation_{name}" if simulate else f"outputs/{name}"
+
+
+def mirror(name: str, simulate: bool) -> str:
+    return f"simulation_{name}" if simulate else name
+
+
+def active(a) -> dict[str, tuple[str, str]]:
+    sim = bool(getattr(a, "simulate", None))
+    out = {}
+    for name, spec in EXTRA.items():
+        if getattr(a, f"no_{name}", True):
+            continue
+        config = getattr(a, f"{name}_config", None) or spec["config"]
+        if not Path(config).is_file():
+            continue
+        out[name] = (getattr(a, f"{name}_state", None) or state_dir(name, sim), config)
+    return out
+
+
+def add_args(s) -> None:
+    for name, spec in EXTRA.items():
+        flag = name.replace("_", "-")
+        s.add_argument(f"--{flag}-config", default=spec["config"], help=f"konfigurasi mesin {spec['label']}")
+        s.add_argument(f"--{flag}-state", default=None,
+                       help=f"folder status mesin {spec['label']} (default outputs/{name}, simulasi outputs/simulation_{name})")
+        s.add_argument(f"--no-{flag}", action="store_true", help=f"jangan jalankan mesin {spec['label']}")

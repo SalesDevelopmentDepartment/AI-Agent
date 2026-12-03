@@ -19,6 +19,8 @@ REASON_LABELS = {
     "global_holdout": "Global holdout (tidak pernah menerima offer personal)",
     "reserved_winback": "Dialokasikan ke mesin win-back (mulai menjauh)",
     "reserved_promotion": "Dialokasikan ke mesin promosi (masih dalam pola kunjungan)",
+    "no_recent_anchor_purchase": "Tidak membeli kategori jangkar dalam batas hari terakhir",
+    "already_buys_complement": "Sudah rutin membeli kategori pelengkap",
 }
 
 

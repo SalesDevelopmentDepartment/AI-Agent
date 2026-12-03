@@ -6,7 +6,7 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-from hp.application import planning_service, winback_planning
+from hp.application.planners import planner_for
 from hp.application.dataset_service import build_outcomes, build_targeting
 from hp.application.simulation_service import simulate
 from hp.domain.experiment.decision import decide
@@ -14,7 +14,6 @@ from hp.domain.experiment.estimation import estimate
 from hp.domain.experiment.randomization import assign, hmac_uniform
 from hp.domain.offer.payloads import voucher_id
 from hp.domain.simulation import members, response
-from hp.domain.winback.policy import is_winback
 
 STRATEGIES = ("tanpa_promo", "massal", "acak", "target_tanpa_uji", "mesin")
 OUTCOME_DAYS_MAX = 70
@@ -65,8 +64,8 @@ def gate_verdict(plan: dict, gov: dict) -> dict | None:
 def prepare_start(ds, lines, base_cfg, gov, secret: bytes, t0) -> dict:
     t0 = pd.Timestamp(t0)
     hist = lines[lines["date"] < t0]
-    planner = winback_planning if is_winback(base_cfg) else planning_service
-    plan = planner.plan_cycle(ds, hist, base_cfg, {**gov, "upper_bound_gate": False}, t0, secret, {}, [])
+    plan = planner_for(base_cfg).plan_cycle(ds, hist, base_cfg, {**gov, "upper_bound_gate": False}, t0, secret,
+                                            {}, [])
     if plan["status"] != "GO":
         return {"t0": str(t0.date()), "status": plan["status"], "reasons": plan.get("reasons", [])}
     gate = gate_verdict(plan, gov) if gov.get("upper_bound_gate", True) else None
