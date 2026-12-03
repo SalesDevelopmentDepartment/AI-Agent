@@ -11,6 +11,7 @@ from hp.domain.contact import arbitration, nba
 from hp.domain.customer import features
 from hp.domain.discovery import policy as discovery
 from hp.domain.discovery import similarity
+from hp.domain.replenishment import policy as replenishment
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
@@ -126,6 +127,8 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
         elig = policy.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"])
+        if replenishment.needs_regular_buyers(cfg):
+            elig = replenishment.regular_buyers(elig, catf, cfg["eligibility"])
     elig = _arbitrate(elig, ds, lines, acct, as_of, winback.is_winback(cfg))
     if ds.get("nba") and not winback.is_winback(cfg):
         elig = nba.apply(elig, cfg.get("program") or "promotion", secret, as_of, ds["nba"], ds["nba"]["programs"])

@@ -7,6 +7,9 @@ EXTRA = {
     "complement": {"label": "pelengkap (CMP)", "config": "config/complement_config.json"},
     "discovery": {"label": "discovery (DSC)", "config": "config/discovery_config.json"},
     "bundle": {"label": "bundle (BND)", "config": "config/bundle_config.json"},
+    "replenishment": {"label": "pengingat beli ulang (RPL)", "config": "config/replenishment_config.json"},
+    "loyalty": {"label": "poin loyalty (LOY)", "config": "config/loyalty_config.json"},
+    "supplier": {"label": "promo supplier (SUP)", "config": "config/supplier_config.json"},
 }
 MIRRORS = [m for name in EXTRA for m in (name, f"simulation_{name}")]
 

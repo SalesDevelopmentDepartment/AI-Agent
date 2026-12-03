@@ -61,6 +61,9 @@ Hasil yang diharapkan (sekitar 6 menit):
 | `complement` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `discovery` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
 | `bundle` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `replenishment` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `loyalty` | `ok`, `"action": "LAUNCH"` atau `NO_GO` | ±1–2 menit |
+| `supplier` | `ok`, `NO_GO` sampai ada data promo supplier | beberapa detik |
 | `backup_state` | `ok`, jumlah file yang disalin | beberapa detik |
 
 Baris terakhir: `Selesai: berhasil`. Bila `action` tetap `NO_GO`, alasannya ada di
@@ -74,7 +77,9 @@ sehingga satu member hanya berada di satu eksperimen. Status WBK mode simulasi d
 Langkah `complement` menjalankan mesin pelengkap (CMP) dengan cara yang sama (status `outputs\simulation_complement`,
 cadangan `simulation_complement`). Lewati dengan `--no-complement`. Lihat `docs/13_complement.md`. Langkah `discovery` (DSC) sama, lewati
 dengan `--no-discovery`; lihat `docs/14_discovery.md`. Langkah `bundle` (BND) sama, lewati dengan
-`--no-bundle`; lihat `docs/15_bundle.md`.
+`--no-bundle`; lihat `docs/15_bundle.md`. Langkah `replenishment` (RPL) sama, lewati dengan
+`--no-replenishment`; lihat `docs/19_replenishment.md`. Langkah `loyalty` dan `supplier` dijelaskan di
+`docs/20_loyalty_supplier.md`.
 
 ## 5. Daftarkan jadwal harian
 

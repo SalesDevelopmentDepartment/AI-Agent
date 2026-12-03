@@ -118,8 +118,8 @@ Personalisasi tampilan dan urutan konten di App atau e-commerce, termasuk pencar
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/str-instore` |
 | Ukuran keberhasilan | Redemption di toko & kontribusi |
 | Kanal atau pemakai | POS / digital receipt |
@@ -146,6 +146,16 @@ Menghubungkan loyalty app, POS, dan digital receipt dengan penawaran berbasis ko
 
 - Offer di POS atau struk digital
 
+**Sudah dibangun**
+
+- File voucher aktif per member dari semua mesin untuk POS dan struk digital (hp pos-offers)
+- Pesan struk dalam bahasa Indonesia sesuai jenis penawaran (voucher, poin, pengingat, bundle, semua kategori)
+
+**Yang harus dikerjakan**
+
+- [ ] Integrasi POS untuk menampilkan dan mencatat penawaran di kasir
+- [ ] Exposure dan redemption dari POS
+
 **Pemicu untuk mulai:** Integrasi POS untuk menulis offer disetujui IT dan tidak mengganggu operasi kasir.
 
 **Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
@@ -160,8 +170,8 @@ Menghubungkan loyalty app, POS, dan digital receipt dengan penawaran berbasis ko
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/srv-service` |
 | Ukuran keberhasilan | Waktu penyelesaian & kepuasan |
 | Kanal atau pemakai | Customer service |
@@ -187,6 +197,17 @@ Ringkasan preferensi dan riwayat yang diizinkan untuk staf, serta klasifikasi fe
 
 - Konteks pelanggan untuk staf
 - Tema dan isu dari feedback
+
+**Sudah dibangun**
+
+- Kartu konteks staf dengan data minimum: frekuensi, kunjungan terakhir, tiga kategori favorit, voucher aktif (hp staff-card)
+- Klasifikasi tema dan sentimen feedback dengan LLM lokal (Ollama qwen3:14b), cadangan aturan kata kunci bila server tidak terjangkau atau jawaban tidak valid (hp classify-feedback)
+
+**Yang harus dikerjakan**
+
+- [ ] Kanal layanan dan aturan akses data minimum yang disepakati
+- [ ] Sumber feedback pelanggan yang rutin
+- [ ] Review manusia untuk kasus penting
 
 **Pemicu untuk mulai:** Kanal layanan dan aturan akses data minimum disepakati.
 

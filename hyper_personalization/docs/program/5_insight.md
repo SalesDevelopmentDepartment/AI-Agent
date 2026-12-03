@@ -102,8 +102,8 @@ Rencana stok per toko untuk SKU yang diuji, pola pelanggan per toko, dan peluang
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Direncanakan |
-| Penanggung jawab | Adi |
+| Status | Sebagian dibangun |
+| Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/pur-demand` |
 | Ukuran keberhasilan | Akurasi forecast vs metode saat ini |
 | Kanal atau pemakai | Laporan internal |
@@ -128,6 +128,18 @@ Agregat dari perilaku pelanggan dan rencana aksi mesin untuk forecasting. Foreca
 **Keluaran**
 
 - Sinyal permintaan per kategori dan toko
+
+**Sudah dibangun**
+
+- Agregasi unit kategori x toko x minggu
+- Tiga metode: minggu yang sama tahun lalu, rata-rata 4 minggu, regresi lag; dipilih otomatis lewat backtest WAPE 8 minggu
+- Forecast 4 minggu untuk Purchasing (hp demand-forecast)
+
+**Yang harus dikerjakan**
+
+- [ ] Pembanding forecast yang dipakai Purchasing saat ini
+- [ ] Tingkat SKU dan efek promo/libur
+- [ ] Gradient boosting bila mengalahkan metode sederhana
 
 **Pemicu untuk mulai:** Tim Purchasing siap memakai sinyal dan memiliki pembanding forecast saat ini.
 

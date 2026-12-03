@@ -81,10 +81,13 @@
     "enabled": true,
     "period_days": 91,
     "weights": {
-      "promotion": 0.4,
-      "complement": 0.2,
-      "discovery": 0.2,
-      "bundle": 0.2
+      "promotion": 0.25,
+      "replenishment": 0.2,
+      "loyalty": 0.1,
+      "complement": 0.15,
+      "discovery": 0.15,
+      "bundle": 0.15,
+      "supplier": 0.1
     }
   },
   "timing_channel": {
@@ -99,5 +102,23 @@
     "half_life_days": 60,
     "lookback_days": 180,
     "discovery_weight": 0.3
+  },
+  "replenishment": {
+    "assumed_max_conversion": 1.0
+  },
+  "loyalty": {
+    "point_pct": [
+      3,
+      5
+    ],
+    "redemption_share": 0.7,
+    "assumed_max_conversion": 1.0
+  },
+  "substitute": {
+    "k": 3,
+    "lookback_days": 365,
+    "favourite_days": 180,
+    "max_skus": 200,
+    "min_both": 5
   }
 }

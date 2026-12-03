@@ -274,3 +274,14 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
   dibandingkan dari tingkat penukaran. Uji ini di dalam kelompok penerima sehingga estimand utama tidak berubah.
 - 2026-12-03: JRN versi transaksi: urutan kategori beranda per member (porsi belanja terbaru + discovery) dan
   backtest NDCG@5 terhadap urutan populer. Uji A/B di App menunggu event sesi.
+- 2026-12-03: Kepemilikan RPL, LOY, STR, SRV, SUP, SBS, dan PUR dipindahkan dari Adi ke Tristan atas persetujuan
+  Adi. RPL dibangun sebagai program keenam: pengingat beli ulang tanpa diskon untuk pembeli rutin yang mendekati
+  jadwal belinya; batas atas tanpa pengurang diskon. RPL masuk alokasi NBA (bobot PRM 0,3, RPL 0,25, CMP, DSC,
+  BND masing-masing 0,15). Kanal non-push dari TCH kini mempertahankan kanal asli mesin (notifikasi untuk RPL).
+- 2026-12-03: LOY (poin pengganti diskon, biaya = poin × porsi yang ditukar) dan SUP (promo didanai supplier,
+  biaya dan margin memakai porsi PEPITO, gate relevansi sama dengan offer internal) dibangun sebagai program
+  ketujuh dan kedelapan; keduanya masuk alokasi NBA. SUP NO_GO sampai data pendanaan supplier tersedia.
+- 2026-12-03: SBS (pasangan SKU pengganti dan backtest), STR (file voucher aktif dan pesan struk untuk POS), SRV
+  (kartu konteks staf data minimum dan klasifikasi feedback dengan LLM lokal Ollama, cadangan aturan), dan PUR
+  (forecast kategori × toko × minggu dengan pemilihan metode lewat backtest WAPE) dibangun tanpa dependensi baru.
+  LLM berjalan di server internal; ID dan data pribadi member tidak dikirim ke LLM.

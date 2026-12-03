@@ -17,13 +17,19 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
         "voucher_id": [voucher_id(exp_id, p, cohort) for p in recipients["account_pid"]],
         "experiment_id": exp_id, "cohort": cohort, "category": offer["category"],
         "discount_pct": offer["discount_pct"], "max_units": offer["max_units_per_voucher"], "single_use": True,
-        "channel": "in_app_offer", "valid_from": str(vf.date()),
+        "channel": offer.get("channel") or "in_app_offer", "valid_from": str(vf.date()),
         "valid_to": str((vf + pd.Timedelta(days=valid_days - 1)).date()),
     })
     if offer.get("max_discount_rp"):
         out["max_discount_rp"] = float(offer["max_discount_rp"])
     if offer.get("bundle_with"):
         out["bundle_with"] = offer["bundle_with"]
+    if offer.get("benefit"):
+        out["benefit"] = offer["benefit"]
+    if offer.get("supplier"):
+        out["supplier"] = offer["supplier"]
+        out["supplier_promo_id"] = offer.get("supplier_promo_id")
+        out["funded_share"] = offer.get("funded_share")
     return out
 
 

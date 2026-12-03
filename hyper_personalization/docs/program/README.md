@@ -33,8 +33,8 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 23 |
-| Direncanakan | 8 |
+| Sebagian dibangun | 30 |
+| Direncanakan | 1 |
 | Ditunda sampai ada pemicu | 5 |
 
 ## Roadmap
@@ -94,11 +94,11 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 |---|---|---|
 | AFF Afinitas & Asosiasi Produk | Sebagian dibangun | Adi |
 | CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Adi |
-| RPL Replenishment Reminder | Direncanakan | Adi |
+| RPL Replenishment Reminder | Sebagian dibangun | Tristan Ramdhani |
 | WBK Win-back | Sebagian dibangun | Tristan Ramdhani |
 | CMP Complementary Recommendation | Sebagian dibangun | Tristan Ramdhani |
 | DSC Product Discovery | Sebagian dibangun | Tristan Ramdhani |
-| LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Adi |
+| LOY Benefit Non-Harga (Poin Loyalty) | Sebagian dibangun | Tristan Ramdhani |
 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Tristan Ramdhani |
 | MIN Merchandising Insight | Direncanakan | Adi |
 | STO Insight Toko untuk Store Ops | Sebagian dibangun | Adi |
@@ -124,21 +124,21 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 | Modul | Status | Penanggung jawab |
 |---|---|---|
 | PRP Purchase Propensity | Ditunda sampai ada pemicu | Adi |
-| SBS Rekomendasi Substitusi | Direncanakan | Adi |
+| SBS Rekomendasi Substitusi | Sebagian dibangun | Tristan Ramdhani |
 | BND Bundle Personal | Sebagian dibangun | Tristan Ramdhani |
-| SUP Promo Dibiayai Supplier | Direncanakan | Adi |
+| SUP Promo Dibiayai Supplier | Sebagian dibangun | Tristan Ramdhani |
 | TCH Optimasi Waktu & Kanal | Sebagian dibangun | Tristan Ramdhani |
 | BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Tristan Ramdhani |
 | OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Tristan Ramdhani |
 | JRN Shopping Journey Personal | Sebagian dibangun | Tristan Ramdhani |
-| STR Personalisasi di Toko & POS | Direncanakan | Adi |
-| SRV Customer-Aware Service | Direncanakan | Adi |
+| STR Personalisasi di Toko & POS | Sebagian dibangun | Tristan Ramdhani |
+| SRV Customer-Aware Service | Sebagian dibangun | Tristan Ramdhani |
 | AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Tristan Ramdhani |
-| PUR Sinyal Permintaan untuk Purchasing | Direncanakan | Adi |
+| PUR Sinyal Permintaan untuk Purchasing | Sebagian dibangun | Tristan Ramdhani |
 
 ## Pembagian kerja
 
-### Tristan Ramdhani · 23 modul
+### Tristan Ramdhani · 30 modul
 
 Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 
@@ -157,6 +157,8 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 4 | CMP Complementary Recommendation | Sebagian dibangun | Asosiasi tingkat SKU dan pembeda pelengkap vs substitusi (bersama AFF) |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sebagian dibangun | Arbitrase berbasis nilai harapan per member setelah ada estimasi uplift dari eksperimen; mesin lain (RPL, CMP, dan seterusnya) masuk saat dibangun |
 | 4 | DSC Product Discovery | Sebagian dibangun | Kemiripan tingkat SKU dan atribut produk (bersama AFF) |
+| 4 | LOY Benefit Non-Harga (Poin Loyalty) | Sebagian dibangun | Sistem poin di App dan pencatatan poin per member |
+| 4 | RPL Replenishment Reminder | Sebagian dibangun | SKU rutin per member (bukan hanya kategori) dan cek ketersediaan stok |
 | 4 | WBK Win-back | Sebagian dibangun | Intervensi non-harga (notifikasi tanpa diskon) sebagai pembanding |
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
 | 5 | NBA Next Best Action | Sebagian dibangun | Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata |
@@ -166,9 +168,14 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 6 | BND Bundle Personal | Sebagian dibangun | Bundle lintas SKU dengan harga paket |
 | 6 | JRN Shopping Journey Personal | Sebagian dibangun | Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi |
 | 6 | OPT Optimasi Offer (MILP) | Ditunda sampai ada pemicu | Menunggu pemicu: Estimasi efek per aksi cukup andal dan heuristik terbukti meninggalkan nilai. |
+| 6 | PUR Sinyal Permintaan untuk Purchasing | Sebagian dibangun | Pembanding forecast yang dipakai Purchasing saat ini |
+| 6 | SBS Rekomendasi Substitusi | Sebagian dibangun | Data stok store-SKU harian yang andal untuk memicu rekomendasi saat SKU habis |
+| 6 | SRV Customer-Aware Service | Sebagian dibangun | Kanal layanan dan aturan akses data minimum yang disepakati |
+| 6 | STR Personalisasi di Toko & POS | Sebagian dibangun | Integrasi POS untuk menampilkan dan mencatat penawaran di kasir |
+| 6 | SUP Promo Dibiayai Supplier | Sebagian dibangun | Data pendanaan supplier per promo dari sistem promosi |
 | 6 | TCH Optimasi Waktu & Kanal | Sebagian dibangun | Respons per jam dan per kanal dari exposure log setelah App mengirim event |
 
-### Adi · 18 modul
+### Adi · 11 modul
 
 Fondasi data, model skor, insight bisnis, privasi, operasi harian
 
@@ -182,16 +189,9 @@ Fondasi data, model skor, insight bisnis, privasi, operasi harian
 | 2 | TIM Interval & Waktu Pembelian | Sebagian dibangun | Backtest akurasi pada data nyata |
 | 4 | AFF Afinitas & Asosiasi Produk | Sebagian dibangun | Asosiasi produk FP-Growth atau co-occurrence |
 | 4 | CLV Risiko Tidak Aktif & CLV | Sebagian dibangun | Deteksi perubahan frekuensi per member |
-| 4 | LOY Benefit Non-Harga (Poin Loyalty) | Direncanakan | Menunggu pemicu: Sistem poin dapat diberikan dan dicatat per member melalui App. |
 | 4 | MIN Merchandising Insight | Direncanakan | Belum dimulai: bangun alur Agregasi → Deteksi → Narasi |
-| 4 | RPL Replenishment Reminder | Direncanakan | Belum dimulai: bangun alur Interval → Jatuh tempo → Eksperimen → Evaluasi |
 | 4 | STO Insight Toko untuk Store Ops | Sebagian dibangun | Pola pelanggan dan peluang lokal per toko |
 | 6 | PRP Purchase Propensity | Ditunda sampai ada pemicu | Menunggu pemicu: Dibangun hanya jika mengalahkan skor afinitas × interval pada backtest berbasis waktu. |
-| 6 | PUR Sinyal Permintaan untuk Purchasing | Direncanakan | Menunggu pemicu: Tim Purchasing siap memakai sinyal dan memiliki pembanding forecast saat ini. |
-| 6 | SBS Rekomendasi Substitusi | Direncanakan | Menunggu pemicu: Data stok store-SKU harian andal dan pasangan substitusi tervalidasi. |
-| 6 | SRV Customer-Aware Service | Direncanakan | Menunggu pemicu: Kanal layanan dan aturan akses data minimum disepakati. |
-| 6 | STR Personalisasi di Toko & POS | Direncanakan | Menunggu pemicu: Integrasi POS untuk menulis offer disetujui IT dan tidak mengganggu operasi kasir. |
-| 6 | SUP Promo Dibiayai Supplier | Direncanakan | Menunggu pemicu: Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU. |
 
 Pekerjaan dikerjakan berurutan per tahap. Modul di tahap yang belum dimulai tidak dikerjakan sebelum kriteria tahap sebelumnya terpenuhi, kecuali persiapan data yang menjadi dependensinya.
 

@@ -11,7 +11,7 @@ harapan. Yang dilakukan sekarang:
 | Kelompok member | Aturan |
 |---|---|
 | Mulai menjauh (irisan kunjungan terakhir 30–60 hari, lewat ≥ 1,5× jarak kunjungan khas) | Arbitrase WBK, lihat `docs/11_winback.md` |
-| Member aktif | Dialokasikan acak ke satu mesin aksi (PRM, CMP, DSC, BND) dengan bobot `nba.weights` |
+| Member aktif | Dialokasikan acak ke satu mesin aksi (PRM, RPL, LOY, CMP, DSC, BND, SUP) dengan bobot `nba.weights` |
 | Global holdout | Tidak pernah menerima aksi personal (tidak berubah) |
 
 - Alokasi memakai HMAC dari ID member dan nomor periode (`nba.period_days`, default 91 hari). Selama satu periode
@@ -32,5 +32,6 @@ membuktikan efek adalah parameter yang disetel pada tahap fine-tuning (`nba.weig
 
 ```json
 "nba": {"enabled": true, "period_days": 91,
-        "weights": {"promotion": 0.4, "complement": 0.2, "discovery": 0.2, "bundle": 0.2}}
+        "weights": {"promotion": 0.25, "replenishment": 0.2, "loyalty": 0.1, "complement": 0.15,
+                    "discovery": 0.15, "bundle": 0.15, "supplier": 0.1}}
 ```

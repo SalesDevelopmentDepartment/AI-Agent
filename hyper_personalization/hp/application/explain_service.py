@@ -25,6 +25,7 @@ REASON_LABELS = {
     "never_buys_complement": "Belum pernah membeli kategori kedua bundle",
     "already_buys_together": "Sudah sering membeli kedua kategori dalam satu transaksi",
     "nba_other_action": "Dialokasikan NBA ke mesin aksi lain pada periode ini",
+    "not_regular_buyer": "Belum pembeli rutin kategori ini",
 }
 
 
