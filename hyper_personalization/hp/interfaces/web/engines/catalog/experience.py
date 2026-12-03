@@ -76,13 +76,22 @@ MODULES = [
         deps=["c360", "privacy"],
     ),
     module(
-        "assistant", "AST", "Asisten Belanja (LLM)", L, 6, "deferred",
+        "assistant", "AST", "Asisten Belanja (LLM)", L, 6, "partial",
         question="Bisakah pelanggan meminta kebutuhan belanjanya dalam bahasa sehari-hari dan mendapat jawaban yang benar?",
         summary="LLM sebagai antarmuka percakapan dan penjelasan. Prediksi, harga, dan stok tetap dihitung mesin dan sistem internal.",
         metric="Akurasi jawaban & keamanan", channel="App",
         inputs=["Recommender dan optimizer internal", "Harga dan stok tervalidasi", "API berizin"],
         outputs=["Shopping list dari bahasa natural", "Penjelasan rekomendasi"],
         flow=[("Pahami", "LLM menafsirkan kebutuhan."), ("Hitung", "Recommender dan optimizer menyusun jawaban."), ("Validasi", "Harga, stok, izin.")],
+        built=["Asisten berbasis LLM lokal di server internal (Ollama qwen3:14b untuk memahami dan merangkai, bge-m3 "
+               "untuk pencarian semantik produk); tanpa layanan berbayar",
+               "Jawaban hanya dari fakta sistem: pencarian produk aktif 12 bulan, Buy It Again, voucher aktif, harga "
+               "rata-rata 90 hari dari transaksi",
+               "Cadangan tanpa LLM (aturan kata kunci dan jawaban templat) bila server tidak terjangkau",
+               "ID dan data pribadi member tidak dikirim ke LLM; indeks embedding disimpan di cache (hp ask)"],
+        pending=["Nama produk dari core.dim_item (isi product_name_column di config/llm.json)",
+                 "Stok real-time dan izin API untuk dipakai di App",
+                 "Antarmuka percakapan di App dan evaluasi kualitas jawaban"],
         source=["Dokumen §5.4, §5.6, §11.3", "Kesepakatan: LLM paling akhir, hanya antarmuka, dengan jalur eskalasi hardware"],
         trigger="Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia.",
         deps=["journey", "privacy"],

@@ -33,9 +33,9 @@ Total 41 modul dalam 6 lapisan.
 |---|---|
 | Aktif · shadow | 1 |
 | Sudah dibangun | 4 |
-| Sebagian dibangun | 30 |
+| Sebagian dibangun | 31 |
 | Direncanakan | 1 |
-| Ditunda sampai ada pemicu | 5 |
+| Ditunda sampai ada pemicu | 4 |
 
 ## Roadmap
 
@@ -133,7 +133,7 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 | JRN Shopping Journey Personal | Sebagian dibangun | Tristan Ramdhani |
 | STR Personalisasi di Toko & POS | Sebagian dibangun | Tristan Ramdhani |
 | SRV Customer-Aware Service | Sebagian dibangun | Tristan Ramdhani |
-| AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Tristan Ramdhani |
+| AST Asisten Belanja (LLM) | Sebagian dibangun | Tristan Ramdhani |
 | PUR Sinyal Permintaan untuk Purchasing | Sebagian dibangun | Tristan Ramdhani |
 
 ## Pembagian kerja
@@ -163,7 +163,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 5 | EXE Customer Economics untuk Manajemen | Sebagian dibangun | Nilai kumulatif lintas mesin lain (RPL, WBK, CMP, dan seterusnya) saat mesin itu masuk produksi |
 | 5 | NBA Next Best Action | Sebagian dibangun | Pemilihan berbasis nilai harapan per segmen setelah ada estimasi uplift dari eksperimen nyata |
 | 5 | UPL Efek per Pelanggan (Uplift) | Ditunda sampai ada pemicu | Menunggu pemicu: Data acak dari eksperimen Tahap 3–4 cukup, dan modelnya mengalahkan tabel efek per segmen. |
-| 6 | AST Asisten Belanja (LLM) | Ditunda sampai ada pemicu | Menunggu pemicu: Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia. |
+| 6 | AST Asisten Belanja (LLM) | Sebagian dibangun | Nama produk dari core.dim_item (isi product_name_column di config/llm.json) |
 | 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Ditunda sampai ada pemicu | Menunggu pemicu: NBA mengalahkan aksi tunggal, variasi aksi layak, feedback andal, dan guardrail berjalan. |
 | 6 | BND Bundle Personal | Sebagian dibangun | Bundle lintas SKU dengan harga paket |
 | 6 | JRN Shopping Journey Personal | Sebagian dibangun | Event sesi App (view, search, add-to-cart) sebagai data ranking dan evaluasi |

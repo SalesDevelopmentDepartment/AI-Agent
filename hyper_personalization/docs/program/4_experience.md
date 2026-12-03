@@ -222,7 +222,7 @@ Ringkasan preferensi dan riwayat yang diizinkan untuk staf, serta klasifikasi fe
 | | |
 |---|---|
 | Tahap | 6 · Perluasan |
-| Status | Ditunda sampai ada pemicu |
+| Status | Sebagian dibangun |
 | Penanggung jawab | Tristan Ramdhani |
 | Branch | `modul/ast-assistant` |
 | Ukuran keberhasilan | Akurasi jawaban & keamanan |
@@ -250,6 +250,19 @@ LLM sebagai antarmuka percakapan dan penjelasan. Prediksi, harga, dan stok tetap
 
 - Shopping list dari bahasa natural
 - Penjelasan rekomendasi
+
+**Sudah dibangun**
+
+- Asisten berbasis LLM lokal di server internal (Ollama qwen3:14b untuk memahami dan merangkai, bge-m3 untuk pencarian semantik produk); tanpa layanan berbayar
+- Jawaban hanya dari fakta sistem: pencarian produk aktif 12 bulan, Buy It Again, voucher aktif, harga rata-rata 90 hari dari transaksi
+- Cadangan tanpa LLM (aturan kata kunci dan jawaban templat) bila server tidak terjangkau
+- ID dan data pribadi member tidak dikirim ke LLM; indeks embedding disimpan di cache (hp ask)
+
+**Yang harus dikerjakan**
+
+- [ ] Nama produk dari core.dim_item (isi product_name_column di config/llm.json)
+- [ ] Stok real-time dan izin API untuk dipakai di App
+- [ ] Antarmuka percakapan di App dan evaluasi kualitas jawaban
 
 **Pemicu untuk mulai:** Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia.
 
