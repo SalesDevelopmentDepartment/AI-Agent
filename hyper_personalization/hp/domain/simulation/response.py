@@ -5,7 +5,7 @@ import hashlib
 import numpy as np
 import pandas as pd
 
-SALTS = ("delivery", "view", "redeem", "convert", "timing")
+SALTS = ("delivery", "view", "redeem", "convert", "timing", "optout", "complaint", "viewtime")
 
 
 def hashed_uniform(keys, seed: int, salt: str) -> np.ndarray:
@@ -41,7 +41,9 @@ def respond(v: pd.DataFrame, lift, params: dict, u: dict, terms: pd.DataFrame | 
     viewed = delivered & (u["view"] < view_rate)
     anyway = v["real_buy"].to_numpy(bool)
     redeem_anyway = viewed & anyway & (u["redeem"] < float(params["redeem_if_buying"]))
-    incremental = viewed & ~anyway & (u["convert"] < conversion(v["p0"].to_numpy(float), lift) * attach)
+    trial = terms["trial"].to_numpy(float) if terms is not None and "trial" in terms else 0.0
+    chance = np.clip(conversion(v["p0"].to_numpy(float), lift) * attach + trial, 0.0, 1.0)
+    incremental = viewed & ~anyway & (u["convert"] < chance)
     real_value = v["real_value"].fillna(0.0).to_numpy(float)
     real_price = v["real_unit_price"].fillna(v["unit_price"]).to_numpy(float)
     ticket, price, margin = (v[c].to_numpy(float) for c in ("ticket", "unit_price", "margin"))

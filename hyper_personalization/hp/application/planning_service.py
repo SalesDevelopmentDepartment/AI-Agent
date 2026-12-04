@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from hp.application.dataset_service import historical_frame_full
+from hp.domain.contact import nba
 from hp.domain.experiment import power
 from hp.domain.experiment.sequential import obf_boundaries
 from hp.domain.planning import upper_bound
@@ -41,6 +42,25 @@ def evaluate(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, se
                          "variable_cost_per_assigned_account": gov["variable_cost_per_assigned_account_rp"]})
     cfg["offer"].update((extra or {}).get("offer", {}))
     cfg["eligibility"]["global_holdout_share"] = gov.get("global_holdout_share")
+    info, plan = _assess(ds, lines, cfg, gov, as_of, secret, c, d, eco, extra, tag, mscale, a, crit, feasible)
+    if plan is None or not nba.is_queue(ds.get("nba")):
+        return info, plan
+    margin = float((ds.get("nba") or {}).get("queue_margin", nba.QUEUE_MARGIN))
+    f = nba.queue_fraction(info["detectability_ratio"], info["threshold"], info["n_eligible"], margin)
+    while f < nba.QUEUE_MIN_SHARE:
+        small = copy.deepcopy(cfg)
+        small["eligibility"]["queue_fraction"] = f
+        info2, plan2 = _assess(ds, lines, small, gov, as_of, secret, c, d, eco, extra, tag, mscale, a, crit, feasible)
+        if plan2 is not None and info2["detectability_ratio"] >= info["threshold"] * margin:
+            return ({**info2, "queue_fraction": f, "n_eligible_full": info["n_eligible"]},
+                    {**plan2, "ratio": plan["ratio"]})
+        f = min(1.0, f * nba.QUEUE_STEP)
+    return info, plan
+
+
+def _assess(ds: dict, lines: pd.DataFrame, cfg: dict, gov: dict, as_of, secret: bytes, c: str, d, eco: dict,
+            extra: dict | None, tag: dict, mscale: float, a: dict, crit: float,
+            feasible: list) -> tuple[dict, dict | None]:
     hist, mh, scored0, m0 = historical_frame_full(ds, lines, cfg, as_of, secret)
     N = int(m0["n_eligible"])
     st = power.stratum_stats(hist) if (hist["s_flag"] == 1).sum() > 2 and (hist["s_flag"] == 0).sum() > 2 else None

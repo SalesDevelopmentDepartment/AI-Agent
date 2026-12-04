@@ -144,6 +144,11 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
     _propensity_exclusions(elig, ds.get("propensity_exclusion"), lines, as_of, cfg)
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
+    frac = cfg["eligibility"].get("queue_fraction")
+    if frac is not None and float(frac) < 1.0:
+        key = f"{cfg.get('program') or 'promotion'}|{cfg['offer'].get('category')}"
+        rest = nba.spare(elig["account_id"], secret, key, float(frac)) & elig["eligible"].to_numpy(bool)
+        elig.loc[rest, ["eligible", "ineligible_reason"]] = [False, nba.QUEUE_SPARE]
     scored = policy.score_and_select(elig, catf, t, secret, cfg["experiment_id"])
     post = derive_post_days(catf, scored.loc[scored["eligible"], "account_id"], cfg["windows"])
     meta = {"as_of": str(pd.Timestamp(as_of).date()), "policy_version": policy.policy_version(t),

@@ -49,8 +49,15 @@ def calibration(state, lines, as_of, cfg: dict) -> dict:
     return cal
 
 
+def channel_costs(governance: str) -> dict:
+    try:
+        return (load_config(governance).get("timing_channel") or {}).get("channels") or {}
+    except FileNotFoundError:
+        return {}
+
+
 def world_for(state: str, sim_config: str, name: str | None, ds: dict, lines, as_of,
-              extra_roots: list[str] = ()) -> SimulatedWorld:
+              extra_roots: list[str] = (), governance: str = "config/governance.json") -> SimulatedWorld:
     cfg = load_config(sim_config)
     _, sc = scenario(cfg, name)
     for root in (state, *extra_roots):
@@ -58,7 +65,7 @@ def world_for(state: str, sim_config: str, name: str | None, ds: dict, lines, as
     home = ds["accounts"].set_index(ds["accounts"]["account_id"].astype(str))["home_store_id"].astype(str)
     return SimulatedWorld(sc, calibration(state, lines, as_of, cfg), int(cfg["seed"]),
                           lambda: [p for r in (state, *extra_roots) for p in files.run_payloads(r)],
-                          FileEngineStorage(state), home)
+                          FileEngineStorage(state), home, channel_costs(governance))
 
 
 def _load(a, as_of, lookback_days: int):

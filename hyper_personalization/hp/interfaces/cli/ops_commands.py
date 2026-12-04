@@ -24,6 +24,7 @@ from hp.interfaces.cli.simulation_commands import SIM_STATE, world_for
 RUNS_FILE = "runs.jsonl"
 ENGINE_MIRROR = "promotion"
 SIM_MIRROR = "simulation"
+WORLD_MIRROR = "sim_world"
 OPS_MIRROR = "ops"
 ENGINE_STATE = "outputs/engine"
 VISIBILITY_SQL = {
@@ -96,8 +97,11 @@ def _data(a, as_of: pd.Timestamp, cache: dict) -> dict:
         world = None
         if getattr(a, "simulate", None):
             extra = [st for st, _ in _extra(a).values()]
-            world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of, extra_roots=extra)
+            world = world_for(a.state, a.sim_config, a.simulate, ds, lines, as_of, extra_roots=extra,
+                              governance=a.governance)
             lines = world.augment(lines, as_of)
+            ds = world.apply_consent(ds, as_of)
+            sim_files.save_truth(a.state, world.truth)
         cache.update(ds=ds, lines=lines, info=info, world=world)
     return cache
 
@@ -123,6 +127,16 @@ def _engine_step(a, as_of: pd.Timestamp, cache: dict):
     return out
 
 
+def _world_step(a, as_of: pd.Timestamp, cache: dict):
+    from hp.interfaces.cli.sim_world_commands import publish, roots_for
+    world = cache.get("world")
+    truth = world.truth if world is not None else sim_files.load_truth(a.state)
+    if truth is None:
+        return {"skipped": True, "reason": "file kebenaran simulasi belum ada"}
+    out = publish(a, a.simulate, roots_for(a, a.state, replay=False), as_of, truth)
+    return {"read_model": str(out)}
+
+
 def _extra_step(a, as_of: pd.Timestamp, cache: dict, name: str):
     extra = _extra(a)
     state, config = extra[name]
@@ -136,6 +150,8 @@ def _mirror(a) -> str:
 
 def _trees(a) -> dict:
     trees = {_mirror(a): LocalTree(a.state), OPS_MIRROR: LocalTree(a.ops, include={RUNS_FILE})}
+    if getattr(a, "simulate", None):
+        trees[WORLD_MIRROR] = LocalTree(getattr(a, "sim_world", None) or "outputs/sim_world")
     for name, (state, _) in _extra(a).items():
         trees[programs.mirror(name, bool(getattr(a, "simulate", None)))] = LocalTree(state)
     return trees
@@ -203,6 +219,8 @@ def cmd_daily(a):
     steps.append(("engine", lambda: _engine_step(a, as_of, cache)))
     for name in extra:
         steps.append((name, lambda n=name: _extra_step(a, as_of, cache, n)))
+    if getattr(a, "simulate", None):
+        steps.append(("sim_world", lambda: _world_step(a, as_of, cache)))
     done = (FileEngineStorage(a.state).load_state() or {}).get("last_step") == str(as_of.date()) and not a.force
     if as_of.day_of_week == MERCH_WEEKDAY and not done and not getattr(a, "simulate", None)             and not getattr(a, "skip_insight", False):
         steps.append(("merch_insight", lambda: _merch_weekly(a, as_of, cache, notifier)))
@@ -274,6 +292,7 @@ def register(sub) -> None:
     s.add_argument("--simulate", default=None, metavar="SKENARIO",
                    help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
     s.add_argument("--sim-config", default="config/simulation.json")
+    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Dunia Simulasi untuk UI")
     programs.add_args(s)
     s.set_defaults(f=cmd_daily, source="pg", data=None)
     s = sub.add_parser("alert-test", help="kirim pesan uji ke kanal alert yang dikonfigurasi")

@@ -309,3 +309,22 @@ sendiri tidak punya kontrol. Di dalam batas itu, semua keputusan otomatis dan te
 - 2026-12-03: Halaman UI generik untuk mesin aksi (CMP dan DSC secara default) dan bagian CMP/DSC di sim-proof.
   Dunia simulasi memodelkan respons per jenis program (pengingat, poin, bundle, jadwal personal) dengan parameter
   per skenario. scipy dan scikit-learn ditambahkan sebagai dependensi.
+- 2026-12-03: Integrasi dengan App dan POS belum mungkin dilakukan, sehingga pengembangan berlanjut di Dunia
+  Simulasi di atas data nyata (docs/25). Mesin berjalan di jalur kode produksi; App, POS, dan respons member
+  direkayasa. Efek sebenarnya per voucher dicatat di file kebenaran yang tidak pernah dibaca mesin (dijaga tes),
+  sehingga UI dapat membandingkan efek yang diukur mesin dengan efek sebenarnya. Dunia simulasi kini memodelkan
+  kelelahan kontak lintas mesin, opt-out dan komplain (dikirim ke guardrail dan mengeluarkan member dari audiens
+  berikutnya), waktu penawaran dilihat, biaya poin, biaya kanal, dan dana supplier.
+- 2026-12-03: Replay historis Juni–Desember tidak menggambarkan mesin dengan populasi sekarang: member eligible
+  pertengahan tahun hanya sekitar 2.800 (vs 16.800 akhir November), sehingga semua mesin NO_GO dengan benar.
+  Diputuskan memakai **dunia proyeksi**: data nyata sampai hari terakhir, lalu belanja member diputar ke depan
+  (`hp sim-world-replay --project-until`). Member lama (belanja pertama lebih dari 364 hari lalu) mengulang minggu
+  yang sama tahun lalu; member baru mengulang salah satu minggu belanjanya dalam 13 minggu terakhir (dipilih acak
+  tetap per member dan minggu). Asumsi tambahan ini ditampilkan di UI; harga mengikuti periode sumber.
+- 2026-12-03: Dunia simulasi memperlihatkan bahwa pembagian NBA berbobot tetap membuat semua mesin terlalu kecil
+  untuk membuktikan dampak bila delapan mesin aktif bersamaan (PRM hanya kebagian sekitar 2.900 dari 16.800 member
+  eligible). NBA kini memakai **antrean sesuai daya uji** (`nba.mode = queue`, default): mesin pertama yang lolos
+  uji kelayakan hanya mengambil porsi member secukupnya agar rasio dampak/MDE tetap di atas batas dengan margin
+  `queue_margin` (1,2); member lain tetap tersedia untuk mesin berikutnya menurut urutan `nba.queue`. Kohort
+  eksperimen yang berjalan dikunci oleh kebijakan kontak, sehingga kelompok kontrol tidak tercemar. Kandidat tetap
+  diperingkat dengan rasio pada populasi penuh. Mode `weighted`, `value`, dan `adaptive` tetap tersedia.

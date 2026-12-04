@@ -66,7 +66,8 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
             "program": ctx.program, "programs": r["programs"], "period_days": r["period_days"],
             "period": nba.period(as_of, r["period_days"]), "shares": nba.shares(r["weights"], r["programs"]),
             "propensity": nba.shares(r["weights"], r["programs"]).get(ctx.program),
-            "weights": r["weights"], "segment_weights": r.get("segment_weights") or {}}})
+            "weights": r["weights"], "segment_weights": r.get("segment_weights") or {},
+            "mode": r.get("mode"), "queue_fraction": cfg["eligibility"].get("queue_fraction")}})
     post = meta["derived_post_days"]
     c1_end = as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"] + post)
     ctx.state["active"] = {"experiment_id": exp_id, "category": plan["category"], "cfg": cfg,

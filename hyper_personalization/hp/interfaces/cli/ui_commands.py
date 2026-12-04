@@ -15,6 +15,7 @@ from hp.interfaces.web.engines.promotion import PromotionEngineApp
 from hp.interfaces.web.engines.winback import WinbackEngineApp
 from hp.interfaces.web.platform import Platform
 from hp.interfaces.web.server import serve
+from hp.interfaces.web.sim_world_view import SimWorldApp
 
 UI_PROGRAMS = ("complement", "discovery")
 
@@ -52,7 +53,8 @@ def _follow_production(state: str, every: int, mirror: str, extra: dict[str, str
 def cmd_ui(a):
     if a.state_from_pg:
         _follow_production(a.state, a.sync_every, a.pg_mirror, {"simulation": a.sim_state, "proof": a.proof,
-                                                                  "simulation_winback": a.sim_winback_state})
+                                                                  "simulation_winback": a.sim_winback_state,
+                                                                  "sim_world": a.sim_world})
     as_of = a.as_of or str(pd.Timestamp.today().normalize().date())
     promotion = PromotionEngineApp(a.source, as_of, a.config, a.governance, a.state, a.assume_app_consent,
                                    sim_state=a.sim_state, proof_dir=a.proof,
@@ -66,7 +68,7 @@ def cmd_ui(a):
         if spec and name != "winback" and Path(spec["config"]).is_file():
             engines[name] = ProgramEngineApp(name, promotion, spec["config"], programs.state_dir(name, False))
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
-    serve(Platform(engines, activity, a.team), a.host, a.port, frozenset(a.editor))
+    serve(Platform(engines, activity, a.team, SimWorldApp(a.sim_world)), a.host, a.port, frozenset(a.editor))
 
 
 def register(sub) -> None:
@@ -78,6 +80,7 @@ def register(sub) -> None:
     s.add_argument("--state", default="outputs/shadow", help="folder state mesin promosi")
     s.add_argument("--sim-state", default="outputs/simulation", help="folder status run harian mode simulasi")
     s.add_argument("--proof", default="outputs/proof", help="folder laporan pembuktian sim-proof")
+    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Dunia Simulasi")
     s.add_argument("--sim-winback-state", default="outputs/simulation_winback",
                    help="folder status mesin win-back mode simulasi")
     s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")

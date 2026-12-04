@@ -54,6 +54,8 @@ def make_handler(platform: Platform, editors: frozenset = frozenset()):
                 parts = [p for p in path.split("/") if p][1:]
                 if parts == ["platform"]:
                     return self._json({**platform.info(), "viewer": {"can_edit": self._can_edit()}})
+                if len(parts) == 2 and parts[0] == "sim" and platform.sim is not None:
+                    return self._json(platform.sim.handle(method, parts[1], query))
                 if parts[:1] == ["docs"] and method == "GET":
                     return self._json(platform.doc(parts[1:]))
                 if len(parts) >= 3 and parts[0] == "engines":

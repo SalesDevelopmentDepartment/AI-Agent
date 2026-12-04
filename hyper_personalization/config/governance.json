@@ -89,7 +89,18 @@
       "bundle": 0.15,
       "supplier": 0.1
     },
-    "mode": "weighted",
+    "mode": "queue",
+    "queue_margin": 1.2,
+    "queue": [
+      "promotion",
+      "winback",
+      "replenishment",
+      "complement",
+      "discovery",
+      "bundle",
+      "loyalty",
+      "supplier"
+    ],
     "policy_file": "outputs/policy/nba_policy.json"
   },
   "timing_channel": {

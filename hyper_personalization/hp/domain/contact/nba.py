@@ -6,6 +6,12 @@ import pandas as pd
 from hp.domain.experiment.randomization import hmac_uniform
 
 OTHER_ACTION = "nba_other_action"
+QUEUE = "queue"
+QUEUE_SPARE = "nba_queue_spare"
+QUEUE_MARGIN = 1.2
+QUEUE_MIN_SHARE = 0.95
+QUEUE_MIN_ACCOUNTS = 50
+QUEUE_STEP = 1.5
 DEFAULTS = {"enabled": True, "period_days": 91,
             "weights": {"promotion": 0.4, "complement": 0.2, "discovery": 0.2, "bundle": 0.2}}
 
@@ -53,8 +59,27 @@ def allocate_by_segment(ids, segments, secret: bytes, as_of, r: dict, programs, 
     return out
 
 
+def is_queue(r: dict | None) -> bool:
+    return bool(r) and r.get("mode") == QUEUE
+
+
+def queue_fraction(ratio: float, threshold: float, n: int, margin: float = QUEUE_MARGIN) -> float:
+    if ratio <= 0 or n <= 0:
+        return 1.0
+    f = min(1.0, (float(threshold) * float(margin) / float(ratio)) ** 2)
+    f = max(f, min(1.0, QUEUE_MIN_ACCOUNTS / n))
+    return 1.0 if f >= QUEUE_MIN_SHARE else f
+
+
+def spare(ids, secret: bytes, key: str, fraction: float) -> np.ndarray:
+    ids = np.asarray(list(map(str, ids)), dtype=object)
+    return hmac_uniform(ids, secret, f"queue|{key}") >= float(fraction)
+
+
 def apply(elig: pd.DataFrame, own: str, secret: bytes, as_of, r: dict, programs,
           segments: pd.Series | None = None) -> pd.DataFrame:
+    if is_queue(r):
+        return elig
     if own not in shares(r["weights"], programs) or len(shares(r["weights"], programs)) < 2:
         return elig
     if r.get("segment_weights") and segments is not None:

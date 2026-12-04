@@ -114,7 +114,8 @@ def test_daily_runs_winback_step_in_simulation(data, tmp_path, monkeypatch):
     gov = tmp_path / "governance.json"
     gov.write_text(json.dumps(LOOSE), encoding="utf-8")
     state, wb_state = tmp_path / "simulation", tmp_path / "simulation_winback"
-    a = SimpleNamespace(as_of=str(AS_OF.date()), state=str(state), ops=str(tmp_path / "ops"), skip_sync=True,
+    a = SimpleNamespace(as_of=str(AS_OF.date()), sim_world=str(tmp_path / "sim_world"), state=str(state),
+                        ops=str(tmp_path / "ops"), skip_sync=True,
                         skip_refresh=True, force=False, digest=False, config="config/pilot_config.json",
                         governance=str(gov), activation="config/activation.json", assume_app_consent=True,
                         source="pg", data=None, skip_backup=True, simulate="dasar", sim_config="config/simulation.json",
@@ -124,7 +125,9 @@ def test_daily_runs_winback_step_in_simulation(data, tmp_path, monkeypatch):
     steps = {s["step"]: s for s in run["steps"]}
     assert run["ok"] and steps["winback"]["detail"]["action"] == "LAUNCH"
     assert (wb_state / files.MARKER_FILE).exists() and (state / files.LEDGER_FILE).exists()
-    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, "simulation_winback"}
+    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, ops_commands.WORLD_MIRROR,
+                                                    "simulation_winback"}
+    assert (tmp_path / "sim_world" / "dasar" / "sim_world.json").exists()
     assert ops_commands._extra(SimpleNamespace()) == {}
 
 

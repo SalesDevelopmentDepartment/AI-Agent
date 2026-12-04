@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 EXTRA = {
@@ -22,10 +23,22 @@ def mirror(name: str, simulate: bool) -> str:
     return f"simulation_{name}" if simulate else name
 
 
+def queue_order(governance: str | None) -> list[str]:
+    nba = {}
+    if governance:
+        try:
+            nba = json.loads(Path(governance).read_text(encoding="utf-8")).get("nba") or {}
+        except (FileNotFoundError, ValueError):
+            nba = {}
+    first = [n for n in nba.get("queue") or [] if n in EXTRA] if nba.get("mode") == "queue" else []
+    return first + [n for n in EXTRA if n not in first]
+
+
 def active(a) -> dict[str, tuple[str, str]]:
     sim = bool(getattr(a, "simulate", None))
     out = {}
-    for name, spec in EXTRA.items():
+    for name in queue_order(getattr(a, "governance", None)):
+        spec = EXTRA[name]
         if getattr(a, f"no_{name}", True):
             continue
         config = getattr(a, f"{name}_config", None) or spec["config"]
