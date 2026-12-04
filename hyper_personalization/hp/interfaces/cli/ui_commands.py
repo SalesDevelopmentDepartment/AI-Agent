@@ -27,7 +27,9 @@ def _pull(targets: dict[str, str]) -> None:
     con = pg_connect(readonly=True)
     try:
         for name, root in targets.items():
-            sync(PgFileStore(con, name), LocalTree(root))
+            source = PgFileStore(con, name)
+            if source.hashes():
+                sync(source, LocalTree(root))
     finally:
         con.close()
 
