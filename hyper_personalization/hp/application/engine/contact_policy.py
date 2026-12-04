@@ -97,6 +97,8 @@ def nba_plan(ctx: EngineContext) -> dict | None:
         return None
     known = ctx.programs or [ctx.program] + [s.get("program") for _, s in books(ctx)[1:] if s.get("program")]
     plan = {**r, "programs": sorted(set(known) | {ctx.program})}
+    if nba.is_queue(r):
+        return plan
     learned = load_policy(r.get("policy_file") or "") if r.get("mode") in ("value", "adaptive") else None
     if learned:
         if r["mode"] == "adaptive" and learned.get("nba_weights"):

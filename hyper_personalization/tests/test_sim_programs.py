@@ -29,3 +29,15 @@ def test_lifts_by_program():
     assert abs(l[2] - np.exp(0.15)) < 1e-9
     assert lifts(_v(), CAL, {**SCEN, "slope_multiplier": 0.0})[2] == 1.0
     assert (lifts(_v(), CAL, {**SCEN, "max_conversion": True}) > 1e6).all()
+
+
+def test_promo_awareness_strengthens_calibrated_slope_and_discovery_gets_trial():
+    v = _v().assign(program=["promotion", "promotion", "promotion", "promotion", "discovery"])
+    full = lifts(v, CAL, SCEN)
+    corrected = lifts(v, CAL, {**SCEN, "promo_awareness": 0.5})
+    assert corrected[0] > full[0] and np.isclose(np.log(corrected[0]), 2 * np.log(full[0]))
+    assert corrected[2] == full[2]
+    t = programs.terms(v, {**SCEN, "discovery_trial": 0.04})
+    assert t.loc[4, "trial"] == 0.04 and (t.loc[:3, "trial"] == 0).all()
+    assert programs.terms(v.assign(discount_pct=5.0), {**SCEN, "discovery_trial": 0.04}).loc[4, "trial"] == 0.02
+    assert programs.awareness({"promo_awareness": 0.0}) == 0.05 and programs.awareness({}) == 1.0

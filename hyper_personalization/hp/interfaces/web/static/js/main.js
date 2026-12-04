@@ -29,7 +29,8 @@ export const go = (hash) => { if (location.hash === hash) route(); else location
 
 function sidebar() {
   const p = shell.platform;
-  const [eng] = (shell.route || "").split("/").slice(2);
+  const isSim = (shell.route || "").startsWith("/sim");
+  const [eng] = isSim ? [] : (shell.route || "").split("/").slice(2);
   const members = (p.team?.members || []).map((m, i) => ({ ...m, no: i + 1 }));
   const owner = members.some((m) => m.name === shell.owner) ? shell.owner : "";
   const own = (e) => e.progress?.owner_no ? `own-${e.progress.owner_no}` : "";
@@ -45,7 +46,8 @@ function sidebar() {
   const chip = (m) => `<button class="own-f ${m ? `own-${m.no}` : ""} ${owner === (m ? m.name : "") ? "on" : ""}" data-owner="${m ? esc(m.name) : ""}">${esc(m ? m.name.split(" ")[0] : "Semua")}<b>${p.engines.filter((e) => !m || e.progress?.owner === m.name).length}</b></button>`;
   const ownerBar = members.length ? `<div class="own-bar">${chip(null)}${members.map(chip).join("")}</div>` : "";
   side.innerHTML = `<div class="logo" onclick="location.hash='#/'"><div class="mark">PDI</div><div><b>Decision Intelligence</b><small>PEPITO · Internal</small></div></div>
-    <nav><a class="item ${!eng ? "active" : ""}" href="#/">${icon("home", "")}<span class="name">Beranda platform</span></a>
+    <nav><a class="item ${!eng && !isSim ? "active" : ""}" href="#/">${icon("home", "")}<span class="name">Beranda platform</span></a>
+      ${p.sim_world ? `<a class="item ${isSim ? "active" : ""}" href="#/sim">${icon("play", "")}<span class="name">Dunia Simulasi</span></a>` : ""}
       <div class="group">Mesin aktif</div>${p.engines.filter((e) => e.live && mine(e)).map(item).join("") || `<div class="side-empty">Tidak ada</div>`}
       <div class="group">Peta program</div>${ownerBar}${p.layers.map(group).join("")}</nav>
     <div class="foot">Semua keputusan berjalan di dalam batas governance.<br>Data internal · ${p.viewer?.can_edit === false ? "mode hanya-lihat" : "komputer server"}</div>`;
@@ -65,7 +67,10 @@ async function route() {
   content.innerHTML = loader("Memuat");
   window.scrollTo(0, 0);
   try {
-    if (parts[0] === "engine" && parts[1]) {
+    if (parts[0] === "sim") {
+      const mod = await import("./sim_world/index.js");
+      await mod.render(content, { tab: parts[1], platform: shell.platform, setCrumbs, setEnv, go });
+    } else if (parts[0] === "engine" && parts[1]) {
       const meta = shell.platform.engines.find((e) => e.id === parts[1]);
       if (!meta) throw new Error("Mesin tidak dikenal");
       const mod = await loadEngine(meta);

@@ -93,7 +93,8 @@ def test_daily_runs_complement_step(data, tmp_path, monkeypatch):
     monkeypatch.setattr("hp.interfaces.cli.engine_commands.get_secret", lambda allow_demo=False: b"daily-cmp")
     gov = tmp_path / "governance.json"
     gov.write_text(json.dumps(LOOSE), encoding="utf-8")
-    a = SimpleNamespace(as_of=str(AS_OF.date()), state=str(tmp_path / "simulation"), ops=str(tmp_path / "ops"),
+    a = SimpleNamespace(as_of=str(AS_OF.date()), sim_world=str(tmp_path / "sim_world"),
+                        state=str(tmp_path / "simulation"), ops=str(tmp_path / "ops"),
                         skip_sync=True, skip_refresh=True, force=False, digest=False, config="config/pilot_config.json",
                         governance=str(gov), activation="config/activation.json", assume_app_consent=True, source="pg",
                         data=None, skip_backup=True, simulate="dasar", sim_config="config/simulation.json",
@@ -103,4 +104,5 @@ def test_daily_runs_complement_step(data, tmp_path, monkeypatch):
     run = json.loads((tmp_path / "ops" / ops_commands.RUNS_FILE).read_text(encoding="utf-8").splitlines()[-1])
     steps = {s["step"]: s for s in run["steps"]}
     assert run["ok"] and steps["complement"]["status"] == "ok" and "winback" not in steps
-    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, "simulation_complement"}
+    assert set(ops_commands._engine_mirrors(a)) == {ops_commands.SIM_MIRROR, ops_commands.WORLD_MIRROR,
+                                                    "simulation_complement"}

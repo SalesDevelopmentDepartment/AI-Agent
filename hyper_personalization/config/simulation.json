@@ -16,7 +16,12 @@
       "points_perceived_value": 0.6,
       "points_cost_ratio": 0.7,
       "bundle_attach": 0.5,
-      "personal_timing_view_boost": 0.0
+      "personal_timing_view_boost": 0.0,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.0
     },
     "pesimis": {
       "label": "Pesimis",
@@ -30,7 +35,12 @@
       "points_perceived_value": 0.6,
       "points_cost_ratio": 0.7,
       "bundle_attach": 0.5,
-      "personal_timing_view_boost": 0.03
+      "personal_timing_view_boost": 0.03,
+      "fatigue_view_decay": 0.12,
+      "optout_base": 0.003,
+      "optout_per_contact": 0.006,
+      "promo_awareness": 0.5,
+      "discovery_trial": 0.01
     },
     "dasar": {
       "label": "Dasar",
@@ -44,7 +54,12 @@
       "points_perceived_value": 0.6,
       "points_cost_ratio": 0.7,
       "bundle_attach": 0.5,
-      "personal_timing_view_boost": 0.08
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02
     },
     "optimis": {
       "label": "Optimis",
@@ -58,7 +73,12 @@
       "points_perceived_value": 0.6,
       "points_cost_ratio": 0.7,
       "bundle_attach": 0.5,
-      "personal_timing_view_boost": 0.15
+      "personal_timing_view_boost": 0.15,
+      "fatigue_view_decay": 0.05,
+      "optout_base": 0.001,
+      "optout_per_contact": 0.003,
+      "promo_awareness": 0.2,
+      "discovery_trial": 0.04
     },
     "batas_atas": {
       "label": "Batas atas",
@@ -74,7 +94,12 @@
       "points_perceived_value": 0.6,
       "points_cost_ratio": 0.7,
       "bundle_attach": 0.5,
-      "personal_timing_view_boost": 0.15
+      "personal_timing_view_boost": 0.15,
+      "fatigue_view_decay": 0.05,
+      "optout_base": 0.001,
+      "optout_per_contact": 0.003,
+      "promo_awareness": 0.2,
+      "discovery_trial": 0.04
     }
   },
   "daily_scenario": "dasar",

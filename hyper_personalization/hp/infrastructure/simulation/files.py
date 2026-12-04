@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from hp.domain.simulation.truth import PROGRAMS, TRUTH_FILE
+
 PAYLOAD_FILE = "app_team__offer_payload_RESTRICTED.csv"
 CALIBRATION_FILE = "simulation_calibration.json"
 MARKER_FILE = "SIMULASI.md"
@@ -13,11 +15,32 @@ MARKER_TEXT = ("# SIMULASI\n\nFolder ini berisi keputusan mesin dalam mode simul
                "model simulasi. Paket tindakan di folder ini tidak boleh dikirim ke member.\n")
 
 
+def program_of(root) -> str:
+    name = Path(root).name
+    return next((p for p in PROGRAMS if p != "promotion" and name.endswith("_" + p)), "promotion")
+
+
 def run_payloads(root) -> list[tuple[str, pd.DataFrame]]:
-    out = []
+    out, program = [], program_of(root)
     for p in sorted(Path(root).glob(f"*/{PAYLOAD_FILE}")):
-        out.append((str(p.parent), pd.read_csv(p, dtype={"account_id": "string", "voucher_id": "string"})))
+        pay = pd.read_csv(p, dtype={"account_id": "string", "voucher_id": "string"})
+        out.append((str(p.parent), pay.assign(program=program)))
     return out
+
+
+def save_truth(root, frame: pd.DataFrame) -> None:
+    Path(root).mkdir(parents=True, exist_ok=True)
+    frame.to_csv(Path(root) / TRUTH_FILE, index=False)
+
+
+def load_truth(root) -> pd.DataFrame | None:
+    p = Path(root) / TRUTH_FILE
+    if not p.exists():
+        return None
+    f = pd.read_csv(p, dtype={"account_id": "string", "voucher_id": "string", "experiment_id": "string"})
+    for c in ("valid_from", "valid_to", "view_ts", "event_ts", "optout_ts"):
+        f[c] = pd.to_datetime(f[c])
+    return f
 
 
 def load_calibration(root) -> dict | None:

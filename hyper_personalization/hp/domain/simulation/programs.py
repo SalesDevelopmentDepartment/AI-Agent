@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 
 DEFAULTS = {"reminder_log_odds": 0.15, "points_perceived_value": 0.6, "points_cost_ratio": 0.7,
-            "bundle_attach": 0.5, "personal_timing_view_boost": 0.08}
+            "bundle_attach": 0.5, "personal_timing_view_boost": 0.08, "promo_awareness": 1.0, "discovery_trial": 0.0}
+TRIAL_FULL_PCT = 10.0
 
 
 def _col(v: pd.DataFrame, name: str, default) -> pd.Series:
@@ -21,9 +22,15 @@ def terms(v: pd.DataFrame, scenario: dict) -> pd.DataFrame:
     cost_pct = np.where(points, pct * float(p["points_cost_ratio"]), pct)
     reminder = (pct.to_numpy() == 0)
     view = float(scenario["view_rate"]) * np.where(personal, 1.0 + float(p["personal_timing_view_boost"]), 1.0)
+    discovery = _col(v, "program", None).astype(str).eq("discovery").to_numpy()
+    trial = np.where(discovery, float(p["discovery_trial"]) * np.minimum(1.0, pct.to_numpy() / TRIAL_FULL_PCT), 0.0)
     return pd.DataFrame({"lift_pct": lift_pct, "cost_pct": cost_pct, "reminder": reminder,
                          "attach": np.where(bundle, float(p["bundle_attach"]), 1.0),
-                         "view_rate": np.clip(view, 0.0, 1.0)}, index=v.index)
+                         "view_rate": np.clip(view, 0.0, 1.0), "trial": trial}, index=v.index)
+
+
+def awareness(scenario: dict) -> float:
+    return min(1.0, max(float(scenario.get("promo_awareness", DEFAULTS["promo_awareness"])), 0.05))
 
 
 def reminder_lift(scenario: dict) -> float:
