@@ -100,6 +100,111 @@
       "optout_per_contact": 0.003,
       "promo_awareness": 0.2,
       "discovery_trial": 0.04
+    },
+    "ekspansi": {
+      "label": "Ekspansi",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02,
+      "adoption_factor": 3,
+      "supplier_promos": [
+        {
+          "promo_id": "SIM-SUP-01",
+          "supplier": "Supplier rekaan A",
+          "category": "011-DAIRY PRODUCT",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-02",
+          "supplier": "Supplier rekaan B",
+          "category": "002-BISCUIT&SNACKS",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-03",
+          "supplier": "Supplier rekaan C",
+          "category": "009-ALCOHOL FREE",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-04",
+          "supplier": "Supplier rekaan D",
+          "category": "004-BREAKFAST",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        }
+      ]
+    },
+    "ekspansi_antrean": {
+      "label": "Ekspansi · prioritas antrean",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02,
+      "adoption_factor": 3,
+      "nba_queue": [
+        "supplier",
+        "loyalty",
+        "replenishment"
+      ],
+      "supplier_promos": [
+        {
+          "promo_id": "SIM-SUP-01",
+          "supplier": "Supplier rekaan A",
+          "category": "011-DAIRY PRODUCT",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-02",
+          "supplier": "Supplier rekaan B",
+          "category": "002-BISCUIT&SNACKS",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-03",
+          "supplier": "Supplier rekaan C",
+          "category": "009-ALCOHOL FREE",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-04",
+          "supplier": "Supplier rekaan D",
+          "category": "004-BREAKFAST",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        }
+      ]
     }
   },
   "daily_scenario": "dasar",

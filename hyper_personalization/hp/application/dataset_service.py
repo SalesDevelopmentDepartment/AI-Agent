@@ -189,6 +189,7 @@ def outcome_window(cfg: dict, t0, post_days: int) -> tuple[pd.Timestamp, pd.Time
 
 
 _HIST_CACHE: dict = {}
+HIST_CACHE_MAX = 24
 
 
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
@@ -197,10 +198,12 @@ def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: 
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program"),
                        cfg.get("complement"), cfg.get("bundle")],
                       sort_keys=True))
-    if key not in _HIST_CACHE:
-        if len(_HIST_CACHE) > 256:
-            _HIST_CACHE.clear()
-        _HIST_CACHE[key] = _historical_frame_full(ds, lines, cfg, t0, secret)
+    if key in _HIST_CACHE:
+        _HIST_CACHE[key] = _HIST_CACHE.pop(key)
+        return _HIST_CACHE[key]
+    while len(_HIST_CACHE) >= HIST_CACHE_MAX:
+        _HIST_CACHE.pop(next(iter(_HIST_CACHE)))
+    _HIST_CACHE[key] = _historical_frame_full(ds, lines, cfg, t0, secret)
     return _HIST_CACHE[key]
 
 
@@ -246,3 +249,8 @@ def build_outcomes(lines: pd.DataFrame, assign_df: pd.DataFrame, cfg: dict, t0, 
     out["x"] = out["account_pid"].map(x).to_numpy()
     out["k"] = out["z_offer"] * float(cost)
     return out
+
+
+def clear_caches() -> None:
+    for cache in (_ACCT_CACHE, _VISIT_CACHE, _SIM_CACHE, _HIST_CACHE):
+        cache.clear()

@@ -55,11 +55,11 @@ export async function render(root, ctx) {
   const world = await st.world();
   const pr = world.projection;
   ctx.setEnv(`<span class="sim-flag">SIMULASI</span>` + (pr
-    ? `<span class="pill plain idle">Data nyata s.d. ${esc(fmtDate(pr.data_end))} · proyeksi s.d. ${esc(fmtDate(pr.until))}</span>`
+    ? `<span class="pill plain idle">Data nyata s.d. ${esc(fmtDate(pr.data_end))} · proyeksi s.d. ${esc(fmtDate(pr.until))}${pr.adoption ? ` · member App ${pr.adoption.factor}×` : ""}</span>`
     : `<span class="pill plain idle">Data s.d. ${esc(fmtDate(world.as_of))}</span>`));
   root.innerHTML = `
     <div class="engine-head"><div class="tile">SIM</div>
-      <div><h1>Dunia Simulasi</h1><p>Mesin berjalan di atas data transaksi nyata PEPITO${pr ? ` sampai ${esc(fmtDate(pr.data_end))}, lalu di atas proyeksi belanja member sampai ${esc(fmtDate(pr.until))}` : ""}. App, POS, dan respons member adalah rekaan, sehingga angka uang adalah perkiraan dengan asumsi, bukan hasil kampanye nyata.</p></div></div>
+      <div><h1>Dunia Simulasi</h1><p>Mesin berjalan di atas data transaksi nyata PEPITO${pr ? ` sampai ${esc(fmtDate(pr.data_end))}, lalu di atas proyeksi belanja member sampai ${esc(fmtDate(pr.until))}` : ""}.${pr && pr.adoption ? ` Skenario ini menambah member App rekaan sehingga jumlahnya ${pr.adoption.factor}× member nyata.` : ""} App, POS, dan respons member adalah rekaan, sehingga angka uang adalah perkiraan dengan asumsi, bukan hasil kampanye nyata.</p></div></div>
     <div class="sim-bar">
       <label class="small muted" for="sim-sc">Skenario perilaku member</label>
       <select id="sim-sc">${sc.scenarios.map((s) => `<option value="${esc(s.name)}" ${s.name === chosen ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>

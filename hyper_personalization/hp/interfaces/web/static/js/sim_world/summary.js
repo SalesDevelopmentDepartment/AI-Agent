@@ -37,10 +37,11 @@ export async function render(root, ctx) {
       ${kpi("Berhenti menerima", num(t.opted_out), "Member yang opt-out", "Opt-out meningkat bila member terlalu sering dihubungi. Mesin membatasi frekuensi kontak.")}
     </div>
     <div class="row cols-2 mt">
-      ${card("Kontribusi bersih kumulatif", cumulative(bandFor(ctx.scenarios, ctx.scenario), { mainLabel: "Mesin", bandLabel: "Rentang pesimis s.d. optimis", label: "Kontribusi bersih kumulatif", split: w.projection?.data_end }), { help: "Garis putus-putus nol berarti tidak menjalankan mesin. Pita menunjukkan hasil pada skenario perilaku member lain." })}
+      ${card("Kontribusi bersih kumulatif", cumulative(w.projection?.adoption ? { main: bandFor(ctx.scenarios, ctx.scenario).main } : bandFor(ctx.scenarios, ctx.scenario), { mainLabel: "Mesin", bandLabel: "Rentang pesimis s.d. optimis", label: "Kontribusi bersih kumulatif", split: w.projection?.data_end }), { help: "Garis putus-putus nol berarti tidak menjalankan mesin. Pita menunjukkan hasil pada skenario perilaku member lain." })}
       ${card("Kontribusi bersih per mesin", hbars(progs), { help: "Mesin dengan nilai negatif adalah program yang sedang diuji atau sudah dihentikan; kerugiannya dibatasi oleh desain eksperimen." })}
     </div>
     <div class="mt">${insight("Kesimpulan", verdict(w, t), ["Semua angka adalah SIMULASI: transaksi member nyata, respons terhadap penawaran direkayasa dari histori promo PEPITO.",
+      ...(w.projection?.adoption ? [`Skenario ini memakai basis member App ${num(w.projection.adoption.factor)}× lebih besar: ${num(w.projection.adoption.synthetic_members)} member rekaan menyalin pola belanja member nyata dengan jadwal digeser 1 sampai 6 minggu.`] : []),
       ...(w.projection ? [`Setelah ${esc(fmtDate(w.projection.data_end))} belanja member adalah proyeksi: member lama mengulang pola minggu yang sama tahun lalu, member baru mengulang salah satu minggu belanjanya dalam 13 minggu terakhir.`] : []), "Pilih skenario lain di atas untuk melihat hasil bila member lebih atau kurang responsif."])}</div>`;
   bindCharts(root);
 }

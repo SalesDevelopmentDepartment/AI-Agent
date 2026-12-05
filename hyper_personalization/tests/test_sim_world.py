@@ -193,3 +193,104 @@ def test_decision_correctness_follows_engine_definitions():
     assert measured.correct("STOP_NEGATIVE", -10.0, plan) and not measured.correct("STOP_NEGATIVE", 10.0, plan)
     assert measured.correct("STOP_NEGLIGIBLE", None, plan) is None
     assert measured.plans({"registry": [{"experiment_id": "E", "design": {"MDE_theta_H": 5.0}}]})["E"]["mei"] == 5.0
+
+
+def test_adoption_clones_real_patterns_with_shifted_schedule_and_unique_ids():
+    from hp.domain.simulation import adoption
+    lines = _history()
+    accounts = pd.DataFrame({"account_id": ["OLD", "NEW"], "household_id": ["H1", "H2"],
+                             "join_date": ["2025-01-01", "2026-09-01"], "app_active": True})
+    acc, grown, info = adoption.grow(accounts, lines, 3, seed=1)
+    assert info["synthetic_members"] == 4 and len(acc) == 6 and acc["account_id"].is_unique
+    assert grown["txn_id"].is_unique and len(grown) == 3 * len(lines)
+    clone = grown[grown["account_id"] == adoption.clone_id(1, "OLD")]
+    real = lines[lines["account_id"] == "OLD"]
+    assert len(clone) == len(real) and clone["net_sales"].sum() == real["net_sales"].sum()
+    moved = clone.assign(txn_id=clone["txn_id"].str.split("|").str[-1]).set_index("txn_id")["date"]
+    assert (moved.reindex(real["txn_id"]).to_numpy() != real["date"].to_numpy()).all()
+    assert clone["date"].between(lines["date"].min(), lines["date"].max()).all()
+    assert grown["date"].max() == lines["date"].max()
+    assert (clone["date"].dt.day_of_week == real["date"].iloc[0].day_of_week).all()
+    assert adoption.is_synthetic(adoption.clone_id(2, "NEW")) and not adoption.is_synthetic("NEW")
+    same, _, _ = adoption.grow(accounts, lines, 3, seed=1)
+    assert same["account_id"].tolist() == acc["account_id"].tolist()
+    assert adoption.grow(accounts, lines, 1)[1] is lines
+
+
+def test_scenario_supplier_promos_override_supplier_config(tmp_path):
+    from types import SimpleNamespace
+    from hp.interfaces.cli.sim_world_commands import supplier_override
+    sc = SIM["scenarios"]["ekspansi"]
+    a = SimpleNamespace(state_root=str(tmp_path), start="2026-12-02", end="2027-06-30",
+                        supplier_config=str(ROOT / "config/supplier_config.json"))
+    b = supplier_override(a, "ekspansi", sc)
+    promos = json.loads(Path(b.supplier_config).read_text(encoding="utf-8"))["supplier"]["promos"]
+    assert len(promos) == len(sc["supplier_promos"]) and promos[0]["valid_to"] == "2027-06-30"
+    assert a.supplier_config.endswith("supplier_config.json") and a is not b
+    assert supplier_override(a, "dasar", SIM["scenarios"]["dasar"]) is a
+
+
+def test_scenario_nba_queue_sets_run_order_with_rules_unchanged(tmp_path):
+    from types import SimpleNamespace
+    from hp.interfaces.cli.sim_world_commands import governance_override, roots_for
+    gov_path = ROOT / "config/governance.json"
+    base = json.loads(gov_path.read_text(encoding="utf-8"))
+    a = SimpleNamespace(state_root=str(tmp_path), governance=str(gov_path), config="config/pilot_config.json",
+                        **{f"no_{n}": False for n in ("winback", "complement", "discovery", "bundle",
+                                                       "replenishment", "loyalty", "supplier")})
+    first = ["supplier", "loyalty", "replenishment"]
+    b = governance_override(a, "ekspansi", {"nba_queue": first})
+    gov = json.loads(Path(b.governance).read_text(encoding="utf-8"))
+    assert gov["nba"]["queue"][:3] == first and sorted(gov["nba"]["queue"]) == sorted(base["nba"]["queue"])
+    assert {k: v for k, v in gov.items() if k != "nba"} == {k: v for k, v in base.items() if k != "nba"}
+    assert list(roots_for(b, "x", replay=True))[:4] == [*first, "promotion"]
+    assert list(roots_for(a, "x", replay=True))[0] == "promotion"
+    assert governance_override(a, "dasar", {}) is a
+
+
+def test_sim_world_push_syncs_only_named_scenarios(tmp_path, monkeypatch):
+    from hp.application.state_backup_service import digest
+    from hp.infrastructure.persistence import state_mirror
+    from hp.interfaces.cli.sim_world_commands import push
+
+    class Store:
+        def __init__(self, con, mirror):
+            self.files = con
+
+        def hashes(self):
+            return {k: digest(v) for k, v in self.files.items()}
+
+        def read(self, path):
+            return self.files[path]
+
+        def write(self, path, data):
+            self.files[path] = data
+
+        def remove(self, paths):
+            for p in paths:
+                self.files.pop(p, None)
+
+    monkeypatch.setattr(state_mirror, "PgFileStore", Store)
+    for n in ("ekspansi", "dasar"):
+        (tmp_path / n).mkdir()
+        (tmp_path / n / "sim_world.json").write_text(f'{{"scenario": "{n}"}}', encoding="utf-8")
+    remote = {"nol/sim_world.json": b"{}", "ekspansi/old.json": b"{}"}
+    r = push(remote, tmp_path, ["ekspansi"])
+    assert r == {"ekspansi": {"copied": 1, "removed": 1}}
+    assert set(remote) == {"nol/sim_world.json", "ekspansi/sim_world.json"}
+
+
+def test_historical_frame_cache_is_bounded_and_keeps_recent(monkeypatch):
+    from hp.application import dataset_service as dsv
+    calls = []
+    monkeypatch.setattr(dsv, "_historical_frame_full", lambda ds, lines, cfg, t0, secret: calls.append(cfg["offer"]["category"]) or len(calls))
+    monkeypatch.setattr(dsv, "HIST_CACHE_MAX", 3)
+    dsv.clear_caches()
+    lines = pd.DataFrame({"x": [1]})
+    cfg = lambda c: {"offer": {"category": c}, "targeting": {}, "windows": {}, "eligibility": {}}
+    get = lambda c: dsv.historical_frame_full({}, lines, cfg(c), "2027-01-01", b"s")
+    for c in ("A", "B", "C", "A", "D", "A", "B"):
+        get(c)
+    assert calls == ["A", "B", "C", "D", "B"]
+    assert len(dsv._HIST_CACHE) == 3
+    dsv.clear_caches()
