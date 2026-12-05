@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+import json
 import pickle
 import shutil
 import time
@@ -9,6 +11,7 @@ import pandas as pd
 
 from hp.application.sim_world import read_model, time_machine
 from hp.application.simulation_service import daily_row
+from hp.domain.simulation import adoption
 from hp.domain.simulation import projection as projection_lib
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -20,6 +23,7 @@ from hp.interfaces.cli.engine_commands import build_engine, sources_for
 from hp.interfaces.cli.simulation_commands import SIM_STATE, _common, _load, scenario, world_for
 
 WORLD_STATE = "outputs/sim_world_state"
+WORLD_MIRROR = "sim_world"
 MAIN = "mesin"
 
 
@@ -27,6 +31,23 @@ def roots_for(a, base: str, replay: bool) -> dict[str, tuple[str, str]]:
     out = {"promotion": (base, a.config)}
     for name, (state, config) in programs.active(a).items():
         out[name] = (f"{base}_{name}" if replay else state, config)
+    order = programs.run_order(getattr(a, "governance", None))
+    return {n: out[n] for n in order if n in out}
+
+
+def governance_override(a, name: str, sc: dict):
+    queue = sc.get("nba_queue") or []
+    if not queue:
+        return a
+    gov = load_config(a.governance)
+    nba = gov.get("nba") or {}
+    rest = [n for n in nba.get("queue") or [] if n not in queue]
+    gov["nba"] = {**nba, "mode": "queue", "queue": [*queue, *rest]}
+    path = Path(a.state_root) / name / "governance.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(path, json.dumps(gov, ensure_ascii=False, indent=2))
+    out = copy.copy(a)
+    out.governance = str(path)
     return out
 
 
@@ -46,7 +67,24 @@ def publish(a, name: str, roots: dict[str, tuple[str, str]], as_of, truth: pd.Da
     return read_model.write(Path(out) / name, world, members)
 
 
+def supplier_override(a, name: str, sc: dict):
+    promos = sc.get("supplier_promos") or []
+    if not promos:
+        return a
+    cfg = load_config(a.supplier_config if getattr(a, "supplier_config", None) else programs.EXTRA["supplier"]["config"])
+    cfg["supplier"] = {**(cfg.get("supplier") or {}),
+                       "promos": [{**p, "valid_from": str(a.start), "valid_to": str(a.end)} for p in promos]}
+    path = Path(a.state_root) / name / "supplier_config.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(path, json.dumps(cfg, ensure_ascii=False, indent=2))
+    out = copy.copy(a)
+    out.supplier_config = str(path)
+    return out
+
+
 def _replay_one(a, name: str, ds, lines, info, projection: dict | None = None) -> Path:
+    sc = load_config(a.sim_config)["scenarios"][name]
+    a = governance_override(supplier_override(a, name, sc), name, sc)
     base = str(Path(a.state_root) / name / MAIN)
     roots = roots_for(a, base, replay=True)
     for root, _ in roots.values():
@@ -97,19 +135,38 @@ def cmd_sim_world_replay(a):
         scenario(cfg, n)
     real_end = a.end if not a.project_until else str(pd.Timestamp.today().normalize().date())
     ds, lines, info = _cached_load(a, real_end)
+    if getattr(a, "prepare_only", False):
+        print(f"Data disiapkan ({time.time() - t:.0f} dtk): {len(lines):,} line -> {a.data_cache}", flush=True)
+        return
     print(f"Data dimuat ({time.time() - t:.0f} dtk): {len(lines):,} line s.d. {lines['date'].max():%Y-%m-%d}",
           flush=True)
-    projection = None
     if a.project_until:
         keep = pd.Timestamp(a.start) - pd.Timedelta(days=a.keep_days)
-        lines, projection = projection_lib.extend(lines[lines["date"] >= keep].reset_index(drop=True),
-                                                   a.project_until, int(cfg["seed"]))
+        lines = lines[lines["date"] >= keep].reset_index(drop=True)
         a.end = a.project_until
-        print(f"Proyeksi {projection['data_end']} s.d. {projection['until']}: {projection['projected_lines']:,} line "
-              f"({projection['established_members']:,} dari {projection['members']:,} member memakai pola tahun lalu)",
-              flush=True)
+    plain = None
     for n in names:
-        _replay_one(a, n, ds, lines, info, projection)
+        factor = float(cfg["scenarios"][n].get("adoption_factor") or 1)
+        world_ds, world_lines, grown = ds, lines, None
+        if factor > 1:
+            accounts, world_lines, grown = adoption.grow(ds["accounts"], lines, factor, int(cfg["seed"]))
+            world_ds = {**ds, "accounts": accounts}
+            print(f"[{n}] adopsi App {factor:g}x: {grown['synthetic_members']:,} member rekaan, {len(world_lines):,} line",
+                  flush=True)
+        projection = None
+        if a.project_until:
+            if factor > 1 or plain is None:
+                done = projection_lib.extend(world_lines, a.project_until, int(cfg["seed"]))
+                if factor <= 1:
+                    plain = done
+            else:
+                done = plain
+            world_lines, projection = done
+            projection = {**projection, "adoption": grown} if grown else projection
+            print(f"[{n}] proyeksi {projection['data_end']} s.d. {projection['until']}: "
+                  f"{projection['projected_lines']:,} line", flush=True)
+        _replay_one(a, n, world_ds, world_lines, info, projection)
+        del world_lines
     print(f"Dunia simulasi selesai ({time.time() - t:.0f} dtk) -> {a.out}")
 
 
@@ -125,6 +182,42 @@ def cmd_sim_world_build(a):
     as_of = a.as_of or (prev.get("as_of") if a.replay else None) or str(pd.Timestamp.today().normalize().date())
     out = publish(a, name, roots, as_of, truth, prev.get("projection") if a.replay else None)
     print(f"Read model dunia simulasi -> {out}")
+
+
+class _Scoped:
+    def __init__(self, store, prefix: str):
+        self.store, self.prefix = store, prefix.rstrip("/") + "/"
+
+    def hashes(self) -> dict[str, str]:
+        return {k[len(self.prefix):]: v for k, v in self.store.hashes().items() if k.startswith(self.prefix)}
+
+    def read(self, path: str) -> bytes:
+        return self.store.read(self.prefix + path)
+
+    def write(self, path: str, data: bytes) -> None:
+        self.store.write(self.prefix + path, data)
+
+    def remove(self, paths: list[str]) -> None:
+        self.store.remove([self.prefix + p for p in paths])
+
+
+def push(con, out, names: list[str]) -> dict:
+    from hp.application.state_backup_service import sync
+    from hp.infrastructure.persistence.state_mirror import LocalTree, PgFileStore
+    store = PgFileStore(con, WORLD_MIRROR)
+    return {n: sync(LocalTree(Path(out) / n), _Scoped(store, n)) for n in names if (Path(out) / n).is_dir()}
+
+
+def cmd_sim_world_push(a):
+    from hp.infrastructure.db.connections import pg_connect
+    names = a.scenario or sorted(p.name for p in Path(a.out).iterdir() if (p / "sim_world.json").is_file())
+    con = pg_connect()
+    try:
+        r = push(con, a.out, names)
+        con.commit()
+    finally:
+        con.close()
+    print(to_json(r))
 
 
 def _out(s) -> None:
@@ -148,8 +241,13 @@ def register(sub) -> None:
     s.add_argument("--data-cache", default=f"{WORLD_STATE}/dataset_RESTRICTED.pkl",
                    help="simpan data yang dimuat agar run berikutnya tidak bergantung pada database")
     s.add_argument("--reuse-data", action="store_true", help="pakai data tersimpan di --data-cache")
+    s.add_argument("--prepare-only", action="store_true", help="hanya muat dan simpan data ke --data-cache, lalu berhenti")
     _out(s)
     s.set_defaults(f=cmd_sim_world_replay)
+    s = sub.add_parser("sim-world-push", help="SIMULASI: kirim read model Dunia Simulasi ke PostgreSQL agar UI menariknya")
+    s.add_argument("--scenario", action="append", default=None, help="skenario yang dikirim (default semua yang ada)")
+    _out(s)
+    s.set_defaults(f=cmd_sim_world_push)
     s = sub.add_parser("sim-world-build", help="SIMULASI: susun ulang read model UI dari run harian simulasi")
     s.add_argument("--sim-config", default="config/simulation.json")
     s.add_argument("--config", default="config/pilot_config.json")

@@ -3,6 +3,8 @@ import { card, insight, pageHead, table } from "../core/ui.js";
 import { hbars } from "./charts.js";
 
 const PARAMS = {
+  adoption_factor: ["Basis member App", (v) => `${num(v)}× member nyata (rekaan)`],
+  supplier_promos: ["Promo supplier rekaan", (v) => `${num(v.length)} promo · ${pct(v[0]?.funded_share || 0, 0)} diskon didanai supplier`],
   slope_multiplier: ["Kepekaan terhadap diskon", (v) => `${num(v, 1)}× hasil kalibrasi`],
   promo_awareness: ["Member yang tahu promo toko saat kalibrasi", pct],
   discovery_trial: ["Mencoba kategori baru dari voucher discovery 10%", pct],

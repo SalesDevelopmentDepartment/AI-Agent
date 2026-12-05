@@ -16,7 +16,12 @@ const PARTS = [
 
 export async function render(root, ctx) {
   const pr = ctx.world.projection;
-  const rows = pr ? [["Belanja member setelah data terakhir", "Proyeksi · pola belanja diputar ke depan", "Transaksi nyata setiap hari dari DBWH", false], ...PARTS] : PARTS;
+  const promos = ctx.world.assumptions?.supplier_promos || [];
+  const rows = [
+    ...(pr ? [["Belanja member setelah data terakhir", "Proyeksi · pola belanja diputar ke depan", "Transaksi nyata setiap hari dari DBWH", false]] : []),
+    ...(pr?.adoption ? [["Jumlah member App", `Rekaan · ${pr.adoption.factor}× member nyata`, "Member yang benar-benar memasang App", false]] : []),
+    ...(promos.length ? [["Perjanjian dana supplier", `Rekaan · ${promos.length} promo`, "Promo supplier nyata dari tim merchandising", false]] : []),
+    ...PARTS];
   root.innerHTML = `${pageHead("Apa yang berubah ketika mesin tersambung?", "Hanya sumber data di luar mesin yang diganti")}
     ${insight("Prinsip", ["Mesin tidak tahu dirinya sedang disimulasikan. Ia membaca data dan event melalui pintu yang sama dengan yang nanti dipakai App dan POS sungguhan.",
       "Ketika integrasi tersedia, bagian rekaan dilepas dan diganti sumber nyata. Keputusan, evaluasi, dan laporan tetap berjalan dengan cara yang sama seperti yang terlihat di Dunia Simulasi."])}

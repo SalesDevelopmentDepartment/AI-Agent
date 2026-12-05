@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import gc
 import time
 from collections import Counter
 
 import pandas as pd
+
+from hp.application import dataset_service
 
 
 def days(start, end, every_days: int) -> pd.DatetimeIndex:
@@ -15,6 +18,8 @@ def run(world, engines: list[tuple[str, object]], ds: dict, lines: pd.DataFrame,
     actions: dict[str, Counter] = {name: Counter() for name, _ in engines}
     slowest = (None, 0.0)
     for day in days(start, end, every_days):
+        dataset_service.clear_caches()
+        gc.collect()
         t = time.time()
         seen = world.augment(lines[lines["date"] < day], day)
         today = world.apply_consent(ds, day)

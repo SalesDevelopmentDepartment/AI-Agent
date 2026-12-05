@@ -23,15 +23,25 @@ def mirror(name: str, simulate: bool) -> str:
     return f"simulation_{name}" if simulate else name
 
 
+def _nba(governance: str | None) -> dict:
+    if not governance:
+        return {}
+    try:
+        return json.loads(Path(governance).read_text(encoding="utf-8")).get("nba") or {}
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
 def queue_order(governance: str | None) -> list[str]:
-    nba = {}
-    if governance:
-        try:
-            nba = json.loads(Path(governance).read_text(encoding="utf-8")).get("nba") or {}
-        except (FileNotFoundError, ValueError):
-            nba = {}
+    nba = _nba(governance)
     first = [n for n in nba.get("queue") or [] if n in EXTRA] if nba.get("mode") == "queue" else []
     return first + [n for n in EXTRA if n not in first]
+
+
+def run_order(governance: str | None) -> list[str]:
+    nba = _nba(governance)
+    queue = [n for n in nba.get("queue") or [] if n == "promotion" or n in EXTRA] if nba.get("mode") == "queue" else []
+    return queue + [n for n in ("promotion", *EXTRA) if n not in queue]
 
 
 def active(a) -> dict[str, tuple[str, str]]:
