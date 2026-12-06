@@ -11,13 +11,14 @@ from hp.domain.experiment.sequential import obf_boundaries
 from hp.domain.planning import upper_bound
 from hp.domain.planning.rules import choose_design, design_dict, margin_after_discount, next_non_ramadan_start
 from hp.domain.shared.calendar import overlaps_ramadan
+from hp.domain.winback import segments
 from hp.domain.winback.policy import ALL_CATEGORY, basket_face_value
 
 DEFAULTS = {"assumed_max_lift": 0.3, "max_discount_rp": 25000, "allowed_discount_pct": None}
 
 
 def rules(gov: dict) -> dict:
-    return {**DEFAULTS, **(gov.get("winback") or {})}
+    return {**DEFAULTS, **segments.DEFAULTS, **(gov.get("winback") or {})}
 
 
 def store_margin(lines: pd.DataFrame, as_of) -> float:
@@ -36,6 +37,7 @@ def _candidate(ds, lines, base_cfg, gov, wb, as_of, secret, d, margin, crit) -> 
     cfg = copy.deepcopy(base_cfg)
     cfg["offer"].update({"category": ALL_CATEGORY, "discount_pct": d, "max_units_per_voucher": 1,
                          "max_discount_rp": wb["max_discount_rp"],
+                         "voucher_share": wb["voucher_share_of_6m_margin"],
                          "funding_source": cfg["offer"].get("funding_source") or "retailer",
                          "variable_cost_per_assigned_account": gov["variable_cost_per_assigned_account_rp"]})
     cfg["eligibility"]["global_holdout_share"] = gov.get("global_holdout_share")
@@ -47,6 +49,9 @@ def _candidate(ds, lines, base_cfg, gov, wb, as_of, secret, d, margin, crit) -> 
     targets = scored0.loc[scored0["eligible"] & (scored0["s_flag"] == 1), "account_id"]
     prof = account_profile(lines, as_of).set_index("account_id")
     face = basket_face_value(prof["avg_basket_365"].reindex(targets), d, wb["max_discount_rp"])
+    if "allowance_rp" in scored0:
+        allow = scored0.loc[scored0["eligible"] & (scored0["s_flag"] == 1), "allowance_rp"]
+        face = min(face, float(allow.median())) if len(allow) else face
     cap = gov.get("max_discount_liability_per_cycle_rp")
     budget = int(cap // face) if cap and face > 0 else None
     tb = power.design_table(st, N, cfg["targeting"]["top_share"], cfg["design"]["candidates"], a["alpha"],

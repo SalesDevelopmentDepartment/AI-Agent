@@ -18,7 +18,7 @@ def _frame(o: pd.DataFrame, kind: str, ts, store, category, sku, qty, net, cogs,
     return pd.DataFrame({
         "txn_id": ("SIM|" + kind + "|" + o["voucher_id"].astype(str)).to_numpy(), "ts": ts.to_numpy(),
         "store_id": np.asarray(store, dtype=object), "account_id": pd.array(o["account_id"].astype(str), dtype="string"),
-        "sku": np.full(n, sku, dtype=object), "qty": np.broadcast_to(np.asarray(qty, dtype=float), (n,)).copy(),
+        "sku": np.broadcast_to(np.asarray(sku, dtype=object), (n,)).copy(), "qty": np.broadcast_to(np.asarray(qty, dtype=float), (n,)).copy(),
         "net_sales": net, "discount_total": np.broadcast_to(np.asarray(disc, dtype=float), (n,)).copy(),
         "supplier_funding": fund, "cogs": cogs, "category": np.asarray(category, dtype=object),
         "cogs_imputed": False, "contribution": net - cogs + fund, "date": ts.dt.normalize().to_numpy(),
@@ -50,7 +50,9 @@ def build(v: pd.DataFrame, o: pd.DataFrame, home: pd.Series | None, as_of) -> pd
         vi, oi = v[i], o[i]
         ticket, margin, disc = oi["inc_ticket"].to_numpy(float), vi["margin"].to_numpy(float), oi["discount_rp"].to_numpy(float)
         units = np.maximum(np.round(ticket / vi["unit_price"].where(vi["unit_price"] > 0, ticket).to_numpy(float)), 1)
-        parts.append(_frame(oi, "beli", oi["event_ts"], home_store[i], vi["category"], "SIM-KATEGORI", units,
+        sku = (vi["sku"].fillna("").astype(str).replace("", "SIM-KATEGORI").to_numpy(object) if "sku" in vi
+               else "SIM-KATEGORI")
+        parts.append(_frame(oi, "beli", oi["event_ts"], home_store[i], vi["category"], sku, units,
                             ticket - disc, ticket * (1 - margin), disc, disc * share[i]))
         trip = oi["inc_trip_net"].to_numpy(float) > 0
         if trip.any():

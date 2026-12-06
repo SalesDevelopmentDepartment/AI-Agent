@@ -20,6 +20,9 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
         "channel": offer.get("channel") or "in_app_offer", "valid_from": str(vf.date()),
         "valid_to": str((vf + pd.Timedelta(days=valid_days - 1)).date()),
     })
+    if offer.get("unit") == "sku" and "sku" in recipients:
+        out["sku"] = recipients["sku"].astype(str).to_numpy()
+        out["category"] = recipients["sku_category"].astype(str).to_numpy()
     if offer.get("max_discount_rp"):
         out["max_discount_rp"] = float(offer["max_discount_rp"])
     if offer.get("bundle_with"):
@@ -47,3 +50,19 @@ def store_stock_plan(recipients: pd.DataFrame, accounts: pd.DataFrame, lines: pd
         df["baseline_units_window"].where(df["baseline_units_window"] > 0)
     df.index.name = "store_id"
     return df.reset_index()
+
+
+def sku_stock_plan(pay: pd.DataFrame, accounts: pd.DataFrame, lines: pd.DataFrame, as_of, days: int,
+                   max_units: int) -> pd.DataFrame:
+    as_of = pd.Timestamp(as_of)
+    home = accounts.set_index(accounts["account_id"].astype(str))["home_store_id"].astype(str)
+    p = pay.assign(store_id=pay["account_id"].astype(str).map(home), sku=pay["sku"].astype(str))
+    v = p.groupby(["store_id", "sku"]).size().rename("vouchers")
+    hist = lines[(lines["qty"] > 0) & (lines["ts"] >= as_of - pd.Timedelta(days=56)) & (lines["ts"] < as_of)
+                 & lines["sku"].astype(str).isin(set(p["sku"]))]
+    hist = hist.assign(store_id=hist["store_id"].astype(str), sku=hist["sku"].astype(str))
+    base = (hist.groupby(["store_id", "sku"])["qty"].sum() / 56 * days).rename("baseline_units_window")
+    df = pd.concat([v, base.reindex(v.index)], axis=1).fillna(0.0)
+    df["max_extra_units"] = df["vouchers"] * max_units
+    df["required_cover_vs_baseline"] = (df["baseline_units_window"] + df["max_extra_units"]) /         df["baseline_units_window"].where(df["baseline_units_window"] > 0)
+    return df.reset_index().sort_values(["store_id", "vouchers"], ascending=[True, False]).reset_index(drop=True)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.application.engine import contact_policy, data_check, evaluation, launch, production
+from hp.application.engine import contact_policy, data_check, evaluation, ladder, launch, production
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.application.engine.exposure_check import monitor_exposure
 from hp.application.engine.guardrail_check import monitor_active
@@ -57,11 +57,14 @@ class DecisionEngine:
             elif s == "WAIT_COHORT2":
                 out = data_check.hold(fresh) if fresh["stale"] else launch.maybe_launch_cohort2(self.ctx, ds, lines, as_of)
             else:
+                if not fresh["stale"]:
+                    ladder.maybe_send(self.ctx, ds, lines, as_of)
                 out = evaluation.maybe_evaluate(self.ctx, ds, lines, as_of, outcome_transform, fresh)
         else:
             raise RuntimeError(f"State tidak dikenal: {s}")
         monitor_production(self.ctx, ds, as_of)
         if not fresh["stale"]:
+            production.ladder_vouchers(self.ctx, lines, as_of)
             production.rollouts(self.ctx, ds, lines, as_of)
         production.holdout_evaluations(self.ctx, lines, as_of, fresh)
         contact_policy.monitor(self.ctx, as_of)

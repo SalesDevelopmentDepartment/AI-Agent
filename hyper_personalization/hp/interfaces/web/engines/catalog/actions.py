@@ -7,17 +7,18 @@ L = "action"
 MODULES = [
     module(
         "promotion", "PRM", "Personalized Promotion", L, 3, "shadow",
-        question="Kategori apa yang layak dipromosikan, kepada member mana, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?",
-        summary="Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo hanya diteruskan jika terbukti menambah kontribusi bersih.",
+        question="SKU apa yang layak didorong untuk tiap member, kapan, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?",
+        summary="Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat member sedang telat dari jadwal beli SKU itu. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.",
         metric="Incremental net contribution per member target", channel="In-app offer",
         inputs=["Transaksi member (core.fact_sales)", "Master member & identitas", "Produk, toko, stok harian"],
-        outputs=["Daftar voucher untuk App", "Rencana stok per toko", "Eksposur diskon untuk Finance", "Ringkasan keputusan untuk manajemen"],
+        outputs=["Daftar voucher per member berisi 1 SKU untuk App", "Rencana stok per toko x SKU", "Eksposur diskon untuk Finance", "Ringkasan keputusan untuk manajemen"],
         flow=[("Data", "Transaksi member dipetakan ke identitas (kartu atau nomor HP)."),
               ("Audiens", "Member yang dapat dijangkau dan memenuhi syarat aktivitas."),
-              ("Targeting", "Member dengan afinitas tinggi yang sudah melewati siklus beli biasanya."),
-              ("Kategori", "Margin, level diskon aman, dan statistik historis per departemen."),
+              ("SKU favorit", "SKU yang paling sering dibeli tiap member (hari beli terbanyak, minimal 3 hari dalam 12 bulan)."),
+              ("Telat", "Voucher hanya untuk member yang sudah melewati jadwal beli SKU favoritnya; yang masih tepat waktu tidak diberi."),
+              ("Diskon", "Tingkat diskon terkecil yang menjaga margin floor dihitung dari margin SKU itu sendiri."),
               ("Detektabilitas", "Apakah efek realistis cukup besar untuk dibuktikan."),
-              ("Keputusan", "Kategori, diskon, dan desain eksperimen terpilih."),
+              ("Keputusan", "Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan."),
               ("Eksekusi", "Paket tindakan untuk App, Store Ops, Finance, dan manajemen."),
               ("Evaluasi", "Scale up, redesign, atau hentikan berdasarkan bukti.")],
         source=["Dokumen §2.2, §11.1 pilot pertama", "Kesepakatan: metodologi eksperimen terkunci, mesin memutuskan dan tim mengeksekusi"],
@@ -29,7 +30,9 @@ MODULES = [
                "Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan "
                "perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL",
                "Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun "
-               "tidak mencapai MDE) tidak diluncurkan"],
+               "tidak mencapai MDE) tidak diluncurkan",
+               "Voucher SKU personal (offer.unit sku): 1 SKU favorit per member, hanya saat telat dari jadwal belinya, "
+               "diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU"],
         pending=[],
         blocked=[
                  "Integrasi App oleh vendor (spesifikasi docs/12)",
@@ -101,7 +104,16 @@ MODULES = [
                "pada populasi member yang mulai menjauh",
                "Halaman mesin di UI: ringkasan keputusan, audiens yang mulai menjauh, evaluasi tingkat diskon dengan "
                "batas atas, dan riwayat",
-               "Lengan pesan tanpa voucher untuk 30% penerima (config arms), dibandingkan dengan voucher dan kontrol di laporan evaluasi"],
+               "Lengan pesan tanpa voucher untuk 30% penerima (config arms), dibandingkan dengan voucher dan kontrol di laporan evaluasi",
+               "Kelompok member: nilai 12 bulan (tinggi/sedang/rendah) x kedalaman menghilang terhadap irama sendiri "
+               "(awal 1,5-3x, jauh 3-6x, sangat jauh >6x)",
+               "Bertahap: pesan tanpa voucher ke semua penerima, voucher setelah ladder_days hanya untuk yang belum kembali; "
+               "nilai voucher maks. = voucher_share_of_6m_margin x perkiraan margin 6 bulan member, dibatasi max_discount_rp, "
+               "di bawah min_voucher_rp cukup pesan, anggaran per siklus budget_per_cycle_rp",
+               "Diukur dengan margin bersih 90 hari dan kunjungan kedua dalam 60 hari; laporan subsidi silang per kelompok, "
+               "kelompok yang jelas rugi dikeluarkan dari rollout produksi",
+               "Rollout produksi juga bertahap (pesan lalu voucher untuk yang belum kembali); voucher langkah 2 masuk "
+               "pemantauan funnel dan berlaku tepat pada hari ke-ladder_days"],
         pending=[],
         blocked=[
                  "Integrasi App oleh vendor (spesifikasi docs/12)"],

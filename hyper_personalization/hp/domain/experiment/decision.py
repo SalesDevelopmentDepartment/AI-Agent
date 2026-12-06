@@ -10,6 +10,7 @@ DECISIONS = {
     "SCALE_UP_CONTROLLED": "Batas bawah CI > 0 dan estimasi >= hurdle. Layak scale-up terkontrol.",
     "REDESIGN_BELOW_HURDLE": "Promo menguntungkan (batas bawah CI > 0) tetapi di bawah hurdle Finance. Redesign penawaran.",
     "STOP_NEGATIVE": "Batas atas CI < 0. Stop.",
+    "STOP_IMMATERIAL": "Terbukti menguntungkan, tetapi proyeksi margin bersih setahun dari batas bawah CI di bawah batas layak manajemen. Tidak diperluas.",
     "STOP_NEGLIGIBLE": "CI mencakup 0 dan efek minimum yang berarti dapat disingkirkan (batas atas CI < hurdle + MEI). Stop.",
     "UNDERPOWERED": "CI mencakup 0 tetapi efek yang berarti belum dapat disingkirkan: belum cukup bukti. Eksperimen baru yang terpisah direncanakan ulang.",
 }

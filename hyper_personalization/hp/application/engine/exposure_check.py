@@ -13,6 +13,7 @@ PAYLOAD_FILE = "app_team__offer_payload_RESTRICTED.csv"
 def _recipients(ctx: EngineContext) -> pd.DataFrame:
     a = ctx.active
     runs = [a["plan_dir"]] + ([a["cohort2_dir"]] if a.get("cohort2_dir") else [])
+    runs += [s["run"] for s in a.get("ladder", []) if s.get("sent") and s.get("run")]
     pay = pd.concat([ctx.storage.read_frame(r, PAYLOAD_FILE, dtype={"account_id": "string"}) for r in runs],
                     ignore_index=True)
     return pay[[c for c in ("account_id", "voucher_id", "cohort", "timing_arm", "channel") if c in pay]]

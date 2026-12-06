@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.simulation import sku_members
 from hp.domain.winback.policy import category_lines, is_all
 
 LOOKBACK_DAYS = 365
@@ -62,6 +63,10 @@ def real_purchase(lines: pd.DataFrame, ids: pd.Index, category: str, valid_from,
 
 def voucher_frame(pay: pd.DataFrame, lines: pd.DataFrame, as_of) -> pd.DataFrame:
     parts = []
+    personal = pay["sku"].fillna("").astype(str).ne("").to_numpy() if "sku" in pay else np.zeros(len(pay), bool)
+    for (vf, vt), g in pay[personal].groupby(["valid_from", "valid_to"], sort=False):
+        parts.append(sku_members.frame(g, lines, vf, vt, as_of))
+    pay = pay[~personal]
     for (category, vf, vt), g in pay.groupby(["category", "valid_from", "valid_to"], sort=False):
         days = (pd.Timestamp(vt) - pd.Timestamp(vf)).days + 1
         ids = pd.Index(g["account_id"].astype(str).unique())

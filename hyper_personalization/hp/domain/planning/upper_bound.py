@@ -3,6 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.simulation import sku_members
 from hp.domain.simulation.members import baseline
 
 STATUS = "batas atas efek di bawah MDE"
@@ -31,3 +32,13 @@ def gate(lift_effect: float, upper: float, enabled: bool) -> tuple[float, bool]:
     if not enabled:
         return lift_effect, False
     return min(lift_effect, upper), upper < lift_effect
+
+
+def effect_sku(lines: pd.DataFrame, targets: pd.DataFrame, as_of, valid_days: int, discount_pct: float,
+               max_units: float, new_trip: bool = True) -> float:
+    t = targets.assign(account_id=targets["account_id"].astype(str)).drop_duplicates("account_id")
+    if t.empty:
+        return 0.0
+    ids = pd.Index(t["account_id"])
+    prof = sku_members.baseline(lines, ids, t.set_index("account_id")["sku"].astype(str), as_of, valid_days)
+    return float(per_member(prof, discount_pct, max_units, None, new_trip).mean())

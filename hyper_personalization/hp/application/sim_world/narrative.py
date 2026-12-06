@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 from hp.domain.simulation.truth import PROGRAMS
+from hp.domain.targeting import sku_personal
 
 DECISIONS = {"SCALE_UP_CONTROLLED": "diperbesar bertahap", "STOP_EARLY_EFFICACY": "terbukti efektif lebih awal",
              "STOP_NEGLIGIBLE": "dihentikan karena efeknya terlalu kecil",
-             "STOP_NEGATIVE": "dihentikan karena merugikan", "STOP_EARLY_HARM": "dihentikan lebih awal karena merugikan",
+             "STOP_NEGATIVE": "dihentikan karena merugikan",
+             "STOP_IMMATERIAL": "terbukti untung tetapi uangnya di bawah batas layak, tidak diperluas", "STOP_EARLY_HARM": "dihentikan lebih awal karena merugikan",
              "CONTINUE_TO_NEXT_STAGE": "dilanjutkan ke tahap 2", "CONTINUE": "dilanjutkan",
              "UNDERPOWERED": "data belum cukup untuk memutuskan"}
 VERDICTS = {"INCONCLUSIVE": "belum dapat disimpulkan", "POSITIVE": "masih menguntungkan", "NEGATIVE": "merugikan",
             "CONFIRMED": "masih menguntungkan", "HARMFUL": "merugikan"}
 TONES = {"SCALE_UP_CONTROLLED": "good", "STOP_EARLY_EFFICACY": "good", "STOP_NEGLIGIBLE": "warn",
-         "STOP_NEGATIVE": "bad", "STOP_EARLY_HARM": "bad"}
+         "STOP_NEGATIVE": "bad", "STOP_EARLY_HARM": "bad", "STOP_IMMATERIAL": "warn"}
 
 
 def _rp(v) -> str:
@@ -18,6 +20,8 @@ def _rp(v) -> str:
 
 
 def _cat(h: dict) -> str:
+    if sku_personal.is_pooled(h.get("category")):
+        return sku_personal.LABEL
     return str(h.get("category") or h.get("experiment_id") or "").replace("_", " ")
 
 
@@ -33,6 +37,12 @@ def text(h: dict) -> tuple[str, str] | None:
         label = DECISIONS.get(h.get("decision"), h.get("decision") or "")
         return (f"Evaluasi tahap {stage} {h.get('experiment_id')}: efek bersih {_rp(h.get('theta_H_net') or 0)} "
                 f"per member prioritas, {label}"), TONES.get(h.get("decision"), "info")
+    if e == "LADDER_VOUCHER":
+        return (f"Voucher langkah 2 {h.get('experiment_id')} cohort {h.get('cohort')}: {int(h.get('vouchers') or 0):,} member "
+                f"belum kembali, {int(h.get('returned') or 0):,} sudah kembali setelah pesan").replace(",", "."), "info"
+    if e == "PROJECTION":
+        return (f"Proyeksi bila {h.get('experiment_id')} diteruskan setahun: margin bersih {_rp(h.get('conservative_rp') or 0)} "
+                f"(hati-hati) s.d. {_rp(h.get('estimate_rp') or 0)} (taksiran)"), "info"
     if e == "DECISION":
         return f"Keputusan {h.get('experiment_id')}: {DECISIONS.get(h.get('decision'), h.get('decision'))}", \
             TONES.get(h.get("decision"), "info")

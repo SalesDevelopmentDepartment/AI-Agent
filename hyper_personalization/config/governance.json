@@ -27,6 +27,9 @@
     "psi_warning": 0.1,
     "psi_alert": 0.25
   },
+  "materiality": {
+    "min_annual_net_rp": null
+  },
   "exposure": {
     "max_delivery_failure_rate": 0.2,
     "min_known_vouchers": 30
@@ -42,7 +45,12 @@
   },
   "winback": {
     "assumed_max_lift": 0.3,
-    "max_discount_rp": 25000,
+    "max_discount_rp": 50000,
+    "voucher_share_of_6m_margin": 0.1,
+    "min_voucher_rp": 5000,
+    "ladder_days": 10,
+    "budget_per_cycle_rp": null,
+    "reactivation_days": 60,
     "allowed_discount_pct": [
       10,
       15
