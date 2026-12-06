@@ -27,7 +27,11 @@ Remove-Item Env:HP_HMAC_SECRET -ErrorAction SilentlyContinue
 $env:UV_LINK_MODE = "copy"
 
 if (-not $Scenario.Count) {
-    $Scenario = @((Get-Content "config\simulation.json" -Raw | ConvertFrom-Json).scenarios.PSObject.Properties.Name)
+    $all = (Get-Content "config\simulation.json" -Raw | ConvertFrom-Json).scenarios.PSObject.Properties
+    $i = 0
+    $Scenario = @($all | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = [double]$_.Value.adoption_factor; Index = $i++ } } |
+        Sort-Object @{ Expression = "Weight"; Descending = $true }, @{ Expression = "Index"; Descending = $false } |
+        ForEach-Object { $_.Name })
 }
 $logs = "outputs\ops\sim_world_$(Get-Date -Format yyyyMMdd_HHmm)"
 New-Item -ItemType Directory -Force $logs | Out-Null
@@ -40,19 +44,25 @@ if ($LASTEXITCODE -ne 0) { throw "Persiapan data gagal, lihat $logs\00_data.log"
 
 $ok = @()
 $failed = @()
-for ($i = 0; $i -lt $Scenario.Count; $i += $Parallel) {
-    $batch = $Scenario[$i..([Math]::Min($i + $Parallel, $Scenario.Count) - 1)]
-    $procs = @{}
-    foreach ($n in $batch) {
+$waiting = New-Object System.Collections.Queue
+foreach ($n in $Scenario) { $waiting.Enqueue($n) }
+$running = @{}
+while ($waiting.Count -or $running.Count) {
+    while ($waiting.Count -and $running.Count -lt $Parallel) {
+        $n = $waiting.Dequeue()
         Write-Host "Mulai skenario $n $(Get-Date -Format HH:mm)" -ForegroundColor Cyan
-        $procs[$n] = Start-Process uv -ArgumentList ($common + @("--scenario", $n, "--reuse-data")) -NoNewWindow -PassThru `
+        $running[$n] = Start-Process uv -ArgumentList ($common + @("--scenario", $n, "--reuse-data")) -NoNewWindow -PassThru `
             -RedirectStandardOutput "$logs\$n.log" -RedirectStandardError "$logs\$n.err.log"
-        $null = $procs[$n].Handle
+        $null = $running[$n].Handle
     }
-    foreach ($n in $batch) {
-        $procs[$n].WaitForExit()
-        if ($procs[$n].ExitCode -eq 0) { $ok += $n; Write-Host "Selesai $n $(Get-Date -Format HH:mm)" -ForegroundColor Green }
-        else { $failed += $n; Write-Host "Gagal $n (exit $($procs[$n].ExitCode)), lihat $logs\$n.err.log" -ForegroundColor Red }
+    Start-Sleep -Seconds 15
+    foreach ($n in @($running.Keys)) {
+        $p = $running[$n]
+        if (-not $p.HasExited) { continue }
+        $p.WaitForExit()
+        if ($p.ExitCode -eq 0) { $ok += $n; Write-Host "Selesai $n $(Get-Date -Format HH:mm)" -ForegroundColor Green }
+        else { $failed += $n; Write-Host "Gagal $n (exit $($p.ExitCode)), lihat $logs\$n.err.log" -ForegroundColor Red }
+        $running.Remove($n)
     }
 }
 
