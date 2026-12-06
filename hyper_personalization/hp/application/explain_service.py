@@ -5,9 +5,10 @@ import math
 import numpy as np
 import pandas as pd
 
-from hp.application import planning_service
+from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.domain.planning.rules import data_gates, top_categories
+from hp.domain.targeting import sku_personal
 
 REASON_LABELS = {
     "no_marketing_consent": "Tidak ada consent penawaran",
@@ -26,6 +27,10 @@ REASON_LABELS = {
     "already_buys_together": "Sudah sering membeli kedua kategori dalam satu transaksi",
     "nba_other_action": "Dialokasikan NBA ke mesin aksi lain pada periode ini",
     "not_regular_buyer": "Belum pembeli rutin kategori ini",
+    sku_personal.NO_FAVORITE: "Belum punya SKU favorit (kurang dari 3 hari beli SKU yang sama)",
+    sku_personal.NOT_OVERDUE: "SKU favorit belum telat dari jadwal belinya",
+    sku_personal.STORE_LACKS: "Toko utama tidak menjual SKU favoritnya",
+    sku_personal.MARGIN_FLOOR: "Margin SKU favorit tidak cukup untuk diskon",
 }
 
 
@@ -51,7 +56,8 @@ def to_builtin(o):
 def overview(ds: dict, lines: pd.DataFrame, info: dict, as_of, cfg: dict, gov: dict, secret: bytes) -> dict:
     as_of = pd.Timestamp(as_of)
     cats = top_categories(lines, as_of, 1)
-    ref = dict(cfg, offer=dict(cfg["offer"], category=cats[0] if cats else cfg["offer"]["category"]))
+    first = sku_personal.CATEGORY if sku_personal.is_sku(cfg) else (cats[0] if cats else cfg["offer"]["category"])
+    ref = dict(cfg, offer=dict(cfg["offer"], category=first))
     scored, meta = build_targeting(ds, lines, ref, as_of, secret)
     reasons = scored.loc[~scored["eligible"], "ineligible_reason"].value_counts()
     population = "Member app aktif (populasi kanal)" if info.get("population") == "app_members" else "Member dalam data"
@@ -89,7 +95,7 @@ def plan(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, secret
          excluded: dict | None = None, info: dict | None = None) -> dict:
     ident = (info or {}).get("identity_share_sales")
     fails = data_gates(info or {"share_sales_cogs_imputed": 0.0}, ident if ident is not None else 1.0, gov)
-    result = planning_service.plan_cycle(ds, lines, base_cfg, gov, as_of, secret, excluded or {}, fails)
+    result = planner_for(base_cfg).plan_cycle(ds, lines, base_cfg, gov, as_of, secret, excluded or {}, fails)
     out = {"status": result["status"], "reasons": result.get("reasons", []), "category": result.get("category"),
            "rationale": result.get("rationale"), "outcome_days": result.get("outcome_days"),
            "next_start": result.get("next_start"), "face_value_max": result.get("face_value_max"),

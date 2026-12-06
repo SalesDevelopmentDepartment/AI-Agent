@@ -6,7 +6,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
-from hp.application.engine import (bia_tuning, contact_policy, fairness_check, model_registry, payload_hints,
+from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, model_registry, payload_hints,
                                    production)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
@@ -59,6 +59,13 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     u = hmac_uniform(e[unit].astype(str).to_numpy(), ctx.secret, f"{exp_id}|cohort")
     asg["cohort"] = np.where(u < 0.5, 1, 2)
     mapping = pd.DataFrame({"account_id": e["account_id"], "account_pid": asg["account_pid"]})
+    for c in ("sku", "sku_category", "segment"):
+        if c in e:
+            mapping[c] = e[c].astype(str).to_numpy()
+    if "allowance_rp" in e:
+        mapping["allowance_rp"] = e["allowance_rp"].astype(float).round().to_numpy()
+    if "sku" in e and cfg["offer"].get("unit") == "sku":
+        cfg["offer"]["skus"] = sorted(e["sku"].astype(str).unique())
     ctx.storage.write(run, {ASSIGNMENT_FILE: asg, MAPPING_FILE: mapping})
     if ds.get("nba"):
         r = ds["nba"]
@@ -74,7 +81,8 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
                            "plan_dir": run, "post_days": post, "t0_c1": str(as_of.date()),
                            "c1_end": str(c1_end.date()), "t0_c2": None, "c2_end": None,
                            "policy_version": meta["policy_version"], "face_value_max": plan["face_value_max"],
-                           "design_row": plan["design_row"], "rationale": plan["rationale"], "slot": slot}
+                           "design_row": plan["design_row"], "rationale": plan["rationale"], "slot": slot,
+                           "n_target_s1": int(meta["n_selected_s1"])}
     ctx.state["status"] = "RUNNING_STAGE1"
     ctx.state["next_check"] = None
     model_registry.register_launch(ctx, ds, lines, prep_info, as_of, run, scored, plan, cfg, meta["policy_version"])
@@ -104,7 +112,8 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         accounts=ds["accounts"], lines=lines, t0=t0, eval_date=eval_date, face_value_max=a["face_value_max"],
         rationale=a["rationale"], design_row=a["design_row"], bia_half_life=bia["half_life_days"])
     files = bia_tuning.split_holdout(ctx, files)
-    if a["cfg"].get("arms"):
+    stepped = ladder.message_step(ctx, files, cohort, t0)
+    if a["cfg"].get("arms") and not stepped:
         files[contact_policy.PAYLOAD] = arms.split(files[contact_policy.PAYLOAD], a["cfg"]["arms"], ctx.secret,
                                                    a["experiment_id"])
         n = files[contact_policy.PAYLOAD]["arm"].value_counts().to_dict()
@@ -127,7 +136,7 @@ def launch_cohort(ctx: EngineContext, ds, lines, cohort: int, t0, eval_date, run
         files[packs.SUMMARY] += tch.summary_line(pay)
     ctx.storage.write(run, files)
     contact_policy.record_offer(ctx, run, files[contact_policy.PAYLOAD], f"{a['experiment_id']} cohort {cohort}")
-    production.add_spend(ctx, "experiment", len(files[contact_policy.PAYLOAD]), a["face_value_max"])
+    production.add_spend(ctx, "experiment", len(files[contact_policy.PAYLOAD]), 0.0 if stepped else a["face_value_max"])
 
 
 def maybe_launch_cohort2(ctx: EngineContext, ds, lines, as_of) -> dict:

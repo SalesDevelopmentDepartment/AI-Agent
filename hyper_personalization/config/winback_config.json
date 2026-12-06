@@ -15,7 +15,7 @@
   "windows": {
     "pre_days": 56,
     "treatment_days": 14,
-    "post_days": null,
+    "post_days": 90,
     "post_quantile": 0.75,
     "post_min_days": 14,
     "post_max_days": 56
@@ -26,7 +26,8 @@
     "require_push_reachable": false,
     "min_trips_365": 4,
     "min_lapse_days": 30,
-    "max_lapse_days": 180
+    "max_lapse_days": 180,
+    "min_lapse_ratio": 1.5
   },
   "targeting": {
     "policy_name": "WB-v1",
@@ -89,8 +90,5 @@
     "max_stockout_increase_test_skus": null,
     "max_opt_out_rate_diff": null,
     "max_complaint_rate_diff": null
-  },
-  "arms": {
-    "message_only": 0.3
   }
 }

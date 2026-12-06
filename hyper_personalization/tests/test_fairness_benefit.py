@@ -16,6 +16,7 @@ from hp.interfaces.web.assurance_view import assurance
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = json.loads((ROOT / "config/pilot_config.json").read_text(encoding="utf-8"))
+BASE["offer"]["unit"] = "category"
 GOV = {**json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8")), "min_plausible_effect_to_mde": 0.0}
 
 

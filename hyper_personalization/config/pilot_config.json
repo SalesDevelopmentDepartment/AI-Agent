@@ -3,6 +3,7 @@
   "randomization_unit": "household_id",
   "offer": {
     "category": "coffee",
+    "unit": "sku",
     "skus": null,
     "discount_pct": null,
     "max_units_per_voucher": 2,
@@ -23,7 +24,9 @@
     "require_app_active": true,
     "require_push_reachable": false,
     "min_trips_365": 4,
-    "active_recency_days": 60
+    "active_recency_days": 60,
+    "min_sku_days": 3,
+    "min_overdue_ratio": 1.0
   },
   "targeting": {
     "policy_name": "TP-v1",

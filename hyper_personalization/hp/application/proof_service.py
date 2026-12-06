@@ -29,7 +29,7 @@ def starts(lines: pd.DataFrame, treatment_days: int, every_days: int, n: int) ->
     return sorted(last - pd.Timedelta(days=every_days * i) for i in range(n))
 
 
-def _pay(ids: pd.Series, cfg: dict, exp_id: str, t0, days: int) -> pd.DataFrame:
+def _pay(ids: pd.Series, cfg: dict, exp_id: str, t0, days: int, skus: pd.DataFrame | None = None) -> pd.DataFrame:
     t0 = pd.Timestamp(t0)
     o = cfg["offer"]
     out = pd.DataFrame({"account_id": ids.astype(str).to_numpy(),
@@ -37,6 +37,10 @@ def _pay(ids: pd.Series, cfg: dict, exp_id: str, t0, days: int) -> pd.DataFrame:
                         "experiment_id": exp_id, "category": o["category"], "discount_pct": float(o["discount_pct"]),
                         "max_units": o["max_units_per_voucher"], "valid_from": str(t0.date()),
                         "valid_to": str((t0 + pd.Timedelta(days=days - 1)).date())})
+    if skus is not None:
+        s = skus.set_index(skus["account_id"].astype(str))
+        out["sku"] = out["account_id"].map(s["sku"].astype(str)).to_numpy()
+        out["category"] = out["account_id"].map(s["sku_category"].astype(str)).to_numpy()
     if o.get("max_discount_rp"):
         out["max_discount_rp"] = float(o["max_discount_rp"])
     for k in ("bundle_with", "benefit"):
@@ -86,9 +90,10 @@ def prepare_start(ds, lines, base_cfg, gov, secret: bytes, t0) -> dict:
     end = lines["date"].max() + pd.Timedelta(days=1)
     real = {c: build_outcomes(lines, asg[asg["cohort"] == c], cfg, t, post, secret).reset_index(drop=True)
             for c, t in ((1, t0), (2, t0_c2))}
-    v_all = members.voucher_frame(_pay(asg["account_id"], cfg, exp_id, t0, T), lines, end)
+    skus = e[["account_id", "sku", "sku_category"]] if "sku" in e else None
+    v_all = members.voucher_frame(_pay(asg["account_id"], cfg, exp_id, t0, T, skus), lines, end)
     c2 = asg.loc[asg["cohort"] == 2, "account_id"]
-    v_c2 = members.voucher_frame(_pay(c2, cfg, exp_id, t0_c2, T), lines, end)
+    v_c2 = members.voucher_frame(_pay(c2, cfg, exp_id, t0_c2, T, skus), lines, end)
     return {"t0": str(t0.date()), "status": "GO", "category": plan["category"], "cfg": cfg, "asg": asg,
             "real": real, "v_all": v_all, "v_c2": v_c2, "post_days": post, "treatment_days": T,
             "t0_c2": t0_c2, "c1_end": t0_c2, "c2_end": t0_c2 + pd.Timedelta(days=T + post),

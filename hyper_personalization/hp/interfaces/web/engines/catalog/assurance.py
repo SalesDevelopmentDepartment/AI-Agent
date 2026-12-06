@@ -15,7 +15,9 @@ MODULES = [
         flow=[("Rancang", "MDE, power, alokasi."), ("Acak", "Berstrata, HMAC."), ("Estimasi", "CUPED per strata."), ("Putuskan", "Aturan terkunci.")],
         source=["Dokumen §9.3", "Kesepakatan: metodologi eksperimen terkunci setelah diskusi"],
         built=["Randomisasi berstrata dan HMAC", "CUPED per strata", "O'Brien-Fleming 2 tahap dan gatekeeping", "Aturan keputusan termasuk batas efek minimum",
-               "Replay hari demi hari pada data historis tanpa eksekusi, dengan opsi efek simulasi (uv run hp replay)"],
+               "Replay hari demi hari pada data historis tanpa eksekusi, dengan opsi efek simulasi (uv run hp replay)",
+               "Proyeksi uang setahun bila diteruskan (batas bawah CI, taksiran, batas atas) di laporan evaluasi; "
+               "scale-up ditolak (STOP_IMMATERIAL) bila proyeksi hati-hati di bawah governance materiality.min_annual_net_rp"],
     ),
     module(
         "governance", "GOV", "Governance & Audit Trail", L, 1, "built",

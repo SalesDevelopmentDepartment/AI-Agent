@@ -9,6 +9,7 @@ from hp.application import winback_planning
 from hp.application.dataset_service import account_profile, build_targeting
 from hp.application.explain_service import REASON_LABELS, to_builtin
 from hp.domain.planning.rules import data_gates
+from hp.domain.winback import segments
 from hp.domain.winback.policy import STILL_ACTIVE
 
 RECENCY_BINS = [(30, 59), (60, 89), (90, 119), (120, 149), (150, 180)]
@@ -19,6 +20,8 @@ def _labels(cfg: dict) -> dict:
     out = {k: v for k, v in REASON_LABELS.items() if k != "home_store_lacks_offer_sku"}
     out["inactive_recently"] = f"Tidak datang lebih dari {e['max_lapse_days']} hari (sudah hilang)"
     out[STILL_ACTIVE] = f"Masih aktif: kunjungan terakhir kurang dari {e['min_lapse_days']} hari"
+    if e.get("min_lapse_ratio") is not None:
+        out[segments.NOT_LAPSED] = f"Masih dalam irama kunjungannya (rasio jeda < {e['min_lapse_ratio']}x)"
     return out
 
 

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.domain.offer.payloads import offer_payload, store_stock_plan
+from hp.domain.offer.payloads import offer_payload, sku_stock_plan, store_stock_plan
 from hp.domain.recommendation.buy_it_again import recommend
 from hp.domain.winback.policy import is_all
 
@@ -18,17 +18,27 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
     bia = recommend(lines, t0, k=10, half_life_days=bia_half_life)
     bia = bia[bia["account_id"].isin(set(experiment_accounts["account_id"]))]
     basket = is_all(offer["category"])
-    stock = pd.DataFrame(columns=["store_id", "vouchers"]) if basket else store_stock_plan(
-        recipients, accounts, lines, offer["category"], t0, w["treatment_days"], offer["max_units_per_voucher"])
+    personal = offer.get("unit") == "sku" and "sku" in pay
+    if personal:
+        stock = sku_stock_plan(pay, accounts, lines, t0, w["treatment_days"], offer["max_units_per_voucher"])
+    elif basket:
+        stock = pd.DataFrame(columns=["store_id", "vouchers"])
+    else:
+        stock = store_stock_plan(recipients, accounts, lines, offer["category"], t0, w["treatment_days"],
+                                 offer["max_units_per_voucher"])
     liability = len(pay) * face_value_max
     fin = {"experiment_id": exp_id, "cohort": cohort, "vouchers": len(pay),
            "max_discount_liability_rp": round(liability), "funding_source": offer.get("funding_source", "retailer"),
            "voucher_valid": [pay["valid_from"].min() if len(pay) else None, pay["valid_to"].max() if len(pay) else None],
            "evaluation_date": str(pd.Timestamp(eval_date).date())}
-    tight = [] if basket else stock[stock["required_cover_vs_baseline"] > 1.5]["store_id"].tolist()
+    tight = [] if basket else sorted(set(stock.loc[stock["required_cover_vs_baseline"] > 1.5, "store_id"].astype(str)))
     cap = f"maks potongan Rp{offer['max_discount_rp']:,.0f}" if offer.get("max_discount_rp") else         f"maks {offer['max_units_per_voucher']} unit"
     what = (f"- Voucher belanja semua kategori | diskon {offer['discount_pct']}% | {cap}, sekali pakai" if basket else
             f"- Kategori: {offer['category']} | diskon {offer['discount_pct']}% | {cap}, sekali pakai")
+    if personal:
+        what = (f"- Voucher SKU personal: 1 SKU yang paling sering dibeli tiap member (kolom `sku` di payload), "
+                f"hanya untuk member yang sedang telat dari jadwal beli SKU itu | diskon {offer['discount_pct']}% | "
+                f"{cap}, sekali pakai | {pay['sku'].nunique():,} SKU berbeda")
     if offer.get("benefit") == "points":
         what = (f"- Poin {offer['discount_pct']}% dari belanja kategori {offer['category']} (bukan diskon; poin dicatat "
                 f"di akun loyalty), {cap}, sekali pakai")
@@ -41,6 +51,7 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
         what += f" | berlaku hanya bila dibeli bersama kategori {offer['bundle_with']} dalam satu transaksi"
     stock_line = ("- **Store Ops**: tidak ada rencana stok khusus; voucher berlaku untuk semua kategori." if basket else
                   "- **Store Ops**: siapkan stok sesuai `store_ops__stock_plan.csv`"
+                  + (" (per toko x SKU)" if personal else "")
                   + (f"; toko dengan kebutuhan > 1,5x baseline: {', '.join(tight)}" if tight else "") + ".")
     md = [f"# Keputusan mesin: LAUNCH {exp_id} cohort {cohort}", "",
           f"**Alasan:** {rationale}", "",

@@ -44,5 +44,6 @@ class EngineContext:
     def assignment(self) -> tuple[pd.DataFrame, pd.DataFrame]:
         run = self.active["plan_dir"]
         asg = self.storage.read_frame(run, ASSIGNMENT_FILE)
-        mp = self.storage.read_frame(run, MAPPING_FILE, dtype={"account_id": "string"})
+        mp = self.storage.read_frame(run, MAPPING_FILE, dtype={"account_id": "string", "sku": "string",
+                                                               "sku_category": "string"})
         return asg, mp

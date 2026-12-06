@@ -21,20 +21,21 @@ Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 11.
 | Bergantung pada | C36 Customer 360 & Identitas, RDY Data Readiness Gate, AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian, EXP Mesin Eksperimen |
 | Dipakai oleh | LOY Benefit Non-Harga (Poin Loyalty), SUP Promo Dibiayai Supplier, NBA Next Best Action, APP Aktivasi In-App, STO Insight Toko untuk Store Ops, FAI Fairness Monitor |
 
-**Pertanyaan bisnis:** Kategori apa yang layak dipromosikan, kepada member mana, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?
+**Pertanyaan bisnis:** SKU apa yang layak didorong untuk tiap member, kapan, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?
 
-Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo hanya diteruskan jika terbukti menambah kontribusi bersih.
+Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat member sedang telat dari jadwal beli SKU itu. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.
 
 **Alur kerja**
 
 1. **Data**: Transaksi member dipetakan ke identitas (kartu atau nomor HP).
 2. **Audiens**: Member yang dapat dijangkau dan memenuhi syarat aktivitas.
-3. **Targeting**: Member dengan afinitas tinggi yang sudah melewati siklus beli biasanya.
-4. **Kategori**: Margin, level diskon aman, dan statistik historis per departemen.
-5. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
-6. **Keputusan**: Kategori, diskon, dan desain eksperimen terpilih.
-7. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
-8. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
+3. **SKU favorit**: SKU yang paling sering dibeli tiap member (hari beli terbanyak, minimal 3 hari dalam 12 bulan).
+4. **Telat**: Voucher hanya untuk member yang sudah melewati jadwal beli SKU favoritnya; yang masih tepat waktu tidak diberi.
+5. **Diskon**: Tingkat diskon terkecil yang menjaga margin floor dihitung dari margin SKU itu sendiri.
+6. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
+7. **Keputusan**: Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan.
+8. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
+9. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
 
 **Data yang dibutuhkan**
 
@@ -44,8 +45,8 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 
 **Keluaran**
 
-- Daftar voucher untuk App
-- Rencana stok per toko
+- Daftar voucher per member berisi 1 SKU untuk App
+- Rencana stok per toko x SKU
 - Eksposur diskon untuk Finance
 - Ringkasan keputusan untuk manajemen
 
@@ -59,6 +60,7 @@ Merancang dan menilai promo diskon personal sebagai eksperimen terkontrol. Promo
 - Pembuktian untuk manajemen (uv run hp sim-proof): mesin dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada empat skenario, ketepatan keputusan, dan uji deteksi pada data nyata
 - Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL
 - Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun tidak mencapai MDE) tidak diluncurkan
+- Voucher SKU personal (offer.unit sku): 1 SKU favorit per member, hanya saat telat dari jadwal belinya, diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU
 
 **Menunggu pihak luar**
 
@@ -226,6 +228,10 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 - Laporan pembuktian sim-proof: WBK dibandingkan dengan promo massal, acak, dan bertarget tanpa uji pada populasi member yang mulai menjauh
 - Halaman mesin di UI: ringkasan keputusan, audiens yang mulai menjauh, evaluasi tingkat diskon dengan batas atas, dan riwayat
 - Lengan pesan tanpa voucher untuk 30% penerima (config arms), dibandingkan dengan voucher dan kontrol di laporan evaluasi
+- Kelompok member: nilai 12 bulan (tinggi/sedang/rendah) x kedalaman menghilang terhadap irama sendiri (awal 1,5-3x, jauh 3-6x, sangat jauh >6x)
+- Bertahap: pesan tanpa voucher ke semua penerima, voucher setelah ladder_days hanya untuk yang belum kembali; nilai voucher maks. = voucher_share_of_6m_margin x perkiraan margin 6 bulan member, dibatasi max_discount_rp, di bawah min_voucher_rp cukup pesan, anggaran per siklus budget_per_cycle_rp
+- Diukur dengan margin bersih 90 hari dan kunjungan kedua dalam 60 hari; laporan subsidi silang per kelompok, kelompok yang jelas rugi dikeluarkan dari rollout produksi
+- Rollout produksi juga bertahap (pesan lalu voucher untuk yang belum kembali); voucher langkah 2 masuk pemantauan funnel dan berlaku tepat pada hari ke-ladder_days
 
 **Menunggu pihak luar**
 
