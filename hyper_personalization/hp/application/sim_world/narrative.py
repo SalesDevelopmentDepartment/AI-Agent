@@ -3,20 +3,27 @@ from __future__ import annotations
 from hp.domain.simulation.truth import PROGRAMS
 from hp.domain.targeting import new_product, sku_personal
 
-DECISIONS = {"SCALE_UP_CONTROLLED": "diperbesar bertahap", "STOP_EARLY_EFFICACY": "terbukti efektif lebih awal",
-             "STOP_NEGLIGIBLE": "dihentikan karena efeknya terlalu kecil",
-             "STOP_NEGATIVE": "dihentikan karena merugikan",
-             "STOP_IMMATERIAL": "terbukti untung tetapi uangnya di bawah batas layak, tidak diperluas", "STOP_EARLY_HARM": "dihentikan lebih awal karena merugikan",
-             "CONTINUE_TO_NEXT_STAGE": "dilanjutkan ke tahap 2", "CONTINUE": "dilanjutkan",
-             "UNDERPOWERED": "data belum cukup untuk memutuskan"}
-VERDICTS = {"INCONCLUSIVE": "belum dapat disimpulkan", "POSITIVE": "masih menguntungkan", "NEGATIVE": "merugikan",
-            "CONFIRMED": "masih menguntungkan", "HARMFUL": "merugikan"}
+DECISIONS = {"SCALE_UP_CONTROLLED": "Diperluas", "STOP_EARLY_EFFICACY": "Efektif",
+             "STOP_NEGLIGIBLE": "Tidak signifikan", "STOP_NEGATIVE": "Merugi",
+             "STOP_IMMATERIAL": "Efektif, di bawah ambang", "STOP_EARLY_HARM": "Dihentikan dini",
+             "CONTINUE_TO_NEXT_STAGE": "Lanjut gelombang 2", "CONTINUE": "Lanjut",
+             "UNDERPOWERED": "Data kurang", "REDESIGN_BELOW_HURDLE": "Rancang ulang",
+             "SUSPEND_GUARDRAIL": "Ditangguhkan"}
+VERDICTS = {"INCONCLUSIVE": "Belum konklusif", "POSITIVE": "Untung", "NEGATIVE": "Merugi",
+            "CONFIRMED": "Untung", "HARMFUL": "Merugi"}
 TONES = {"SCALE_UP_CONTROLLED": "good", "STOP_EARLY_EFFICACY": "good", "STOP_NEGLIGIBLE": "warn",
          "STOP_NEGATIVE": "bad", "STOP_EARLY_HARM": "bad", "STOP_IMMATERIAL": "warn"}
+WAIT = (("Ramadan", "Ditunda · Ramadan"), ("sedang berjalan di produksi", "Siaga · produksi berjalan atau dihentikan"),
+        ("layak diuji", "Siaga · tidak ada kandidat layak"), ("pasangan", "Siaga · tidak ada pasangan kategori"))
 
 
 def _rp(v) -> str:
-    return f"Rp{float(v):,.0f}".replace(",", ".")
+    v = float(v)
+    return ("−" if v < 0 else "") + f"Rp{abs(v):,.0f}".replace(",", ".")
+
+
+def _n(v) -> str:
+    return f"{int(v or 0):,}".replace(",", ".")
 
 
 def _cat(h: dict) -> str:
@@ -27,49 +34,55 @@ def _cat(h: dict) -> str:
     return str(h.get("category") or h.get("experiment_id") or "").replace("_", " ")
 
 
+def _wait(h: dict) -> str:
+    reason = "; ".join(h.get("reasons") or [])
+    for key, label in WAIT:
+        if key in reason:
+            return label
+    return f"Siaga · {reason}" if reason else "Siaga · tidak ada kandidat layak"
+
+
 def text(h: dict) -> tuple[str, str] | None:
     e = h.get("event")
+    exp = h.get("experiment_id")
     if e == "LAUNCH":
-        disc = f" diskon {h['discount_pct']}%" if h.get("discount_pct") else ""
-        return f"Meluncurkan uji {_cat(h)}{disc} ke {int(h.get('n_accounts') or 0):,} member".replace(",", "."), "info"
+        disc = f" · {h['discount_pct']}%" if h.get("discount_pct") else ""
+        return f"Uji dimulai · {_cat(h)}{disc} · {_n(h.get('n_accounts'))} member", "info"
     if e == "LAUNCH_COHORT2":
-        return f"Mengirim gelombang kedua {h.get('experiment_id')}", "info"
+        return f"Gelombang 2 dikirim · {exp}", "info"
     if e in ("EVALUATE_STAGE1", "EVALUATE_STAGE2"):
-        stage = e[-1]
         label = DECISIONS.get(h.get("decision"), h.get("decision") or "")
-        return (f"Evaluasi tahap {stage} {h.get('experiment_id')}: efek bersih {_rp(h.get('theta_H_net') or 0)} "
-                f"per member prioritas, {label}"), TONES.get(h.get("decision"), "info")
+        return (f"Evaluasi {e[-1]} · {exp} · {_rp(h.get('theta_H_net') or 0)}/member · {label}",
+                TONES.get(h.get("decision"), "info"))
     if e == "LADDER_VOUCHER":
-        return (f"Voucher langkah 2 {h.get('experiment_id')} cohort {h.get('cohort')}: {int(h.get('vouchers') or 0):,} member "
-                f"belum kembali, {int(h.get('returned') or 0):,} sudah kembali setelah pesan").replace(",", "."), "info"
+        return (f"Voucher langkah 2 · {exp} · {_n(h.get('vouchers'))} voucher · "
+                f"{_n(h.get('returned'))} beli tanpa voucher"), "info"
     if e == "PROJECTION":
-        return (f"Proyeksi bila {h.get('experiment_id')} diteruskan setahun: margin bersih {_rp(h.get('conservative_rp') or 0)} "
-                f"(hati-hati) s.d. {_rp(h.get('estimate_rp') or 0)} (taksiran)"), "info"
+        return (f"Proyeksi 12 bulan · {exp} · {_rp(h.get('conservative_rp') or 0)} – "
+                f"{_rp(h.get('estimate_rp') or 0)}"), "info"
+    if e == "ML_EARLY_CHECK":
+        return f"Cek awal fase {h.get('next_phase')} · {exp} · {'Lolos' if h.get('ok') else 'Gagal'}", "info"
     if e == "DECISION":
-        return f"Keputusan {h.get('experiment_id')}: {DECISIONS.get(h.get('decision'), h.get('decision'))}", \
+        return f"Keputusan · {exp} · {DECISIONS.get(h.get('decision'), h.get('decision'))}", \
             TONES.get(h.get("decision"), "info")
     if e == "PRODUCTION_ROLLOUT":
-        n = int(h.get("recipients") or 0)
-        return f"Program terbukti {_cat(h)} dikirim ke {n:,} member baru".replace(",", "."), "good"
+        return f"Rollout produksi · {_cat(h)} · {_n(h.get('recipients'))} member", "good"
     if e == "PRODUCTION_STOP":
-        return f"Program produksi {_cat(h)} dihentikan: {h.get('reason') or 'tidak lagi menguntungkan'}", "warn"
+        return f"Produksi dihentikan · {_cat(h)} · {h.get('reason') or 'tidak lagi untung'}", "warn"
     if e in ("POSTPONE", "NO_GO"):
-        reason = "; ".join(h.get("reasons") or []) or "belum ada kandidat yang dampaknya dapat dibuktikan"
-        return f"Mesin menunggu: {reason}", "muted"
+        return _wait(h), "muted"
     if e == "HOLDOUT_EVAL":
-        v = VERDICTS.get(h.get("verdict"), h.get("verdict") or "")
-        return f"Cek berkala program {_cat(h)} terhadap kelompok holdout: {v}", "info"
+        return f"Cek holdout · {_cat(h)} · {VERDICTS.get(h.get('verdict'), h.get('verdict') or '')}", "info"
     if e == "PORTFOLIO_EVAL":
-        v = VERDICTS.get(h.get("verdict"), h.get("verdict") or "")
-        return f"Evaluasi semua program produksi terhadap global holdout: {v}", "info"
+        return f"Cek holdout portofolio · {VERDICTS.get(h.get('verdict'), h.get('verdict') or '')}", "info"
     if e == "DRIFT_ALERT":
-        return "Pola data member bergeser dari saat model dilatih; mesin menandai untuk dipantau", "warn"
+        return "Drift data terdeteksi", "warn"
     if e in ("GUARDRAIL_STORE_BLOCK", "PRODUCTION_STORE_BLOCK"):
-        return f"Guardrail stok memblokir {len(h.get('stores') or [])} toko", "warn"
+        return f"Guardrail stok · {len(h.get('stores') or [])} toko diblokir", "warn"
     if e == "CONTACT_CAP_BREACH":
-        return "Batas kontak member terlampaui dan ditahan", "warn"
+        return "Batas kontak tercapai", "warn"
     if e and e.startswith("SUSPEND"):
-        return f"Program dihentikan sementara oleh guardrail: {h.get('reason') or e}", "bad"
+        return f"Ditangguhkan guardrail · {h.get('reason') or e}", "bad"
     return None
 
 

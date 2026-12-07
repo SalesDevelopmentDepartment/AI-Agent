@@ -85,6 +85,6 @@ export function ciRow(r, lo, hi) {
   const span = hi - lo || 1;
   const X = (v) => Math.max(0, Math.min(100, ((v - lo) / span) * 100));
   const rng = r.ci_low !== null && r.ci_high !== null ? `<div class="rng" style="left:${X(r.ci_low)}%;width:${X(r.ci_high) - X(r.ci_low)}%"></div>` : "";
-  const tru = r.true !== null && r.true !== undefined ? `<div class="tru" style="left:${X(r.true)}%" title="Sebenarnya ${esc(rpShort(r.true))}"></div>` : "";
-  return `<div class="ci"><div class="zero" style="left:${X(0)}%"></div>${rng}<div class="est" style="left:${X(r.measured)}%" title="Diukur mesin ${esc(rpShort(r.measured))}"></div>${tru}</div>`;
+  const tru = r.true !== null && r.true !== undefined ? `<div class="tru" style="left:${X(r.true)}%" title="Aktual ${esc(rpShort(r.true))}"></div>` : "";
+  return `<div class="ci"><div class="zero" style="left:${X(0)}%"></div>${rng}<div class="est" style="left:${X(r.measured)}%" title="Estimasi ${esc(rpShort(r.measured))}"></div>${tru}</div>`;
 }
