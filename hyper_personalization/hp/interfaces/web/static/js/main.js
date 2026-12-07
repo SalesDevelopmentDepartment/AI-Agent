@@ -69,7 +69,7 @@ async function route() {
   try {
     if (parts[0] === "sim") {
       const mod = await import("./sim_world/index.js");
-      await mod.render(content, { tab: parts[1], platform: shell.platform, setCrumbs, setEnv, go });
+      await mod.render(content, { tab: parts[1], sub: parts[2], platform: shell.platform, setCrumbs, setEnv, go });
     } else if (parts[0] === "engine" && parts[1]) {
       const meta = shell.platform.engines.find((e) => e.id === parts[1]);
       if (!meta) throw new Error("Mesin tidak dikenal");

@@ -10,6 +10,8 @@ CARD_FILE = "data_science__model_card.md"
 APPROVAL = "Otomatis oleh mesin di dalam batas governance yang ditetapkan manajemen (hash governance tercatat)."
 ROLLBACK = ("Hentikan offer kebijakan ini dan kembali ke kondisi tanpa offer personal untuk kategori ini. "
             "Assignment dan log tetap disimpan untuk audit.")
+EVAL_KEYS = ("projection", "segment_results", "source_results", "habit", "reactivation", "discount_results", "ml",
+             "exposure")
 STATUS = {"SCALE_UP_CONTROLLED": "produksi", "SUSPEND_GUARDRAIL": "dihentikan (guardrail)"}
 
 
@@ -62,6 +64,7 @@ def record_decision(ctx: EngineContext, as_of, run: str, active: dict, code: str
                          "supplier": (active.get("cfg") or {}).get("offer", {}).get("supplier"),
                          "promo_id": (active.get("cfg") or {}).get("offer", {}).get("supplier_promo_id"),
                          "funded_share": (active.get("cfg") or {}).get("offer", {}).get("funded_share")}
+    entry["evaluation"] = {k: active[k] for k in EVAL_KEYS if active.get(k) is not None}
     ctx.storage.write(run, {CARD_FILE: mlops_service.model_card(entry)})
 
 

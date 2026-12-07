@@ -67,6 +67,7 @@ def build(truth: pd.DataFrame, assign: pd.DataFrame, as_of, secret: bytes) -> li
             "score": None if s is None or pd.isna(s.get("targeting_score")) else float(s["targeting_score"]),
             "net_rp": float(g["true_net_rp"].sum()),
             "offers": [{"program": r["code"], "category": r["category"], "discount_pct": float(r["discount_pct"]),
+                        "sku": None if "sku" not in r or pd.isna(r["sku"]) or not str(r["sku"]) else str(r["sku"]),
                         "arm": None if pd.isna(r["arm"]) else str(r["arm"]),
                         "benefit": None if pd.isna(r["benefit"]) else str(r["benefit"]),
                         "channel": str(r["channel"]), "valid_from": _ts(r["valid_from"])[:10],

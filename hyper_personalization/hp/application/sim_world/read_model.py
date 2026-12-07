@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from hp.application.sim_world import journeys, measured, narrative
+from hp.application.sim_world import engine_detail, journeys, measured, narrative
 from hp.domain.simulation import ledger
 from hp.domain.simulation.truth import PROGRAMS
 
@@ -13,7 +13,7 @@ LABEL = "SIMULASI"
 WORLD_FILE = "sim_world.json"
 MEMBERS_FILE = "members.json"
 ROOT = "outputs/sim_world"
-NAMES = {"PRM": "Promosi personal", "WBK": "Win-back", "CMP": "Produk pelengkap", "DSC": "Product discovery",
+NAMES = {"PRM": "Promosi personal", "WBK": "Win-back", "CMP": "Produk baru", "DSC": "Product discovery",
          "BND": "Bundle", "RPL": "Pengingat beli ulang", "LOY": "Poin loyalty", "SUP": "Promo supplier"}
 
 
@@ -64,6 +64,7 @@ def build(roots: dict[str, str], truth: pd.DataFrame, states: dict[str, dict], s
         "projection": projection,
         "timeline": timeline, "events": narrative.events(states),
         "measured": measured.compare(truth, roots, states), "comparison": strategies(proof_dir),
+        "engines": engine_detail.build(roots, states),
     }
     return world, journeys.build(truth, assign, as_of, secret)
 
