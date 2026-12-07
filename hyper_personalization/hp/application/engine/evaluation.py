@@ -7,7 +7,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application.dataset_service import build_outcomes
 from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, launch, model_registry,
-                                   new_product_eval, prm_ml, winback_eval)
+                                   new_product_eval, prm_ml, wbk_ml, winback_eval)
 from hp.application.engine.context import OUTCOME_COLUMNS, OUTCOME_FILE, EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
@@ -73,7 +73,8 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fres
     report += "\n## Dampak per kelompok (fairness)\n\n" + "\n".join(
         fairness_check.benefit(ctx, ds, lines, as_of, run, df, stage)) + "\n"
     report += "\n".join(ladder.summary_md(a) + winback_eval.report(ctx, lines, df, a)
-                        + new_product_eval.report(ctx, lines, df, a) + prm_ml.report(ctx, df, a, lines, stage)) + "\n"
+                        + new_product_eval.report(ctx, lines, df, a) + prm_ml.report(ctx, df, a, lines, stage)
+                        + wbk_ml.report(ctx, df, a, lines, stage)) + "\n"
     if (a.get("ml") or {}).get("early_check"):
         ctx.log(as_of, "ML_EARLY_CHECK", experiment_id=a["experiment_id"],
                 **{k: v for k, v in a["ml"]["early_check"].items() if isinstance(v, (int, float, str, bool))})

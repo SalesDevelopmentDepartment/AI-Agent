@@ -12,14 +12,14 @@ def _reg() -> HistGradientBoostingRegressor:
                                          l2_regularization=1.0, random_state=SEED)
 
 
-def fit(df: pd.DataFrame) -> dict:
+def fit(df: pd.DataFrame, cols: list[str] = FEATURES) -> dict:
     t, c = df[df["z"] == 1], df[df["z"] == 0]
-    return {"treated": _reg().fit(t[FEATURES].to_numpy(float), t["net"].to_numpy(float)),
-            "control": _reg().fit(c[FEATURES].to_numpy(float), c["net"].to_numpy(float))}
+    return {"treated": _reg().fit(t[cols].to_numpy(float), t["net"].to_numpy(float)),
+            "control": _reg().fit(c[cols].to_numpy(float), c["net"].to_numpy(float)), "cols": list(cols)}
 
 
 def predict(model: dict, x: pd.DataFrame) -> np.ndarray:
-    X = x[FEATURES].to_numpy(float)
+    X = x[model.get("cols") or FEATURES].to_numpy(float)
     return model["treated"].predict(X) - model["control"].predict(X)
 
 
@@ -28,7 +28,7 @@ def _effect(g: pd.DataFrame) -> float:
     return float(t.mean() - c.mean()) if len(t) and len(c) else float("nan")
 
 
-def validate(df: pd.DataFrame, fold: np.ndarray, min_per_arm: int) -> dict:
+def validate(df: pd.DataFrame, fold: np.ndarray, min_per_arm: int, cols: list[str] = FEATURES) -> dict:
     n_t, n_c = int((df["z"] == 1).sum()), int((df["z"] == 0).sum())
     if min(n_t, n_c) < int(min_per_arm):
         return {"ok": False, "reason": f"data uji kurang (perlakuan {n_t:,}, kontrol {n_c:,}, minimal {min_per_arm:,})",
@@ -36,7 +36,7 @@ def validate(df: pd.DataFrame, fold: np.ndarray, min_per_arm: int) -> dict:
     pred = np.full(len(df), np.nan)
     for k in (0, 1):
         tr, te = fold != k, fold == k
-        pred[te] = predict(fit(df[tr]), df[te])
+        pred[te] = predict(fit(df[tr], cols), df[te])
     d = df.assign(uplift=pred)
     top = d["uplift"] >= np.nanmedian(pred)
     hi, lo, overall = _effect(d[top]), _effect(d[~top]), _effect(d)

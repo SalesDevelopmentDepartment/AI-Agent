@@ -212,7 +212,7 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 **Alur kerja**
 
 1. **Deteksi**: Hari sejak kunjungan terakhir dibanding jarak kunjungan khas member (30-180 hari).
-2. **Prioritas**: Skor = seberapa lewat jarak kunjungan x nilai kontribusi 12 bulan.
+2. **Prioritas**: Model peluang kembali memilih member yang masih bisa diajak kembali; tanpa model, skor = seberapa lewat jarak kunjungan x nilai kontribusi 12 bulan.
 3. **Penawaran**: Voucher belanja semua kategori, diskon terkecil yang menjaga margin, dengan batas potongan.
 4. **Eksperimen**: Desain dua kohort yang sama dengan PRM; kunci kontak dibagi dengan PRM.
 5. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan kontribusi bersih.
@@ -243,10 +243,14 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 - Bertahap: pesan tanpa voucher ke semua penerima, voucher setelah ladder_days hanya untuk yang belum kembali; nilai voucher maks. = voucher_share_of_6m_margin x perkiraan margin 6 bulan member, dibatasi max_discount_rp, di bawah min_voucher_rp cukup pesan, anggaran per siklus budget_per_cycle_rp
 - Diukur dengan margin bersih 90 hari dan kunjungan kedua dalam 60 hari; laporan subsidi silang per kelompok, kelompok yang jelas rugi dikeluarkan dari rollout produksi
 - Rollout produksi juga bertahap (pesan lalu voucher untuk yang belum kembali); voucher langkah 2 masuk pemantauan funnel dan berlaku tepat pada hari ke-ladder_days
+- Fase 1 ML: HistGradientBoostingClassifier peluang kembali 60 hari tanpa voucher, dilatih dari member App dan sampel non-App, member yang sedang menerima tawaran tidak dipakai sebagai contoh; divalidasi di luar waktu, dipakai bila AUC >= wbk_ml.min_auc; zona p_min-p_max membuang yang pasti kembali dan yang sudah hilang
+- Fase 2 ML: T-learner atas margin bersih dari uji acak WBK yang selesai; Fase 3 ML: Thompson sampling atas 10/15%; perpindahan fase, juara-penantang, dan pengecekan awal sama dengan PRM
+- Fase 1b waktu kirim (survival): tidur sampai member berritme teratur >= wbk_ml.timing.wake_share dan >= wake_min member, tidur lagi bila di bawah sleep_share dua siklus berturut-turut; saat bangun model waktu-kembali dilatih dengan penanda perlakuan, diuji pada challenger_share member melawan aturan 1,5x, dipakai untuk semua member hanya bila batas bawah efeknya melebihi aturan
 
 **Menunggu pihak luar**
 
 - Integrasi App oleh vendor (spesifikasi docs/12)
+- Budget per siklus (winback.budget_per_cycle_rp) dari manajemen
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 

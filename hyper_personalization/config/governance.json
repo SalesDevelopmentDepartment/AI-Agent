@@ -195,5 +195,37 @@
     "max_weight_step": 0.25,
     "holdout_share": 0.3
   },
-  "bia_holdout_share": 0.1
+  "bia_holdout_share": 0.1,
+  "wbk_ml": {
+    "enabled": true,
+    "horizon_days": 60,
+    "train_origins": 3,
+    "origin_step_days": 28,
+    "max_train_rows": 200000,
+    "min_auc": 0.6,
+    "p_min": 0.1,
+    "p_max": 0.7,
+    "uplift_min_per_arm": 200,
+    "uplift_explore_share": 0.1,
+    "net_clip_quantile": 0.99,
+    "discounts": [10, 15],
+    "bandit_floor": 0.1,
+    "bandit_rounds": 3,
+    "challenger_share": 0.2,
+    "timing": {
+      "enabled": true,
+      "wake_share": 0.1,
+      "wake_min": 500,
+      "sleep_share": 0.07,
+      "sleep_cycles": 2,
+      "cv_max": 0.5,
+      "min_gaps": 5,
+      "period_days": 14,
+      "origins": 8,
+      "step_days": 14,
+      "drop_ratio": 0.5,
+      "min_auc": 0.6,
+      "challenger_share": 0.2
+    }
+  }
 }

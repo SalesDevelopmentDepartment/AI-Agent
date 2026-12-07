@@ -15,7 +15,7 @@ from hp.infrastructure.synthetic import generator as synthetic
 ROOT = Path(__file__).resolve().parents[1]
 WB = json.loads((ROOT / "config/winback_config.json").read_text(encoding="utf-8"))
 BASE = json.loads((ROOT / "config/pilot_config.json").read_text(encoding="utf-8"))
-GOV = json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8"))
+GOV = {**json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8")), "wbk_ml": {"enabled": False}}
 LOOSE = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False}
 AS_OF = pd.Timestamp("2026-06-01")
 R = arbitration.DEFAULTS
