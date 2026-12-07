@@ -95,7 +95,7 @@ def test_engine_routes_dispatch_and_errors(base):
 
 def test_static_and_spa_fallback(base):
     code, body = _get(base + "/engine/promotion")
-    assert code == 200 and b"PEPITO Decision Intelligence" in body
+    assert code == 200 and b"Pepito Member Hub" in body
     assert _get(base + "/static/js/main.js")[0] == 200
     assert _get(base + "/static/nope.js")[0] == 404
 

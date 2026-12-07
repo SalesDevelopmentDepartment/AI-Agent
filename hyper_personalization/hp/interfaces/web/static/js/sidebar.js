@@ -46,7 +46,7 @@ export function render(side, p, route, owner, onOwner) {
   };
   const chip = (m) => `<button class="own-f ${m ? `own-${m.no}` : ""} ${who === (m ? m.name : "") ? "on" : ""}" data-owner="${m ? esc(m.name) : ""}">${esc(m ? m.name.split(" ")[0] : "Semua")}<b>${p.engines.filter((e) => !m || e.progress?.owner === m.name).length}</b></button>`;
   const promo = p.engines.find((e) => e.id === "promotion" && e.live);
-  side.innerHTML = `<div class="logo" onclick="location.hash='#/'"><div class="mark">PDI</div><div><b>Decision Intelligence</b><small>PEPITO · Internal</small></div></div>
+  side.innerHTML = `<div class="logo" onclick="location.hash='#/'"><div class="mark">PMH</div><div><b>Member Hub</b><small>Pepito · Internal</small></div></div>
     <nav>
       <a class="item ${!area ? "active" : ""}" href="#/">${icon("home", "")}<span class="name">Beranda</span></a>
       ${p.sim_world ? `<a class="item ${area === "ringkasan" ? "active" : ""}" href="#/ringkasan/uang">${icon("play", "")}<span class="name">Ringkasan</span></a>

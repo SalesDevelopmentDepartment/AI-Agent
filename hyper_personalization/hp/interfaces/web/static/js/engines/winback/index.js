@@ -25,7 +25,7 @@ function waiting(root, st) {
 export async function render(root, ctx) {
   const tab = TABS.find((t) => t[0] === ctx.tab) || TABS[0];
   const meta = ctx.meta;
-  ctx.setCrumbs(["Decision Intelligence", meta.name, tab[1]]);
+  ctx.setCrumbs(["Member Hub", meta.name, tab[1]]);
   let st;
   try { st = await api(BASE + "status"); } catch (e) { root.innerHTML = errorBox(e); return; }
   const consent = st.assume_app_consent ? `<span class="pill warn" title="Menunggu konfirmasi legal">Consent diasumsikan dari aktivasi app</span>` : "";

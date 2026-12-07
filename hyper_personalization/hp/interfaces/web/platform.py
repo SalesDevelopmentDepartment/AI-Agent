@@ -4,7 +4,7 @@ from hp.interfaces.web.engines import catalog
 from hp.interfaces.web.program_doc import module_markdown, overview_markdown
 from hp.interfaces.web.progress import build, editor_ips, load_team
 
-PLATFORM_NAME = "PEPITO Decision Intelligence"
+PLATFORM_NAME = "Pepito Member Hub"
 
 
 class Platform:

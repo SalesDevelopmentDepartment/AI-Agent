@@ -27,7 +27,7 @@ export async function render(root, ctx) {
   clearTimeout(timer);
   const key = PAGES[ctx.parts[1]] ? ctx.parts[1] : "uang";
   const label = (SUMMARY.find((s) => s[0] === key) || [key, key])[1];
-  ctx.setCrumbs(["Decision Intelligence", "Ringkasan", label]);
+  ctx.setCrumbs(["Member Hub", "Ringkasan", label]);
   document.body.classList.toggle("present", presenting());
   if (ctx.source === REAL) {
     root.innerHTML = `<div class="card" style="max-width:640px"><div class="card-h"><h3>Ringkasan</h3></div>

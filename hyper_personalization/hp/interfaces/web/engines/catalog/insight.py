@@ -69,7 +69,7 @@ MODULES = [
         outputs=["Ringkasan eksekutif per siklus", "Nilai tambah kumulatif vs holdout"],
         flow=[("Kumpulkan", "Hasil semua eksperimen."), ("Bandingkan", "Produksi vs global holdout."), ("Laporkan", "Nilai tambah bersih.")],
         source=["Dokumen §2.11 Executive Management, §9.2 business KPIs"],
-        built=["Ringkasan keputusan per siklus untuk manajemen", "Platform Decision Intelligence ini",
+        built=["Ringkasan keputusan per siklus untuk manajemen", "Platform Pepito Member Hub ini",
                "Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, "
                "dengan batas bawah CI untuk business case",
                "Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, "
