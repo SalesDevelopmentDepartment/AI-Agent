@@ -81,5 +81,6 @@ def build(roots: dict[str, str], states: dict[str, dict]) -> dict:
         out[PROGRAMS.get(program, program)] = {
             "program": program, "status": st.get("status"), "active": _active(st.get("active")),
             "experiments": _experiments(st), "production": _production(st), "candidates": candidates(root),
+            "ppi": st.get("ppi") or {},
             "excluded": st.get("excluded") or {}}
     return out

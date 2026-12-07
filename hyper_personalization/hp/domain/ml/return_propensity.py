@@ -75,6 +75,7 @@ def fit(df: pd.DataFrame, cols: list[str] = FEATURES) -> HistGradientBoostingCla
 
 
 def predict(model, x: pd.DataFrame, cols: list[str] = FEATURES) -> np.ndarray:
+    cols = getattr(model, "hp_cols", None) or cols
     return model.predict_proba(x[cols].to_numpy(float))[:, 1]
 
 

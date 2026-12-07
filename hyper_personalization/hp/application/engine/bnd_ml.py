@@ -4,13 +4,14 @@ import json
 
 import pandas as pd
 
-from hp.application import bundle_planning, complement_planning
+from hp.application import bundle_planning, complement_planning, ppi_service
 from hp.application.engine import ml_common as mc
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE, EngineContext
 from hp.application.engine.wbk_ml import treated_fn
 from hp.domain.bundle import policy as bundle
 from hp.domain.experiment.randomization import hmac_uniform
 from hp.domain.ml import bundle_propensity, discount_arms, uplift_model
+from hp.domain.ml import return_propensity as rp
 from hp.domain.ml.bundle_targeting import pair_key
 
 DEFAULTS = {"enabled": True, "horizon_days": 14, "train_origins": 3, "origin_step_days": 28, "max_train_rows": 200000,
@@ -23,7 +24,7 @@ _CACHE: dict = {}
 
 
 def rules(gov: dict, cfg: dict | None = None) -> dict:
-    r = {**DEFAULTS, **(gov.get("bnd_ml") or {})}
+    r = {**DEFAULTS, **(gov.get("bnd_ml") or {}), "ppi": ppi_service.rules(gov)}
     if cfg:
         t = cfg["targeting"]
         r.update({"shrink_k": float(t["interval_shrinkage_k"]), "lookback_days": int(t["affinity_lookback_days"]),
@@ -67,7 +68,7 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
             fr = bundle_propensity.frame(lines, t0, e["anchor"], e["category"], r["shrink_k"], r["lookback_days"])
             y = g.assign(account_id=g["account_id"].astype(str)).drop_duplicates("account_id").set_index("account_id")
             x = fr.reindex(y.index).dropna(subset=["a_interval_shrunk"])
-            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(),
+            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(), t0=str(t0),
                                   net=(y["y"] - y["k"]).reindex(x.index).to_numpy()).dropna(subset=["z", "net"]))
     if not parts:
         return pd.DataFrame(columns=FEATURES + ["z", "net"])
@@ -76,19 +77,17 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
     return df.assign(net=df["net"].clip(df["net"].quantile(1 - q), df["net"].quantile(q)), z=df["z"].astype(int))
 
 
-def pair_model(lines, extra, as_of, anchor: str, comp: str, r: dict, treated) -> tuple:
-    df = bundle_propensity.training(lines, as_of, anchor, comp, r, treated)
+def pair_model(lines, extra, as_of, anchor: str, comp: str, r: dict, treated, products=None) -> tuple:
+    df = ppi_service.enrich(bundle_propensity.training(lines, as_of, anchor, comp, r, treated), lines, products, as_of, r)
     n_app = len(df)
     if extra is not None and len(extra):
-        df = pd.concat([df, bundle_propensity.training(extra, as_of, anchor, comp, r, treated)])
+        more = bundle_propensity.training(extra, as_of, anchor, comp, r, treated)
+        df = pd.concat([df, ppi_service.enrich(more, extra, products, as_of, r)])
         if len(df) > int(r["max_train_rows"]):
             df = df.sample(int(r["max_train_rows"]), random_state=7)
-    val = bundle_propensity.validate(df)
+    model, val = ppi_service.fit_best(df, FEATURES, rp.fit, rp.validate, r)
     val.update({"rows_app": int(n_app), "rows_non_app": int(max(len(df) - n_app, 0))})
-    val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
-    if val.get("ok") and not val["usable"]:
-        val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
-    return (bundle_propensity.fit(df) if val["usable"] else None), val
+    return model, val
 
 
 def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str = "experiment",
@@ -100,11 +99,12 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     extra = ds.get("train_lines")
     pairs = _pairs(ctx, lines, as_of)
     key = (id(lines), len(lines), id(extra), 0 if extra is None else len(extra), str(pd.Timestamp(as_of).date()),
-           tuple(e["experiment_id"] for e in done), cap, tuple(pairs), json.dumps(r, sort_keys=True, default=str))
+           tuple(e["experiment_id"] for e in done), cap, tuple(pairs), json.dumps(r, sort_keys=True, default=str),
+           id(ds.get("products")))
     if key not in _CACHE:
         if len(_CACHE) > 2:
             _CACHE.clear()
-        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap, pairs)
+        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap, pairs, ds.get("products"))
     out = {**ds, "bnd_ml": _CACHE[key]}
     sl = slice_for(ctx, role, r["challenger_share"])
     if sl:
@@ -122,23 +122,23 @@ def _pairs(ctx: EngineContext, lines: pd.DataFrame, as_of) -> list[tuple[str, st
     return out
 
 
-def _build(ctx, lines, as_of, r, done, extra, cap, pairs) -> dict:
+def _build(ctx, lines, as_of, r, done, extra, cap, pairs, products=None) -> dict:
     treated = treated_fn(ctx)
     models = {}
     for a, c in pairs:
-        m, v = pair_model(lines, extra, as_of, a, c, r, treated)
+        m, v = pair_model(lines, extra, as_of, a, c, r, treated, products)
         models[pair_key(a, c)] = {"model": m, "validation": v}
     target = min(mc.target_phase(done), int(cap)) if cap else mc.target_phase(done)
     ok = any(m["model"] is not None for m in models.values())
     info = {"rules": r, "target": target, "pairs": models, "phase": 1 if ok else 0}
     if ok and target >= 2:
-        df = uplift_frame(ctx, lines, done, r)
+        df = ppi_service.enrich_dates(uplift_frame(ctx, lines, done, r), "t0", lines, products, r["ppi"])
         fold = (hmac_uniform(df.index.astype(str).to_numpy(), ctx.secret, "bnd|uplift|fold") < 0.5).astype(int)
-        v = (uplift_model.validate(df, fold, int(r["uplift_min_per_arm"]), FEATURES) if len(df)
-             else {"ok": False, "reason": "belum ada data uji"})
+        cols, v = (ppi_service.uplift_best(df, FEATURES, fold, int(r["uplift_min_per_arm"]), uplift_model) if len(df)
+                   else (FEATURES, {"ok": False, "reason": "belum ada data uji"}))
         info["uplift_validation"] = v
         if v["ok"]:
-            info.update(phase=2, uplift=uplift_model.fit(df, FEATURES), n_uplift=int(len(df)))
+            info.update(phase=2, uplift=uplift_model.fit(df, cols), n_uplift=int(len(df)))
     if info["phase"] == 2 and target >= 3:
         info.update(phase=3, discount_shares=discount_arms.shares(mc.discount_history(done), r["discounts"],
                                                                   r["bandit_floor"]))

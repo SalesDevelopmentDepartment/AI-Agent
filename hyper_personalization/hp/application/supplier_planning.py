@@ -9,6 +9,7 @@ from hp.domain.supplier import sku_promo
 
 NO_PROMO = "Belum ada promo supplier aktif dengan data pendanaan per SKU"
 NO_SKUS = "Promo supplier harus memuat daftar SKU atau kode supplier; promo level kategori tidak dipakai"
+INTERNAL = "kode internal PEPITO PROJECT (produk sendiri), bukan supplier"
 
 
 def active_promos(promos: list[dict], as_of) -> list[dict]:
@@ -50,6 +51,9 @@ def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, 
     rows, plans = [], {}
     for p in usable:
         key = str(p["promo_id"])
+        if sku_promo.is_internal(p):
+            rows.append({"category": key, "supplier": p["supplier"], "promo_id": key, "status": INTERNAL})
+            continue
         t = sku_promo.terms(lines, as_of, p, ds["products"], floor)
         share = sku_promo.funded_share(t)
         row = _sku_row(key, p, t, share)

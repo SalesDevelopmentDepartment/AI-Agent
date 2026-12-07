@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from hp.domain.experiment.randomization import hmac_uniform
+from hp.domain.preference import ppi
 from hp.domain.ml import supplier_propensity, uplift_model
 
 BUYS_ANYWAY = "will_buy_promo_sku_without_offer"
@@ -12,12 +13,13 @@ UPLIFT_NONE = "no_predicted_uplift"
 
 
 def apply(lines: pd.DataFrame, as_of, frame: pd.DataFrame, t: pd.DataFrame, catf: pd.DataFrame, reason: pd.Series,
-          ml: dict, model, secret: bytes, full_gain: float) -> tuple[pd.Series, pd.DataFrame]:
+          ml: dict, model, secret: bytes, full_gain: float,
+          pp: pd.DataFrame | None = None) -> tuple[pd.Series, pd.DataFrame]:
     r = ml["rules"]
     live = frame[frame["reason"] == ""]
     if live.empty:
         return reason, catf
-    x = supplier_propensity.features(lines, live, t, as_of)
+    x = ppi.join(supplier_propensity.features(lines, live, t, as_of), pp)
     p = pd.Series(supplier_propensity.predict(model, x), index=x.index)
     reason = reason.copy()
     reason[p[p > float(r["p_max"])].index] = BUYS_ANYWAY

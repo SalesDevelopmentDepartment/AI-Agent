@@ -203,7 +203,8 @@ def eligibility(accounts: pd.DataFrame, acct_feats: pd.DataFrame, store_sku: pd.
 
 
 def score_frame(chosen: pd.DataFrame, intervals: pd.Series, full_gain_ratio: float) -> pd.DataFrame:
-    df = chosen[["account_id", "sku", "sku_category", "source", "anchor_category", "segment", "affinity"]].copy()
+    keep = ["account_id", "sku", "sku_category", "source", "anchor_category", "segment", "affinity"]
+    df = chosen[keep + [c for c in ("sku_choice",) if c in chosen]].copy()
     df["interval_shrunk"] = df["account_id"].map(intervals.set_axis(intervals.index.astype(str))).to_numpy(float)
     df["overdue_ratio"] = float(full_gain_ratio)
     return df

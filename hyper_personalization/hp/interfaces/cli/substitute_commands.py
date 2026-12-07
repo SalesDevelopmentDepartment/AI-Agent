@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from hp.application import substitute_service
+from hp.application import ppi_service, substitute_service
 from hp.infrastructure.config.json_config import load_config
 from hp.interfaces.cli.common import to_json, write_text
 from hp.interfaces.cli.engine_commands import _common, load_source
@@ -19,8 +19,12 @@ def _inventory(a):
 def cmd_substitutes(a):
     t = time.time()
     ds, lines, _ = load_source(a)
-    alts = substitute_service.recommend(lines, a.as_of, substitute_service.rules(load_config(a.governance)), _inventory(a),
-                                        ds.get("products"))
+    gov = load_config(a.governance)
+    r = substitute_service.rules(gov)
+    p = ppi_service.rules(gov)
+    bt = substitute_service.backtest(lines, a.as_of, r, products=ds.get("products"), ppi=p) if p["enabled"] else {}
+    use = bool((bt.get("ppi") or {}).get("passes"))
+    alts = substitute_service.recommend(lines, a.as_of, r, _inventory(a), ds.get("products"), {**p, "use": use})
     out = Path(a.out) / substitute_service.ALT_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     alts.to_csv(out, index=False)
@@ -30,8 +34,9 @@ def cmd_substitutes(a):
 def cmd_backtest_substitute(a):
     t = time.time()
     ds, lines, _ = load_source(a)
-    res = substitute_service.backtest(lines, a.as_of, substitute_service.rules(load_config(a.governance)),
-                                      products=ds.get("products"))
+    gov = load_config(a.governance)
+    res = substitute_service.backtest(lines, a.as_of, substitute_service.rules(gov), products=ds.get("products"),
+                                      ppi=ppi_service.rules(gov))
     out = Path(a.out)
     write_text(out / substitute_service.RESULT_FILE, to_json(res))
     md = substitute_service.report(res)

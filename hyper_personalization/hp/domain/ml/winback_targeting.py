@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from hp.domain.experiment.randomization import hmac_uniform
+from hp.domain.preference import ppi
 from hp.domain.ml import return_propensity, return_timing, uplift_model
 from hp.domain.winback import segments
 from hp.domain.winback.policy import STILL_ACTIVE
@@ -37,7 +38,7 @@ def _tier(fr: pd.DataFrame, ids: pd.Index, ref: pd.Index) -> np.ndarray:
 
 
 def apply(lines: pd.DataFrame, as_of, elig: pd.DataFrame, catf: pd.DataFrame, ml: dict, secret: bytes,
-          full_gain: float) -> tuple[pd.DataFrame, pd.DataFrame]:
+          full_gain: float, pp: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     r = ml["rules"]
     fr = return_propensity.frame(lines, as_of, r["shrink_k"])
     elig, catf = elig.copy(), catf.copy()
@@ -57,7 +58,7 @@ def apply(lines: pd.DataFrame, as_of, elig: pd.DataFrame, catf: pd.DataFrame, ml
     if model is None or not ml.get("phase"):
         return elig, catf
     pool = pd.Index(eid[elig["eligible"].to_numpy(bool)]).difference(pd.Index(cid[catf["source"] == SURVIVAL]))
-    x = fr.reindex(pool).dropna(subset=["interval_shrunk"])
+    x = ppi.join(fr.reindex(pool).dropna(subset=["interval_shrunk"]), pp)
     p = pd.Series(return_propensity.predict(model, x), index=x.index) if len(x) else pd.Series(dtype=float)
     high, low = p[p > float(r["p_max"])].index, p[p < float(r["p_min"])].index
     elig.loc[eid.isin(high).to_numpy(), ["eligible", "ineligible_reason"]] = [False, WILL_RETURN]

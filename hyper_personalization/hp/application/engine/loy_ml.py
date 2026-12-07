@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 
+from hp.application import ppi_service
 from hp.application.dataset_service import prm_propensity
 from hp.application.engine import ml_common as mc
 from hp.application.engine import prm_ml
@@ -23,7 +24,7 @@ _CACHE: dict = {}
 
 
 def rules(gov: dict, cfg: dict | None = None) -> dict:
-    r = {**DEFAULTS, **(gov.get("loy_ml") or {})}
+    r = {**DEFAULTS, **(gov.get("loy_ml") or {}), "ppi": ppi_service.rules(gov)}
     r["discounts"] = list(r["points"])
     if cfg:
         prm = prm_ml.rules(gov, cfg)
@@ -49,7 +50,7 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
             fr = return_propensity.frame(lines, t0, r["shrink_k"])
             y = g.assign(account_id=g["account_id"].astype(str)).drop_duplicates("account_id").set_index("account_id")
             x = fr.reindex(y.index).dropna(subset=["interval_shrunk"])
-            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(),
+            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(), t0=str(t0),
                                   net=(y["y"] - y["k"]).reindex(x.index).to_numpy()).dropna(subset=["z", "net"]))
     if not parts:
         return pd.DataFrame(columns=return_propensity.FEATURES + ["z", "net"])
@@ -58,19 +59,16 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
     return df.assign(net=df["net"].clip(df["net"].quantile(1 - q), df["net"].quantile(q)), z=df["z"].astype(int))
 
 
-def _risk(lines, extra, as_of, r, treated) -> tuple:
-    df = drift_risk.training(lines, as_of, r, treated)
+def _risk(lines, extra, as_of, r, treated, products=None) -> tuple:
+    df = ppi_service.enrich(drift_risk.training(lines, as_of, r, treated), lines, products, as_of, r)
     n_app = len(df)
     if extra is not None and len(extra):
-        df = pd.concat([df, drift_risk.training(extra, as_of, r, treated)])
+        df = pd.concat([df, ppi_service.enrich(drift_risk.training(extra, as_of, r, treated), extra, products, as_of, r)])
         if len(df) > int(r["max_train_rows"]):
             df = df.sample(int(r["max_train_rows"]), random_state=return_propensity.SEED)
-    val = drift_risk.validate(df)
+    model, val = ppi_service.fit_best(df, drift_risk.FEATURES, return_propensity.fit, return_propensity.validate, r)
     val.update({"rows_app": int(n_app), "rows_non_app": int(max(len(df) - n_app, 0))})
-    val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
-    if val.get("ok") and not val["usable"]:
-        val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
-    return (drift_risk.fit(df) if val["usable"] else None), val
+    return model, val
 
 
 def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str = "experiment",
@@ -81,11 +79,11 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     done = mc.completed(ctx, CAT)
     extra = ds.get("train_lines")
     key = (id(lines), len(lines), id(extra), 0 if extra is None else len(extra), str(pd.Timestamp(as_of).date()),
-           tuple(e["experiment_id"] for e in done), cap, json.dumps(r, sort_keys=True, default=str))
+           tuple(e["experiment_id"] for e in done), cap, json.dumps(r, sort_keys=True, default=str), id(ds.get("products")))
     if key not in _CACHE:
         if len(_CACHE) > 2:
             _CACHE.clear()
-        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap)
+        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap, ds.get("products"))
     out = {**ds, "loy_ml": _CACHE[key]}
     sl = mc.slice_for(ctx, role, r["challenger_share"], CAT)
     if sl:
@@ -93,22 +91,23 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     return out
 
 
-def _build(ctx, lines, as_of, r, done, extra, cap) -> dict:
-    buy, bval = prm_propensity(lines, as_of, r["prm"], extra)
-    risk, rval = _risk(lines, extra, as_of, r, treated_fn(ctx))
+def _build(ctx, lines, as_of, r, done, extra, cap, products=None) -> dict:
+    buy, bval = prm_propensity(lines, as_of, r["prm"], extra, products)
+    risk, rval = _risk(lines, extra, as_of, r, treated_fn(ctx), products)
     target = min(mc.target_phase(done), int(cap)) if cap else mc.target_phase(done)
     ok = buy is not None and risk is not None
     info = {"rules": r, "target": target, "propensity": bval, "risk": rval, "phase": 1 if ok else 0,
             "buy_model": buy, "risk_model": risk, "risk_base_rate": float(rval.get("base_rate") or 0.0)}
     info["risk_cut"] = float(r["risk_ratio"]) * info["risk_base_rate"]
     if ok and target >= 2:
-        df = uplift_frame(ctx, lines, done, r)
+        df = ppi_service.enrich_dates(uplift_frame(ctx, lines, done, r), "t0", lines, products, r["ppi"])
         fold = (hmac_uniform(df.index.astype(str).to_numpy(), ctx.secret, "loy|uplift|fold") < 0.5).astype(int)
-        v = (uplift_model.validate(df, fold, int(r["uplift_min_per_arm"]), return_propensity.FEATURES) if len(df)
-             else {"ok": False, "reason": "belum ada data uji"})
+        cols, v = (ppi_service.uplift_best(df, return_propensity.FEATURES, fold, int(r["uplift_min_per_arm"]),
+                                           uplift_model) if len(df)
+                   else (return_propensity.FEATURES, {"ok": False, "reason": "belum ada data uji"}))
         info["uplift_validation"] = v
         if v["ok"]:
-            info.update(phase=2, uplift=uplift_model.fit(df, return_propensity.FEATURES), n_uplift=int(len(df)))
+            info.update(phase=2, uplift=uplift_model.fit(df, cols), n_uplift=int(len(df)))
     if info["phase"] == 2 and target >= 3:
         info.update(phase=3, discount_shares=discount_arms.shares(mc.discount_history(done), r["discounts"],
                                                                   r["bandit_floor"]))

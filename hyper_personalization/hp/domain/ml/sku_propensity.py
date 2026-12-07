@@ -74,23 +74,24 @@ def training(lines: pd.DataFrame, as_of, horizon_days: int, origins: int, step_d
     return df
 
 
-def fit(df: pd.DataFrame) -> HistGradientBoostingClassifier:
+def fit(df: pd.DataFrame, cols: list[str] = FEATURES) -> HistGradientBoostingClassifier:
     m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.08, max_leaf_nodes=31, l2_regularization=1.0,
                                        random_state=SEED)
-    return m.fit(df[FEATURES].to_numpy(float), df["y"].to_numpy(int))
+    return m.fit(df[cols].to_numpy(float), df["y"].to_numpy(int))
 
 
-def predict(model, x: pd.DataFrame) -> np.ndarray:
-    return model.predict_proba(x[FEATURES].to_numpy(float))[:, 1]
+def predict(model, x: pd.DataFrame, cols: list[str] = FEATURES) -> np.ndarray:
+    cols = getattr(model, "hp_cols", None) or cols
+    return model.predict_proba(x[cols].to_numpy(float))[:, 1]
 
 
-def validate(df: pd.DataFrame) -> dict:
+def validate(df: pd.DataFrame, cols: list[str] = FEATURES) -> dict:
     if df.empty or df["origin"].nunique() < 2:
         return {"ok": False, "reason": "riwayat kurang dari dua titik latih"}
     test, train = df[df["origin"] == 0], df[df["origin"] > 0]
     if train["y"].nunique() < 2 or test["y"].nunique() < 2:
         return {"ok": False, "reason": "label hanya satu kelas"}
-    p = predict(fit(train), test)
+    p = predict(fit(train, cols), test, cols)
     y = test["y"].to_numpy(int)
     base = float(y.mean())
     return {"ok": True, "auc": float(roc_auc_score(y, p)), "brier": float(brier_score_loss(y, p)),
