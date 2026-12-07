@@ -55,7 +55,7 @@ body { font: 14px/1.5 var(--font); letter-spacing: -.006em; }
 .own-f.on { box-shadow: 0 0 0 2px var(--side-ink); }
 .side a:focus-visible, .side button:focus-visible, .side summary:focus-visible { outline-color: #65a30d; }
 
-.content { max-width: 1240px; padding: 40px 48px 72px; }
+.content { max-width: none; padding: 40px 48px 72px; }
 .top { padding: 14px 48px; }
 .row { gap: 24px; }
 .mt { margin-top: 28px; } .mt2 { margin-top: 40px; }
