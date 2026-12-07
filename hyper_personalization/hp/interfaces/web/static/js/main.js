@@ -18,7 +18,7 @@ export function setCrumbs(parts) {
 }
 
 function themeButton() {
-  env.insertAdjacentHTML("beforeend", `<button class="btn ghost" id="theme" title="Tema terang/gelap">${icon("screen")}</button>`);
+  env.insertAdjacentHTML("beforeend", `<button class="btn ghost" id="theme" title="Tema terang/gelap" aria-label="Ganti tema terang atau gelap">${icon("screen")}</button>`);
   env.querySelector("#theme").onclick = () => {
     const r = document.documentElement;
     const dark = r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -107,4 +107,11 @@ async function route() {
 
 try { const t = localStorage.getItem("pdi-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.themeError = "1"; }
 window.addEventListener("hashchange", route);
+document.addEventListener("pointermove", (e) => {
+  const k = e.target.closest?.(".kpi");
+  if (!k) return;
+  const r = k.getBoundingClientRect();
+  k.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  k.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
 route();

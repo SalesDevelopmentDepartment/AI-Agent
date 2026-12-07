@@ -5,7 +5,7 @@ import { errorBox, loader, markdown } from "./ui.js";
 function shell(heading) {
   const bg = el('<div class="modal-bg"></div>');
   const box = el(`<div class="modal" role="dialog" aria-modal="true"><div class="mh"><span class="mh-ic">${icon("info")}</span><h2>${esc(heading)}</h2>
-    <button class="btn ghost" data-x title="Tutup">${icon("x")}</button></div><div class="mb">${loader("Membuka penjelasan")}</div></div>`);
+    <button class="btn ghost" data-x title="Tutup" aria-label="Tutup">${icon("x")}</button></div><div class="mb">${loader("Membuka penjelasan")}</div></div>`);
   bg.appendChild(box);
   document.body.appendChild(bg);
   document.body.classList.add("modal-open");
