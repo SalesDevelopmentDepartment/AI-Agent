@@ -167,7 +167,7 @@ def cmd_sim_world_replay(a):
                   f"{projection['projected_lines']:,} line", flush=True)
         _replay_one(a, n, world_ds, world_lines, info, projection)
         del world_lines
-    print(f"Dunia simulasi selesai ({time.time() - t:.0f} dtk) -> {a.out}")
+    print(f"Simulasi selesai ({time.time() - t:.0f} dtk) -> {a.out}")
 
 
 def cmd_sim_world_build(a):
@@ -181,7 +181,7 @@ def cmd_sim_world_build(a):
     prev = read_model.load(name, getattr(a, "out", None) or read_model.ROOT) or {}
     as_of = a.as_of or (prev.get("as_of") if a.replay else None) or str(pd.Timestamp.today().normalize().date())
     out = publish(a, name, roots, as_of, truth, prev.get("projection") if a.replay else None)
-    print(f"Read model dunia simulasi -> {out}")
+    print(f"Read model simulasi -> {out}")
 
 
 class _Scoped:
@@ -226,7 +226,7 @@ def _out(s) -> None:
 
 
 def register(sub) -> None:
-    s = sub.add_parser("sim-world-replay", help="SIMULASI: putar ulang semua mesin bersama di dunia simulasi")
+    s = sub.add_parser("sim-world-replay", help="SIMULASI: putar ulang semua mesin bersama")
     _common(s)
     programs.add_args(s)
     s.add_argument("--scenario", action="append", default=None, help="skenario (boleh diulang, default dari config)")
@@ -236,7 +236,7 @@ def register(sub) -> None:
     s.add_argument("--lookback-days", type=int, default=900)
     s.add_argument("--state-root", default=WORLD_STATE)
     s.add_argument("--project-until", default=None,
-                   help="dunia proyeksi: perpanjang data nyata sampai tanggal ini (pola belanja member diputar ke depan)")
+                   help="proyeksi: perpanjang data nyata sampai tanggal ini (pola belanja member diputar ke depan)")
     s.add_argument("--keep-days", type=int, default=540, help="hari data nyata sebelum --start yang disimpan di memori")
     s.add_argument("--data-cache", default=f"{WORLD_STATE}/dataset_RESTRICTED.pkl",
                    help="simpan data yang dimuat agar run berikutnya tidak bergantung pada database")
@@ -244,7 +244,7 @@ def register(sub) -> None:
     s.add_argument("--prepare-only", action="store_true", help="hanya muat dan simpan data ke --data-cache, lalu berhenti")
     _out(s)
     s.set_defaults(f=cmd_sim_world_replay)
-    s = sub.add_parser("sim-world-push", help="SIMULASI: kirim read model Dunia Simulasi ke PostgreSQL agar UI menariknya")
+    s = sub.add_parser("sim-world-push", help="SIMULASI: kirim read model Simulasi ke PostgreSQL agar UI menariknya")
     s.add_argument("--scenario", action="append", default=None, help="skenario yang dikirim (default semua yang ada)")
     _out(s)
     s.set_defaults(f=cmd_sim_world_push)

@@ -42,7 +42,7 @@ function empty(root) {
 export async function render(root, ctx) {
   clearTimeout(timer);
   const tab = TABS.find((t) => t[0] === ctx.tab) || TABS[0];
-  ctx.setCrumbs(["Decision Intelligence", "Dunia Simulasi", tab[1]]);
+  ctx.setCrumbs(["Decision Intelligence", "Simulasi", tab[1]]);
   document.body.classList.toggle("present", presenting());
   let sc;
   try { sc = await store().scenarios(); } catch (e) { root.innerHTML = errorBox(e); return; }
@@ -57,7 +57,7 @@ export async function render(root, ctx) {
     : `<span class="pill plain idle">Data s.d. ${esc(fmtDate(world.as_of))}</span>`));
   root.innerHTML = `
     <div class="engine-head"><div class="tile">SIM</div>
-      <div><h1>Dunia Simulasi</h1><p>${[`Transaksi nyata${pr ? ` s.d. ${esc(fmtDate(pr.data_end))}` : ""}`, pr ? `proyeksi s.d. ${esc(fmtDate(pr.until))}` : "", pr && pr.adoption ? `member App ${pr.adoption.factor}×` : "", "respons member disimulasikan"].filter(Boolean).join(" · ")}</p></div></div>
+      <div><h1>Simulasi</h1><p>${[`Transaksi nyata${pr ? ` s.d. ${esc(fmtDate(pr.data_end))}` : ""}`, pr ? `proyeksi s.d. ${esc(fmtDate(pr.until))}` : "", pr && pr.adoption ? `member App ${pr.adoption.factor}×` : "", "respons member disimulasikan"].filter(Boolean).join(" · ")}</p></div></div>
     <div class="sim-bar">
       <label class="small muted" for="sim-sc">Skenario</label>
       <select id="sim-sc">${sc.scenarios.map((s) => `<option value="${esc(s.name)}" ${s.name === chosen ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>

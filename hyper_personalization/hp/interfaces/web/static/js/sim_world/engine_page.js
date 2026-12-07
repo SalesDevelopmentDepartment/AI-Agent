@@ -50,7 +50,7 @@ export async function render(root, ctx) {
   const w = ctx.world;
   const code = String(ctx.sub).toUpperCase();
   const d = (w.engines || {})[code];
-  ctx.setCrumbs(["Decision Intelligence", "Dunia Simulasi", "Mesin", code]);
+  ctx.setCrumbs(["Decision Intelligence", "Simulasi", "Mesin", code]);
   if (!d) {
     root.innerHTML = `<div class="err">Data ${esc(code)} tidak tersedia untuk skenario ini.</div>`;
     return;

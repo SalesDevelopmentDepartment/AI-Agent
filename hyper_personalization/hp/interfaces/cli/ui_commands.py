@@ -82,7 +82,7 @@ def register(sub) -> None:
     s.add_argument("--state", default="outputs/shadow", help="folder state mesin promosi")
     s.add_argument("--sim-state", default="outputs/simulation", help="folder status run harian mode simulasi")
     s.add_argument("--proof", default="outputs/proof", help="folder laporan pembuktian sim-proof")
-    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Dunia Simulasi")
+    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Simulasi")
     s.add_argument("--sim-winback-state", default="outputs/simulation_winback",
                    help="folder status mesin win-back mode simulasi")
     s.add_argument("--winback-config", default="config/winback_config.json", help="konfigurasi mesin win-back (WBK)")

@@ -47,7 +47,7 @@ function sidebar() {
   const ownerBar = members.length ? `<div class="own-bar">${chip(null)}${members.map(chip).join("")}</div>` : "";
   side.innerHTML = `<div class="logo" onclick="location.hash='#/'"><div class="mark">PDI</div><div><b>Decision Intelligence</b><small>PEPITO · Internal</small></div></div>
     <nav><a class="item ${!eng && !isSim ? "active" : ""}" href="#/">${icon("home", "")}<span class="name">Beranda platform</span></a>
-      ${p.sim_world ? `<a class="item ${isSim ? "active" : ""}" href="#/sim">${icon("play", "")}<span class="name">Dunia Simulasi</span></a>` : ""}
+      ${p.sim_world ? `<a class="item ${isSim ? "active" : ""}" href="#/sim">${icon("play", "")}<span class="name">Simulasi</span></a>` : ""}
       <div class="group">Mesin aktif</div>${p.engines.filter((e) => e.live && mine(e)).map(item).join("") || `<div class="side-empty">Tidak ada</div>`}
       <div class="group">Peta program</div>${ownerBar}${p.layers.map(group).join("")}</nav>
     <div class="foot">Semua keputusan berjalan di dalam batas governance.<br>Data internal · ${p.viewer?.can_edit === false ? "mode hanya-lihat" : "komputer server"}</div>`;
