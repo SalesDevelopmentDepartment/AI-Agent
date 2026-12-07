@@ -1,6 +1,6 @@
 import { esc, num, title } from "./core/dom.js";
 import { icon } from "./core/icons.js";
-import { pill, tip } from "./core/ui.js";
+import { pill } from "./core/ui.js";
 import { tileBadge } from "./team.js";
 
 export const STATUS_ORDER = ["shadow", "built", "partial", "planned", "deferred"];
@@ -20,8 +20,8 @@ export function liveCard(e) {
   return `<div class="ecard live" data-id="${e.id}">
     <div class="hd"><div class="code">${esc(e.code)}</div><div style="flex:1;min-width:0"><h3>${esc(e.name)}</h3>
       <div class="small muted">${esc(e.channel)} · ${esc(e.phase)}</div></div>${pill("shadow")}</div>
-    <p class="q">${esc(e.question)}</p>${body}
-    <div class="ft"><span>${esc(e.metric)}</span><span class="open">Buka ${icon("arrow")}</span></div></div>`;
+    ${body}
+    <div class="ft"><span></span><span class="open">Buka ${icon("arrow")}</span></div></div>`;
 }
 
 export function coverage(p) {
@@ -37,7 +37,7 @@ export function coverage(p) {
     const list = p.engines.filter((e) => e.layer === l.id);
     return `<div class="cov-row"><span>${esc(l.name)}</span>${seg(list)}<b>${list.length}</b></div>`;
   }).join("");
-  return `<div class="card"><div class="card-h"><h3>Cakupan program</h3>${tip("Seluruh modul dari dokumen strategi dan kesepakatan diskusi. Status menunjukkan kondisi kode saat ini, bukan rencana.")}<span class="sub">${total} modul · 6 lapisan</span></div>
+  return `<div class="card"><div class="card-h"><h3>Cakupan modul</h3><span class="sub">${total} modul · 6 lapisan</span></div>
     ${seg(p.engines)}<div class="cov-legend">${legend}</div><div class="cov-rows">${rows}</div></div>`;
 }
 
@@ -45,14 +45,13 @@ function tile(e, filter) {
   const match = (!filter.phase || e.phase_no === filter.phase) && (!filter.status || e.status === filter.status);
   return `<div class="mtile st-${e.status} ${e.live ? "is-live" : ""} ${match ? "" : "dim"}" data-id="${e.id}" tabindex="0">
     <div class="mt-h"><span class="code">${esc(e.code)}</span><b>${esc(e.name)}</b><button class="mt-doc" data-doc="module/${e.id}" data-doc-title="${esc(e.code)} · ${esc(e.name)}" title="Penjelasan modul">${icon("info")}</button></div>
-    <p>${esc(e.question)}</p>
     <div class="mt-f"><span>${esc(e.phase)}</span>${pill(e.status)}</div>${tileBadge(e)}</div>`;
 }
 
 export function layerMap(p, filter) {
   return p.layers.map((l, i) => {
     const list = p.engines.filter((e) => e.layer === l.id);
-    return `<div class="layer"><div class="layer-h"><span class="no">${i + 1}</span><div><h3>${esc(l.name)}</h3><p>${esc(l.desc)}</p></div>
+    return `<div class="layer"><div class="layer-h"><span class="no">${i + 1}</span><div><h3>${esc(l.name)}</h3></div>
       <span class="ref">${esc(l.ref)} · ${list.length} modul</span></div>
       <div class="tiles">${list.map((e) => tile(e, filter)).join("")}</div></div>`;
   }).join("");
