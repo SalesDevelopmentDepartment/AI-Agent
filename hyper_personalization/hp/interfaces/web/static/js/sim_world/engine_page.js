@@ -1,10 +1,10 @@
 import { esc, fmtDate, num, pct, rpShort } from "../core/dom.js";
 import { card, kpi, table } from "../core/ui.js";
-import { nameOf } from "./summary.js";
-import { active, candidates, experiments, groups, mlPanel, production, projection, statusPill } from "./engine_parts.js";
+import { active, candidates, experiments, groups, mlPanel, production, projection } from "./engine_parts.js";
 
 const OUTCOME = { "Belanja karena penawaran": ["Inkremental", "pos"], "Memang akan belanja, memakai voucher": ["Non-inkremental", "warn"],
   "Dilihat, tidak dipakai": ["Dilihat", "idle"], "Tidak dilihat": ["Tidak dilihat", "idle"], "Tidak terkirim": ["Tidak terkirim", "idle"] };
+const empty = (t) => `<div class="card"><div class="small muted">${esc(t)}</div></div>`;
 
 function latestEval(d, key) {
   const a = d.active?.[key];
@@ -18,7 +18,7 @@ function memberRows(members, code) {
   for (const m of members) {
     for (const o of m.offers.filter((x) => x.program === code)) out.push({ member: m.member, ...o });
   }
-  return out.slice(0, 40);
+  return out.slice(0, 60);
 }
 
 function outcomePill(o) {
@@ -27,8 +27,8 @@ function outcomePill(o) {
 }
 
 function memberTable(rows) {
-  if (!rows.length) return card("Member", `<div class="small muted">Belum ada</div>`);
-  return card("Member", table(rows, [
+  if (!rows.length) return empty("Belum ada");
+  return card(`${num(rows.length)} penawaran`, table(rows, [
     { label: "ID", render: (r) => `<b class="small">${esc(r.member)}</b>` },
     { label: "SKU", render: (r) => `<span class="small">${esc(r.sku || "—")}</span>` },
     { label: "Kategori", render: (r) => `<span class="small">${esc(String(r.category).replace(/_/g, " "))}</span>` },
@@ -41,28 +41,14 @@ function memberTable(rows) {
 }
 
 function events(w, code) {
-  const ev = w.events.filter((e) => e.program === code).slice(-12).reverse();
+  const ev = w.events.filter((e) => e.program === code).slice(-30).reverse();
   if (!ev.length) return "";
   return card("Log aktivitas", `<div class="evlist">${ev.map((e) => `<div class="ev ${esc(e.tone || "")}"><span class="small muted">${esc(fmtDate(e.date))}</span><span class="code">${esc(code)}</span><span class="t">${esc(e.text)}</span></div>`).join("")}</div>`);
 }
 
-export async function render(root, ctx) {
-  const w = ctx.world;
-  const code = String(ctx.sub).toUpperCase();
-  const d = (w.engines || {})[code];
-  ctx.setCrumbs(["Decision Intelligence", "Simulasi", "Mesin", code]);
-  if (!d) {
-    root.innerHTML = `<div class="err">Data ${esc(code)} tidak tersedia untuk skenario ini.</div>`;
-    return;
-  }
+function summary(w, d, code) {
   const m = ((w.timeline[w.timeline.length - 1] || {}).programs || {})[code] || {};
-  const data = await ctx.store.members();
-  const decided = (d.experiments || []).filter((e) => e.decision).length;
-  const live = (d.production || []).filter((p) => p.role === "juara").length;
-  root.innerHTML = `<div class="small" style="margin-bottom:10px"><a href="#/sim/mesin">← Mesin</a></div>
-    <div class="engine-head"><div class="tile">${esc(code)}</div><div><h1>${esc(nameOf(w, code))}</h1>
-      <p>${statusPill(w.status[code])} <span class="small muted">${num(decided)} uji selesai · ${num(live)} kebijakan produksi</span></p></div></div>
-    <div class="sim-kpis">
+  return `<div class="sim-kpis">
       ${kpi("Penawaran", num(m.vouchers || 0), `${num(m.members || 0)} member`)}
       ${kpi("Ditukar", num(m.redeemed || 0), m.vouchers ? pct((m.redeemed || 0) / m.vouchers) : "")}
       ${kpi("Biaya", esc(rpShort(m.cost_rp || 0)))}
@@ -70,12 +56,26 @@ export async function render(root, ctx) {
       ${kpi("Opt-out", num(m.opted_out || 0))}
     </div>
     <div class="row cols-2 mt">${projection(latestEval(d, "projection"))}${active(d.active)}</div>
-    <div class="mt">${mlPanel(d)}</div>
-    <div class="mt">${groups("Per sumber", latestEval(d, "source_results"))}</div>
-    <div class="mt">${groups("Per segmen", latestEval(d, "segment_results"))}</div>
-    ${(d.production || []).length ? `<div class="mt">${production(d.production)}</div>` : ""}
-    <div class="mt">${candidates(d.candidates)}</div>
-    <div class="mt">${experiments(d.experiments || [])}</div>
-    <div class="mt">${memberTable(memberRows(data.members || [], code))}</div>
-    <div class="mt">${events(w, code)}</div>`;
+    ${(d.production || []).length ? `<div class="mt">${production(d.production)}</div>` : ""}`;
+}
+
+const realOnly = () => `<div class="card"><div class="small muted" style="margin-bottom:12px">Tersedia di mode Data nyata</div>
+    <button class="btn" data-source="nyata">Beralih ke Data nyata</button></div>`;
+
+export async function render(root, ctx) {
+  const w = ctx.world;
+  const code = ctx.meta.code;
+  const d = (w.engines || {})[code];
+  if (!d) { root.innerHTML = empty(`Data ${code} tidak tersedia untuk skenario ini`); return; }
+  const page = ctx.page;
+  if (page === "ringkasan") root.innerHTML = summary(w, d, code);
+  else if (page === "model") root.innerHTML = mlPanel(d) || empty("Belum ada model");
+  else if (page === "kandidat") root.innerHTML = candidates(d.candidates) || empty("Belum ada");
+  else if (page === "segmen") {
+    const parts = [groups("Per sumber", latestEval(d, "source_results")), groups("Per segmen", latestEval(d, "segment_results"))].filter(Boolean);
+    root.innerHTML = parts.length ? parts.map((x, i) => `<div class="${i ? "mt" : ""}">${x}</div>`).join("") : empty("Belum ada");
+  } else if (page === "member") root.innerHTML = memberTable(memberRows((await ctx.store.members()).members || [], code));
+  else if (page === "riwayat") root.innerHTML = `${experiments(d.experiments || [])}<div class="mt">${events(w, code)}</div>`;
+  else root.innerHTML = realOnly();
+  root.querySelectorAll("[data-source]").forEach((b) => { b.onclick = () => ctx.switchSource(b.dataset.source); });
 }

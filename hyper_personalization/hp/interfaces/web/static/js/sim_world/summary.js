@@ -20,7 +20,7 @@ export async function render(root, ctx) {
   const progs = Object.entries(last.programs).map(([code, m]) => ({ label: `${code} · ${nameOf(w, code)}`, v: m.true_net_rp }))
     .sort((a, b) => b.v - a.v);
   const rpc = t.return_per_cost;
-  root.innerHTML = `<h2 class="page-title">Ringkasan · ${esc(w.scenario_label)}</h2>
+  root.innerHTML = `
     <div class="sim-kpis">
       ${kpi("Margin bersih", esc(rpShort(t.true_net_rp)), "Setelah diskon, poin, dan kanal", "", true)}
       ${kpi("Biaya", esc(rpShort(t.cost_rp)), "Diskon, poin, kanal, dikurangi dana supplier")}

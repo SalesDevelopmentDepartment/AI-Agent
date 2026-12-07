@@ -8,8 +8,10 @@ PLATFORM_NAME = "PEPITO Decision Intelligence"
 
 
 class Platform:
-    def __init__(self, engines: dict, activity=None, team_path=None, sim=None):
+    def __init__(self, engines: dict, activity=None, team_path=None, sim=None, retired=(), actions=()):
         self.engines = engines
+        self.retired = sorted(retired)
+        self.actions = [a for a in actions if a not in self.retired]
         self.sim = sim
         self.activity = activity
         self.team_path = team_path
@@ -29,7 +31,8 @@ class Platform:
             app = self.engines.get(meta["id"])
             items.append({**meta, "live": app is not None, "runtime": app.summary() if app else None,
                           "progress": progress[meta["id"]]})
-        return {"name": PLATFORM_NAME, "engines": items, "sim_world": self.sim is not None, "layers": data["layers"], "phases": data["phases"],
+        return {"name": PLATFORM_NAME, "engines": items, "sim_world": self.sim is not None, "retired": self.retired, "actions": self.actions,
+                "layers": data["layers"], "phases": data["phases"],
                 "statuses": data["statuses"], "team": {"members": members, "git": snap["available"], "feed": feed,
                          "sync": getattr(self.activity, "last_sync", None)},
                 "catalog_error": data.get("reload_error")}
