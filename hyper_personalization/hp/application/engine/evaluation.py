@@ -6,7 +6,8 @@ import pandas as pd
 
 from hp.application import action_pack_service as packs
 from hp.application.dataset_service import build_outcomes
-from hp.application.engine import bia_tuning, contact_policy, fairness_check, launch, model_registry, winback_eval
+from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, launch, model_registry,
+                                   winback_eval)
 from hp.application.engine.context import OUTCOME_COLUMNS, OUTCOME_FILE, EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
 from hp.application.guardrail_service import summary_lines
@@ -71,7 +72,7 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fres
     report += "\n## Nilai Buy It Again (holdout)\n\n" + "\n".join(bia_tuning.holdout_report(ctx, lines, a, stage)) + "\n"
     report += "\n## Dampak per kelompok (fairness)\n\n" + "\n".join(
         fairness_check.benefit(ctx, ds, lines, as_of, run, df, stage)) + "\n"
-    report += "\n".join(winback_eval.report(ctx, lines, df, a)) + "\n"
+    report += "\n".join(ladder.summary_md(a) + winback_eval.report(ctx, lines, df, a)) + "\n"
     ctx.log(as_of, f"EVALUATE_STAGE{stage}", experiment_id=a["experiment_id"], decision=dec["code"],
             theta_H_net=res["primary"]["est"], ci=list(res["primary"]["ci"]))
     if dec["code"] == "CONTINUE_TO_NEXT_STAGE":

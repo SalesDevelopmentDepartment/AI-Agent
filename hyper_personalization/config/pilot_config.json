@@ -14,7 +14,7 @@
   "windows": {
     "pre_days": 56,
     "treatment_days": 14,
-    "post_days": null,
+    "post_days": 60,
     "post_quantile": 0.75,
     "post_min_days": 14,
     "post_max_days": 56

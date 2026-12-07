@@ -3,8 +3,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from hp.domain.offer import arms
-
 TIERS = ("tinggi", "sedang", "rendah")
 DEPTHS = (("awal", 3.0), ("jauh", 6.0), ("sangat_jauh", np.inf))
 NOT_LAPSED = "not_lapsed_vs_own_cycle"
@@ -85,11 +83,3 @@ def label(segment: str) -> str:
     t, d = str(segment).split("|", 1) if "|" in str(segment) else (str(segment), "")
     return f"Nilai {t} · {d.replace('_', ' ')}".strip(" ·")
 
-
-def as_message(pay: pd.DataFrame) -> pd.DataFrame:
-    out = pay.copy()
-    out["discount_pct"] = 0
-    out["max_units"] = 0
-    out["arm"] = arms.MESSAGE_ONLY
-    out["benefit"] = MESSAGE
-    return out

@@ -4,6 +4,7 @@ import pandas as pd
 
 from hp.application.engine.context import EngineContext
 from hp.domain.experiment.estimation import stratum_effect
+from hp.domain.winback import policy as winback
 from hp.domain.winback import segments
 
 Z95 = 1.96
@@ -48,7 +49,7 @@ def by_segment(d: pd.DataFrame) -> dict:
 
 
 def report(ctx: EngineContext, lines: pd.DataFrame, df: pd.DataFrame, a: dict) -> list[str]:
-    if not a.get("ladder"):
+    if not a.get("ladder") or not winback.is_winback(a["cfg"]):
         return []
     _, mp = ctx.assignment()
     keep = [c for c in ("account_pid", "account_id", "segment") if c in mp]
@@ -62,10 +63,6 @@ def report(ctx: EngineContext, lines: pd.DataFrame, df: pd.DataFrame, a: dict) -
     if react:
         out.append(f"- Kunjungan kedua dalam {react['horizon_days']} hari: voucher {react['treated']:.1%} "
                    f"vs kontrol {react['control']:.1%} (selisih {react['treated'] - react['control']:+.1%}).")
-    sent = [s for s in a["ladder"] if s.get("sent")]
-    if sent:
-        out.append(f"- Kembali setelah pesan saja: {sum(s['returned'] for s in sent):,} member; voucher dikirim ke "
-                   f"{sum(s['vouchers'] for s in sent):,} member yang belum kembali.")
     out += ["", "## Subsidi silang per kelompok", "",
             "| Kelompok | Voucher | Kontrol | Margin bersih / member | Total | Peran |", "|---|---|---|---|---|---|"]
     for seg, r in sorted(segs.items(), key=lambda kv: -kv[1]["total"]):

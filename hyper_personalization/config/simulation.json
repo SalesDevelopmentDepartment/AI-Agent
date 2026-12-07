@@ -173,7 +173,7 @@
       "nba_queue": [
         "supplier",
         "loyalty",
-        "replenishment"
+        "promotion"
       ],
       "supplier_promos": [
         {

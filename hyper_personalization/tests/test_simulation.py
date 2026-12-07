@@ -102,7 +102,7 @@ def test_simulated_world_feeds_engine_with_synthetic_responses_and_funnel(world_
     assert again.loc[again["simulated"], "contribution"].sum() == pytest.approx(sim["contribution"].sum())
     exp = eng.state["active"]["experiment_id"]
     red = world.sources()["redemption"].redemptions(exp, day, later)
-    assert len(red) == world.summary()["redeemed"] and red["discount"].gt(0).all()
+    assert len(red) == world.summary()["redeemed"] and red["discount"].ge(0).all()
     ev = world.sources()["exposure_events"].events(exp, day, later)
     assert set(ev["event_type"]) <= {"delivered", "viewed", "redeemed"} and (ev["event_type"] == "viewed").any()
     end = pd.Timestamp(eng.state["active"]["c1_end"])

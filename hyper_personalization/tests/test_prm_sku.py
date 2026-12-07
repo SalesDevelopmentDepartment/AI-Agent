@@ -106,3 +106,25 @@ def test_simulated_response_prices_the_voucher_sku(world):
     expect = v["sku"].map(econ["unit_price"]).to_numpy(float)
     assert len(v) == 40 and np.allclose(v["unit_price"].to_numpy(float), expect)
     assert v["p0"].between(0, 1).all()
+
+
+def test_reminder_first_then_sku_voucher_only_for_members_who_did_not_buy(world, tmp_path):
+    ds, lines, info = world
+    gov = {**GOV, "min_plausible_effect_to_mde": 0.0}
+    eng = DecisionEngine(FileEngineStorage(tmp_path), copy.deepcopy(BASE), gov, SECRET)
+    assert eng.step(ds, lines, info, "2026-04-06")["action"] == "LAUNCH"
+    a = eng.state["active"]
+    first = pd.read_csv(Path(a["plan_dir"]) / "app_team__offer_payload_RESTRICTED.csv", dtype={"sku": str})
+    assert (first["discount_pct"] == 0).all() and set(first["channel"]) <= {"in_app_notification", "push"}
+    assert first["sku"].notna().all()
+    step = a["ladder"][0]
+    assert step["due"] == "2026-04-13"
+    eng.step(ds, lines, info, step["due"])
+    step = eng.state["active"]["ladder"][0]
+    assert step["sent"]
+    v = pd.read_csv(Path(step["run"]) / "app_team__offer_payload_RESTRICTED.csv", dtype={"account_id": str, "sku": str})
+    assert len(v) + step["returned"] == len(first)
+    assert (v["discount_pct"] == a["cfg"]["offer"]["discount_pct"]).all() and (v["valid_from"] == step["due"]).all()
+    bought = lines[(lines["ts"] >= pd.Timestamp("2026-04-06")) & (lines["ts"] < pd.Timestamp(step["due"]))]
+    done = set(bought["account_id"].astype(str) + "|" + bought["sku"].astype(str))
+    assert not (set(v["account_id"] + "|" + v["sku"]) & done)
