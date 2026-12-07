@@ -120,7 +120,7 @@ def test_read_model_compares_truth_with_measurement_and_hides_identity(tmp_path)
     assert ev["true"] == pytest.approx(expect) and ev["covered"] == (-5000 <= expect <= 7000)
     assert world["measured"]["decisions"][0]["correct"] == (expect < 0)
     texts = [e["text"] for e in world["events"]]
-    assert any("12 member baru" in x for x in texts) and not any("None" in x for x in texts)
+    assert any("Rollout produksi" in x and "12 member" in x for x in texts) and not any("None" in x for x in texts)
     dump = json.dumps(members)
     assert members and not any(a in dump for a in v["account_id"]) and members[0]["member"].startswith("M-")
     assert journeys.pseudonym(b"rahasia", "A1") == journeys.pseudonym(b"rahasia", "A1") != journeys.pseudonym(b"x", "A1")

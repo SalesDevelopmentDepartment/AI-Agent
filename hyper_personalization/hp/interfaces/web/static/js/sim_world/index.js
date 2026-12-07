@@ -2,13 +2,13 @@ import { api, esc, fmtDate } from "../core/dom.js";
 import { errorBox, loader } from "../core/ui.js";
 
 export const TABS = [
-  ["ringkasan", "Ringkasan uang", () => import("./summary.js"), 30],
-  ["putar", "Putar ulang", () => import("./replay.js"), 60],
+  ["ringkasan", "Ringkasan", () => import("./summary.js"), 30],
+  ["putar", "Timeline", () => import("./replay.js"), 60],
   ["mesin", "Mesin", () => import("./engines.js"), 25],
-  ["member", "Perjalanan member", () => import("./members.js"), 30],
-  ["bukti", "Kebenaran vs taksiran", () => import("./proof.js"), 30],
-  ["skenario", "Skenario & asumsi", () => import("./scenarios.js"), 25],
-  ["sambung", "Saat tersambung nanti", () => import("./connect.js"), 25],
+  ["member", "Member", () => import("./members.js"), 30],
+  ["bukti", "Akurasi", () => import("./proof.js"), 30],
+  ["skenario", "Skenario", () => import("./scenarios.js"), 25],
+  ["sambung", "Integrasi", () => import("./connect.js"), 25],
 ];
 const cache = {};
 let timer = null;
@@ -35,10 +35,8 @@ function scenarioOf() {
 }
 
 function empty(root) {
-  root.innerHTML = `<div class="card" style="max-width:720px;margin:30px auto"><div class="card-h"><h3>Dunia simulasi belum dibangun</h3></div>
-    <p class="small muted">Jalankan salah satu perintah berikut di komputer mesin, lalu muat ulang halaman ini:</p>
-    <pre class="small">uv run hp sim-world-replay --start 2026-06-01 --end 2026-11-30 --scenario dasar --scenario pesimis --scenario optimis --scenario nol</pre>
-    <p class="small muted">atau, bila run harian simulasi sudah berjalan: <code>uv run hp sim-world-build</code></p></div>`;
+  root.innerHTML = `<div class="card" style="max-width:720px;margin:30px auto"><div class="card-h"><h3>Belum ada data simulasi</h3></div>
+    <pre class="small">uv run hp sim-world-build</pre></div>`;
 }
 
 export async function render(root, ctx) {
@@ -59,11 +57,11 @@ export async function render(root, ctx) {
     : `<span class="pill plain idle">Data s.d. ${esc(fmtDate(world.as_of))}</span>`));
   root.innerHTML = `
     <div class="engine-head"><div class="tile">SIM</div>
-      <div><h1>Dunia Simulasi</h1><p>Mesin berjalan di atas data transaksi nyata PEPITO${pr ? ` sampai ${esc(fmtDate(pr.data_end))}, lalu di atas proyeksi belanja member sampai ${esc(fmtDate(pr.until))}` : ""}.${pr && pr.adoption ? ` Skenario ini menambah member App rekaan sehingga jumlahnya ${pr.adoption.factor}× member nyata.` : ""} App, POS, dan respons member adalah rekaan, sehingga angka uang adalah perkiraan dengan asumsi, bukan hasil kampanye nyata.</p></div></div>
+      <div><h1>Dunia Simulasi</h1><p>${[`Transaksi nyata${pr ? ` s.d. ${esc(fmtDate(pr.data_end))}` : ""}`, pr ? `proyeksi s.d. ${esc(fmtDate(pr.until))}` : "", pr && pr.adoption ? `member App ${pr.adoption.factor}×` : "", "respons member disimulasikan"].filter(Boolean).join(" · ")}</p></div></div>
     <div class="sim-bar">
-      <label class="small muted" for="sim-sc">Skenario perilaku member</label>
+      <label class="small muted" for="sim-sc">Skenario</label>
       <select id="sim-sc">${sc.scenarios.map((s) => `<option value="${esc(s.name)}" ${s.name === chosen ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select>
-      <span class="small muted">Disusun ${esc(world.generated_at)}</span>
+      <span class="small muted">Diperbarui ${esc(world.generated_at)}</span>
       <span style="flex:1"></span>
       <button class="btn ghost" id="sim-present">${presenting() ? "Keluar mode presentasi" : "Mode presentasi"}</button>
     </div>

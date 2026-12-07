@@ -58,7 +58,7 @@ def test_proven_but_small_program_is_not_scaled(world, tmp_path):
     proj = [h for h in eng.state["history"] if h["event"] == "PROJECTION"]
     assert len(proj) == 1 and proj[0]["conservative_rp"] > 0
     assert "Proyeksi uang" in Path(r["dir"], "data_science__evaluation_report.md").read_text(encoding="utf-8")
-    assert narrative.text(proj[0])[0].startswith("Proyeksi bila")
+    assert narrative.text(proj[0])[0].startswith("Proyeksi 12 bulan")
 
 
 def test_without_limit_projection_is_reported_and_scale_up_stands(world, tmp_path):
