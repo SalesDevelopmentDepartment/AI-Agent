@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from hp.domain.customer.features import category_features
+from hp.domain.preference.ppi import INTERNAL_SUPPLIER
 
 PROGRAM = "supplier"
 UNIT = "sku"
@@ -24,13 +25,18 @@ def is_sku_promo(promo: dict) -> bool:
     return bool(promo.get("skus") or promo.get("supplier_code"))
 
 
+def is_internal(promo: dict) -> bool:
+    return str(promo.get("supplier_code") or "") == INTERNAL_SUPPLIER
+
+
 def promo_skus(promo: dict, products: pd.DataFrame) -> list[str]:
+    own = set(products.loc[products["supplier"].astype(str) == INTERNAL_SUPPLIER, "sku"].astype(str))         if "supplier" in products else set()
     if promo.get("skus"):
-        return sorted(map(str, promo["skus"]))
+        return sorted(set(map(str, promo["skus"])) - own)
     p = products[products["supplier"].astype(str) == str(promo["supplier_code"])]
     if promo.get("categories"):
         p = p[p["category"].isin(promo["categories"])]
-    return sorted(p["sku"].astype(str).unique())
+    return sorted(set(p["sku"].astype(str)) - own)
 
 
 def _window(lines: pd.DataFrame, as_of, lookback_days: int) -> pd.DataFrame:

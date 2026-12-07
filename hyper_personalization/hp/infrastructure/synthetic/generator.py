@@ -38,6 +38,7 @@ def generate(n_accounts: int = 4000, n_stores: int = 8, start: str = "2024-11-01
             rows.append((f"{c[:3].upper()}-{j + 1:03d}", c, f"BRAND-{c[:3].upper()}-{rng.integers(1, 6)}"))
     products = pd.DataFrame(rows, columns=["sku", "category", "brand"])
     products["supplier"] = products["brand"].str.replace("BRAND-", "SUP-", regex=False)
+    products["source_type"] = np.where(products["brand"].str.endswith("-5"), "IMPORT", "LOCAL")
     price_arr, margin_arr = np.concatenate(prices), np.concatenate(margins)
     offsets, sizes = np.array(offsets), np.array(sizes)
     sku_arr = products["sku"].to_numpy()

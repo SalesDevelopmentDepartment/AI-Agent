@@ -25,7 +25,8 @@ WHERE m.is_active AND coalesce(m.mobile_app_activated, false)
 
 LINES_SQL = """
 SELECT f.store_id, f.bill_no, f.date_key, f.bill_time, im.member_id, i.item_code,
-       f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value
+       f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value,
+       coalesce(f.sales_online, false) AS sales_online
 FROM core.fact_sales f
 JOIN ml_stg.hp_identity_map im ON im.source_card_no = trim(f.card_no) AND im.member_id IS NOT NULL
 JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND coalesce(m.mobile_app_activated, false)
@@ -35,7 +36,8 @@ WHERE f.date_key BETWEEN %(k_from)s AND %(k_to)s
 
 TRAIN_LINES_SQL = """
 SELECT f.store_id, f.bill_no, f.date_key, f.bill_time, im.member_id, i.item_code,
-       f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value
+       f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value,
+       coalesce(f.sales_online, false) AS sales_online
 FROM core.fact_sales f
 JOIN ml_stg.hp_identity_map im ON im.source_card_no = trim(f.card_no) AND im.member_id IS NOT NULL
 JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND NOT coalesce(m.mobile_app_activated, false)
@@ -46,7 +48,7 @@ WHERE f.date_key BETWEEN %(k_train_from)s AND %(k_to)s
 
 PRODUCTS_SQL = """
 SELECT item_code AS sku, coalesce(nullif(department_name, ''), dept_code, 'UNKNOWN') AS category,
-       brand_name AS brand, division, supplier_code AS supplier
+       brand_name AS brand, division, supplier_code AS supplier, source_type, weight
 FROM core.dim_item
 """
 
@@ -104,6 +106,7 @@ def _lines(raw: pd.DataFrame, store_map: dict) -> pd.DataFrame:
         "discount_total": raw["promo_disc"].astype(float),
         "supplier_funding": 0.0,
         "cogs": raw["wac_value"].astype(float),
+        "online": raw["sales_online"].astype(str).str.lower().isin(["t", "true", "1"]) if "sales_online" in raw else False,
     })
     lines.loc[(lines["cogs"].fillna(0) == 0) & (lines["net_sales"] != 0), "cogs"] = np.nan
     return lines

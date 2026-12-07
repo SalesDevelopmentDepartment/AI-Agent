@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from hp.application import learning_service, portfolio_service, supplier_report
+from hp.application import learning_service, portfolio_service, ppi_service, supplier_report
 from hp.domain.contact import nba
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -50,10 +50,13 @@ def cmd_executive(a):
     pop = res.pop("population", None)
     clv_res = portfolio_service.clv_summary(lines, a.as_of, secret, pop)
     opt = portfolio_service.optout(st, ds["accounts"], a.as_of, a.window_days)
-    md = portfolio_service.report(res, clv_res, opt)
+    gov = load_config(getattr(a, "governance", None) or "config/governance.json")
+    benefit = ppi_service.benefit_preference(st, lines, ds.get("products"), gov)
+    md = portfolio_service.report(res, clv_res, opt) + "\n".join(ppi_service.benefit_lines(benefit)) + "\n"
     out = Path(a.out)
     write_text(out / portfolio_service.REPORT_FILE, md)
-    write_text(out / portfolio_service.RESULT_FILE, to_json({"cross_engine": res, "clv": clv_res, "optout": opt}))
+    write_text(out / portfolio_service.RESULT_FILE, to_json({"cross_engine": res, "clv": clv_res, "optout": opt,
+                                                             "benefit_preference": benefit}))
     print(md)
     print(f"Selesai ({time.time() - t:.0f} detik) -> {out}")
 

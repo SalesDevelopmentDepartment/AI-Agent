@@ -92,7 +92,7 @@ def test_next_phase_follows_completed_phase():
 
 def test_phases_run_one_after_another_without_manual_step(world, tmp_path, monkeypatch):
     ds, lines, info = world
-    monkeypatch.setattr(uplift_model, "validate", lambda df, fold, m: {
+    monkeypatch.setattr(uplift_model, "validate", lambda df, fold, m, cols=None: {
         "ok": True, "top_half_effect": 1.0, "bottom_half_effect": 0.0, "overall_effect": 0.5,
         "n_treated": int((df["z"] == 1).sum()), "n_control": int((df["z"] == 0).sum())})
     gov = {**GOV, "min_plausible_effect_to_mde": 0.0, "prm_ml": {**GOV["prm_ml"], "bandit_rounds": 1}}

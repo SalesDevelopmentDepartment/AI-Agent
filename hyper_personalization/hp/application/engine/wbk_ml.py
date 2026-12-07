@@ -5,6 +5,7 @@ import json
 import pandas as pd
 
 from hp.application.engine import contact_policy
+from hp.application import ppi_service
 from hp.application.engine import ml_common as mc
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE, EngineContext
 from hp.domain.experiment.estimation import stratum_effect
@@ -28,7 +29,7 @@ _CACHE: dict = {}
 
 def rules(gov: dict, cfg: dict | None = None) -> dict:
     g = gov.get("wbk_ml") or {}
-    r = {**DEFAULTS, **g, "timing": {**TIMING, **(g.get("timing") or {})}}
+    r = {**DEFAULTS, **g, "timing": {**TIMING, **(g.get("timing") or {})}, "ppi": ppi_service.rules(gov)}
     if cfg:
         e = cfg["eligibility"]
         common = {"shrink_k": float(cfg["targeting"]["interval_shrinkage_k"]), "min_trips_365": e["min_trips_365"],
@@ -66,7 +67,7 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
             fr = return_propensity.frame(lines, t0, r["shrink_k"])
             y = g.assign(account_id=g["account_id"].astype(str)).drop_duplicates("account_id").set_index("account_id")
             x = fr.reindex(y.index).dropna(subset=["interval_shrunk"])
-            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(),
+            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(), t0=str(t0),
                                   net=(y["y"] - y["k"]).reindex(x.index).to_numpy()).dropna(subset=["z", "net"]))
     if not parts:
         return pd.DataFrame(columns=return_propensity.FEATURES + ["z", "net"])
@@ -79,19 +80,17 @@ def _lines_for(lines: pd.DataFrame, extra) -> pd.DataFrame:
     return pd.concat([lines, extra], ignore_index=True) if extra is not None and len(extra) else lines
 
 
-def _propensity(lines, extra, as_of, r, treated) -> tuple:
-    df = return_propensity.training(lines, as_of, r, treated)
+def _propensity(lines, extra, as_of, r, treated, products=None) -> tuple:
+    df = ppi_service.enrich(return_propensity.training(lines, as_of, r, treated), lines, products, as_of, r)
     n_app = len(df)
     if extra is not None and len(extra):
-        df = pd.concat([df, return_propensity.training(extra, as_of, r, treated)])
+        more = ppi_service.enrich(return_propensity.training(extra, as_of, r, treated), extra, products, as_of, r)
+        df = pd.concat([df, more])
         if len(df) > int(r["max_train_rows"]):
             df = df.sample(int(r["max_train_rows"]), random_state=return_propensity.SEED)
-    val = return_propensity.validate(df)
+    model, val = ppi_service.fit_best(df, return_propensity.FEATURES, return_propensity.fit, return_propensity.validate, r)
     val.update({"rows_app": int(n_app), "rows_non_app": int(max(len(df) - n_app, 0))})
-    val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
-    if val.get("ok") and not val["usable"]:
-        val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
-    return (return_propensity.fit(df) if val["usable"] else None), val
+    return model, val
 
 
 def regular_share(lines: pd.DataFrame, as_of, r: dict) -> tuple[float, int]:
@@ -128,11 +127,12 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     extra = ds.get("train_lines")
     key = (id(lines), len(lines), id(extra), 0 if extra is None else len(extra), str(pd.Timestamp(as_of).date()),
            tuple(e["experiment_id"] for e in done), cap, role, str((ctx.state.get("wbk_ml") or {}).get("timing")),
-           json.dumps(r, sort_keys=True, default=str), bool((ctx.state.get("wbk_ml") or {}).get("timing_adopted")))
+           json.dumps(r, sort_keys=True, default=str), bool((ctx.state.get("wbk_ml") or {}).get("timing_adopted")),
+           id(ds.get("products")))
     if key not in _CACHE:
         if len(_CACHE) > 2:
             _CACHE.clear()
-        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap, role)
+        _CACHE[key] = _build(ctx, lines, as_of, r, done, extra, cap, role, ds.get("products"))
     out = {**ds, "wbk_ml": _CACHE[key]}
     sl = mc.slice_for(ctx, role, r["challenger_share"], CAT)
     if sl:
@@ -140,22 +140,23 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     return out
 
 
-def _build(ctx, lines, as_of, r, done, extra, cap, role) -> dict:
+def _build(ctx, lines, as_of, r, done, extra, cap, role, products=None) -> dict:
     treated = treated_fn(ctx)
-    model, val = _propensity(lines, extra, as_of, r, treated)
+    model, val = _propensity(lines, extra, as_of, r, treated, products)
     target = min(mc.target_phase(done), int(cap)) if cap else mc.target_phase(done)
     info = {"rules": r, "target": target, "propensity": val, "phase": 1 if model is not None else 0,
             "propensity_model": model}
     if role == "experiment" or (ctx.state.get("wbk_ml") or {}).get("timing_adopted"):
         info["timing"] = _timing(ctx, lines, extra, as_of, r, treated)
     if info["phase"] and target >= 2:
-        df = uplift_frame(ctx, lines, done, r)
+        df = ppi_service.enrich_dates(uplift_frame(ctx, lines, done, r), "t0", lines, products, r["ppi"])
         fold = (hmac_uniform(df.index.astype(str).to_numpy(), ctx.secret, "wbk|uplift|fold") < 0.5).astype(int)
-        v = (uplift_model.validate(df, fold, int(r["uplift_min_per_arm"]), return_propensity.FEATURES) if len(df)
-             else {"ok": False, "reason": "belum ada data uji"})
+        cols, v = (ppi_service.uplift_best(df, return_propensity.FEATURES, fold, int(r["uplift_min_per_arm"]),
+                                           uplift_model) if len(df)
+                   else (return_propensity.FEATURES, {"ok": False, "reason": "belum ada data uji"}))
         info["uplift_validation"] = v
         if v["ok"]:
-            info.update(phase=2, uplift=uplift_model.fit(df, return_propensity.FEATURES), n_uplift=int(len(df)))
+            info.update(phase=2, uplift=uplift_model.fit(df, cols), n_uplift=int(len(df)))
     if info["phase"] == 2 and target >= 3:
         info.update(phase=3, discount_shares=discount_arms.shares(mc.discount_history(done), r["discounts"],
                                                                   r["bandit_floor"]))

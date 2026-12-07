@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
+from hp.application import ppi_service
+from hp.domain.preference import sku_choice
 from hp.domain.substitute import pairs as sbs
 
 RESULT_FILE = "substitute_backtest.json"
@@ -26,12 +29,21 @@ def unavailable_skus(inventory, skus: list[str], as_of) -> set:
     return set(stock[stock <= 0].index.astype(str))
 
 
-def recommend(lines: pd.DataFrame, as_of, r: dict, inventory=None, products=None) -> pd.DataFrame:
+def _profile(lines, products, as_of, p: dict | None):
+    pp = ppi_service.frame(lines, products, as_of, p)
+    return sku_choice.Profile(lines, products, as_of, pp) if pp is not None else None
+
+
+def recommend(lines: pd.DataFrame, as_of, r: dict, inventory=None, products=None, ppi: dict | None = None) -> pd.DataFrame:
     pairs = sbs.substitute_pairs(lines, as_of, int(r["lookback_days"]), int(r["max_skus"]), int(r["min_both"]))
     pairs = sbs.brand_boost(pairs, products, float(r["same_brand_boost"]))
     fav = sbs.favourite_skus(lines, as_of, int(r["favourite_days"]))
     gone = unavailable_skus(inventory, sorted(pairs["substitute"].astype(str).unique()), as_of)
-    return sbs.alternatives(fav, pairs, int(r["k"]), gone)
+    prof = _profile(lines, products, as_of, ppi) if ppi and ppi.get("use") else None
+    if prof is None:
+        return sbs.alternatives(fav, pairs, int(r["k"]), gone)
+    wide = sbs.alternatives(fav, pairs, int(r["k"]) * 3, gone)
+    return sku_choice.rerank_alternatives(wide, prof, int(r["k"]))
 
 
 def _hits(alts: pd.DataFrame, switch: pd.DataFrame) -> float:
@@ -40,7 +52,7 @@ def _hits(alts: pd.DataFrame, switch: pd.DataFrame) -> float:
     return float(sum(h) / len(h))
 
 
-def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56, products=None) -> dict:
+def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56, products=None, ppi: dict | None = None) -> dict:
     t = pd.Timestamp(as_of) - pd.Timedelta(days=horizon_days)
     k = int(r["k"])
     pairs = sbs.substitute_pairs(lines, t, int(r["lookback_days"]), int(r["max_skus"]), int(r["min_both"]))
@@ -63,7 +75,14 @@ def backtest(lines: pd.DataFrame, as_of, r: dict, horizon_days: int = 56, produc
         mine = known[(a, c)]
         top = [x for x in popular.loc[popular["category"] == c, "sku"] if x not in mine][:k]
         base.append(s in top)
-    return {"available": True, "as_of": str(t.date()), "horizon_days": horizon_days, "k": k,
+    prof = _profile(lines, products, t, ppi) if ppi and ppi.get("enabled") and products is not None else None
+    ppi_res = {"available": False}
+    if prof is not None:
+        mine = sku_choice.rerank_alternatives(sbs.alternatives(fav, pairs, k * 3), prof, k)
+        mine = mine.groupby(["account_id", "category"])["substitute"].agg(set)
+        hp_ = [s in mine.get((a, c), set()) for a, c, s in switch.itertuples(index=False)]
+        ppi_res = sku_choice.paired(np.array(hp_), np.array(hits))
+    return {"available": True, "as_of": str(t.date()), "horizon_days": horizon_days, "k": k, "ppi": ppi_res,
             "switch_events": int(len(switch)), "hit_rate": float(sum(hits) / len(hits)),
             "popular_hit_rate": float(sum(base) / len(base)), "pairs": int(len(pairs)),
             "brand_hit_rate": _hits(sbs.alternatives(fav, sbs.brand_boost(pairs, products, float(r["same_brand_boost"])), k),
@@ -82,6 +101,10 @@ def report(res: dict) -> str:
         f"| Pasangan pengganti (SBS) | {res['hit_rate']:.1%} |",
         f"| SKU terpopuler di kategori | {res['popular_hit_rate']:.1%} |"]
         + ([f"| Pasangan pengganti dengan preferensi merek yang sama | {res['brand_hit_rate']:.1%} |"]
-           if res.get("brand_hit_rate") is not None else []) + ["",
+           if res.get("brand_hit_rate") is not None else [])
+        + ([f"| Pasangan pengganti diurutkan preferensi (PPI) | {res['ppi']['hit_ppi']:.1%} |", "",
+            f"Urutan PPI {'dipakai' if res['ppi']['passes'] else 'belum dipakai'}: beda {res['ppi']['diff']:+.1%} "
+            f"(CI {res['ppi']['ci'][0]:+.1%} s.d. {res['ppi']['ci'][1]:+.1%}); dipakai otomatis bila batas bawah CI > 0."]
+           if (res.get("ppi") or {}).get("available") else []) + ["",
         "Uji di App (alternatif saat SKU habis vs tanpa rekomendasi) menunggu data stok harian yang andal dan integrasi "
         "App."]) + "\n"

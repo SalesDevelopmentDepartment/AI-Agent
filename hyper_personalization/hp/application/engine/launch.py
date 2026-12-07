@@ -7,7 +7,7 @@ from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, model_registry, payload_hints,
-                                   bnd_ml, loy_ml, prm_ml, production, sup_ml, wbk_ml)
+                                   bnd_ml, loy_ml, ppi_choice, ppi_status, prm_ml, production, sup_ml, wbk_ml)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
 from hp.domain.offer import arms
@@ -32,6 +32,8 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     ds = prm_ml.attach(ctx, contact_policy.apply(ctx, ds, as_of, slot), lines, as_of)
     ds = loy_ml.attach(ctx, wbk_ml.attach(ctx, ds, lines, as_of), lines, as_of)
     ds = sup_ml.attach(ctx, bnd_ml.attach(ctx, ds, lines, as_of), lines, as_of)
+    ds = ppi_choice.attach(ctx, ds, lines, as_of)
+    ppi_status.record(ctx, ds, lines, as_of)
     ex = prm_ml.excluded(ctx, ds.get("prm_ml"))
     ex = loy_ml.excluded(ctx, ds.get("loy_ml"), wbk_ml.excluded(ctx, ds.get("wbk_ml"), ex))
     ex = sup_ml.excluded(ctx, ds.get("sup_ml"), bnd_ml.excluded(ctx, ds.get("bnd_ml"), ex))
@@ -63,7 +65,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     u = hmac_uniform(e[unit].astype(str).to_numpy(), ctx.secret, f"{exp_id}|cohort")
     asg["cohort"] = np.where(u < 0.5, 1, 2)
     mapping = pd.DataFrame({"account_id": e["account_id"], "account_pid": asg["account_pid"]})
-    for c in ("sku", "sku_category", "segment", "source"):
+    for c in ("sku", "sku_category", "segment", "source", "sku_choice"):
         if c in e:
             mapping[c] = e[c].astype(str).to_numpy()
     for m in (prm_ml, wbk_ml, loy_ml, bnd_ml, sup_ml):

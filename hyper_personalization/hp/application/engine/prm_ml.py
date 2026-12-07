@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 
+from hp.application import ppi_service
 from hp.application.dataset_service import prm_propensity
 from hp.application.engine import ml_common as mc
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE, EngineContext
@@ -22,7 +25,7 @@ _CACHE: dict = {}
 
 
 def rules(gov: dict, cfg: dict | None = None) -> dict:
-    r = {**DEFAULTS, **(gov.get("prm_ml") or {})}
+    r = {**DEFAULTS, **(gov.get("prm_ml") or {}), "ppi": ppi_service.rules(gov)}
     if cfg:
         t, e = cfg["targeting"], cfg["eligibility"]
         r.update({"shrink_k": float(t["interval_shrinkage_k"]), "lookback_days": int(t["affinity_lookback_days"]),
@@ -62,7 +65,7 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, done: list[dict], r: d
             y = g.assign(account_id=g["account_id"].astype(str)).set_index("account_id")
             x["z"] = y["z_offer"].reindex(x.index).to_numpy()
             x["net"] = (y["y"] - y["k"]).reindex(x.index).to_numpy()
-            parts.append(x.dropna(subset=["z", "net"]))
+            parts.append(x.dropna(subset=["z", "net"]).assign(t0=str(t0)))
     if not parts:
         return pd.DataFrame(columns=sku_propensity.FEATURES + ["z", "net"])
     df = pd.concat(parts)
@@ -76,11 +79,12 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
         return ds
     r = rules(ctx.gov, ctx.base_cfg)
     done = completed(ctx)
-    key = (id(lines), len(lines), str(pd.Timestamp(as_of).date()), tuple(e["experiment_id"] for e in done), cap)
+    key = (id(lines), len(lines), str(pd.Timestamp(as_of).date()), tuple(e["experiment_id"] for e in done), cap,
+           id(ds.get("products")), json.dumps(r["ppi"], sort_keys=True))
     if key not in _CACHE:
         if len(_CACHE) > 2:
             _CACHE.clear()
-        _CACHE[key] = _build(ctx, lines, as_of, r, done, ds.get("train_lines"), cap)
+        _CACHE[key] = _build(ctx, lines, as_of, r, done, ds.get("train_lines"), cap, ds.get("products"))
     out = {**ds, "prm_ml": _CACHE[key]}
     sl = mc.slice_for(ctx, role, r["challenger_share"], CAT)
     if sl:
@@ -88,18 +92,18 @@ def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str =
     return out
 
 
-def _build(ctx, lines, as_of, r, done, extra=None, cap: int | None = None) -> dict:
-    _, val = prm_propensity(lines, as_of, r, extra)
+def _build(ctx, lines, as_of, r, done, extra=None, cap: int | None = None, products=None) -> dict:
+    _, val = prm_propensity(lines, as_of, r, extra, products)
     target = min(target_phase(done), int(cap)) if cap else target_phase(done)
     info = {"rules": r, "target": target, "propensity": val, "phase": 1 if val.get("usable") else 0}
     if info["phase"] and info["target"] >= 2:
-        df = uplift_frame(ctx, lines, done, r)
+        df = ppi_service.enrich_dates(uplift_frame(ctx, lines, done, r), "t0", lines, products, r["ppi"])
         fold = (hmac_uniform(df.index.astype(str).to_numpy(), ctx.secret, "uplift|fold") < 0.5).astype(int)
-        v = uplift_model.validate(df, fold, int(r["uplift_min_per_arm"])) if len(df) else {"ok": False,
-                                                                                          "reason": "belum ada data uji"}
+        cols, v = (ppi_service.uplift_best(df, sku_propensity.FEATURES, fold, int(r["uplift_min_per_arm"]), uplift_model)
+                   if len(df) else (sku_propensity.FEATURES, {"ok": False, "reason": "belum ada data uji"}))
         info["uplift_validation"] = v
         if v["ok"]:
-            info.update(phase=2, uplift=uplift_model.fit(df), n_uplift=int(len(df)))
+            info.update(phase=2, uplift=uplift_model.fit(df, cols), n_uplift=int(len(df)))
     if info["phase"] == 2 and info["target"] >= 3:
         info.update(phase=3, discount_shares=discount_arms.shares(discount_history(done), r["discounts"],
                                                                   r["bandit_floor"]))

@@ -5,6 +5,7 @@ import pandas as pd
 
 from hp.domain.bundle.policy import ALREADY_TOGETHER, NO_ANCHOR
 from hp.domain.experiment.randomization import hmac_uniform
+from hp.domain.preference import ppi
 from hp.domain.ml import bundle_propensity, uplift_model
 
 TOGETHER_ANYWAY = "buys_together_without_offer"
@@ -18,10 +19,10 @@ def pair_key(anchor: str, comp: str) -> str:
 
 
 def apply(lines: pd.DataFrame, as_of, anchor: str, comp: str, elig: pd.DataFrame, catf: pd.DataFrame, ml: dict,
-          model, secret: bytes, full_gain: float) -> tuple[pd.DataFrame, pd.DataFrame]:
+          model, secret: bytes, full_gain: float, pp: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     r = ml["rules"]
     fr = bundle_propensity.frame(lines, as_of, anchor, comp, float(r["shrink_k"]), int(r["lookback_days"]))
-    fr = fr[bundle_propensity.candidates(fr, r)]
+    fr = ppi.join(fr[bundle_propensity.candidates(fr, r)], pp)
     p = pd.Series(bundle_propensity.predict(model, fr), index=fr.index) if len(fr) else pd.Series(dtype=float)
     ids = elig["account_id"].astype(str)
     pe = ids.map(p)

@@ -5,6 +5,7 @@ import math
 
 import pandas as pd
 
+from hp.application import ppi_service
 from hp.domain.bundle import policy as bundle
 from hp.domain.complement import policy as complement
 from hp.domain.contact import arbitration, nba
@@ -16,6 +17,7 @@ from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import hmac_uniform
 from hp.domain.ml import (bundle_targeting, loyalty_targeting, sku_propensity, supplier_targeting, uplift_model,
                           winback_targeting)
+from hp.domain.preference import ppi, sku_choice
 from hp.domain.supplier import sku_promo
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
@@ -106,33 +108,31 @@ CHALLENGER_SLICE = "reserved_challenger_test"
 CHAMPION_SLICE = "served_by_champion_policy"
 
 
-def prm_propensity(lines: pd.DataFrame, as_of, r: dict, extra: pd.DataFrame | None = None):
+def prm_propensity(lines: pd.DataFrame, as_of, r: dict, extra: pd.DataFrame | None = None, products=None):
     key = (id(lines), len(lines), id(extra), 0 if extra is None else len(extra), str(pd.Timestamp(as_of)),
            r["horizon_days"], r["train_origins"],
-           r["origin_step_days"], r["min_sku_days"], r["shrink_k"], r["max_train_rows"], r["min_auc"])
+           r["origin_step_days"], r["min_sku_days"], r["shrink_k"], r["max_train_rows"], r["min_auc"], id(products),
+           json.dumps(r.get("ppi"), sort_keys=True))
     if key not in _PROP_CACHE:
         if len(_PROP_CACHE) > 4:
             _PROP_CACHE.clear()
         args = (as_of, r["horizon_days"], r["train_origins"], r["origin_step_days"], r["min_sku_days"], r["shrink_k"],
                 r["max_train_rows"], r["lookback_days"])
-        df = sku_propensity.training(lines, *args)
+        df = ppi_service.enrich(sku_propensity.training(lines, *args), lines, products, as_of, r)
         n_app = len(df)
         if extra is not None and len(extra):
-            df = pd.concat([df, sku_propensity.training(extra, *args)])
+            df = pd.concat([df, ppi_service.enrich(sku_propensity.training(extra, *args), extra, products, as_of, r)])
             if len(df) > int(r["max_train_rows"]):
                 df = df.sample(int(r["max_train_rows"]), random_state=sku_propensity.SEED)
-        val = sku_propensity.validate(df)
+        model, val = ppi_service.fit_best(df, sku_propensity.FEATURES, sku_propensity.fit, sku_propensity.validate, r)
         val.update({"rows_app": int(n_app), "rows_non_app": int(len(df) - min(n_app, len(df)))})
-        val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
-        if val.get("ok") and not val["usable"]:
-            val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
-        _PROP_CACHE[key] = (sku_propensity.fit(df) if val["usable"] else None, val)
+        _PROP_CACHE[key] = (model, val)
     return _PROP_CACHE[key]
 
 
-def _prm_ml(lines, as_of, fav, catf, ml: dict, secret: bytes, full_gain: float, extra=None):
+def _prm_ml(lines, as_of, fav, catf, ml: dict, secret: bytes, full_gain: float, extra=None, products=None):
     r = ml["rules"]
-    model, _ = prm_propensity(lines, as_of, r, extra)
+    model, _ = prm_propensity(lines, as_of, r, extra, products)
     if model is None or not ml.get("phase"):
         return None, catf
     cand = fav[fav["n_sku_days"] >= int(r["min_sku_days"])]
@@ -140,6 +140,7 @@ def _prm_ml(lines, as_of, fav, catf, ml: dict, secret: bytes, full_gain: float, 
     if cand.empty:
         return reason, catf
     x = sku_propensity.features(lines, cand, as_of, r["lookback_days"])
+    x = ppi.join(x, ppi_service.for_models([model, ml.get("uplift")], lines, products, as_of, r.get("ppi")))
     p = pd.Series(sku_propensity.predict(model, x), index=x.index)
     reason[p[p > float(r["p_max"])].index] = PROPENSITY_HIGH
     reason[p[p < float(r["p_min"])].index] = PROPENSITY_LOW
@@ -169,6 +170,27 @@ def new_product_options(lines: pd.DataFrame, as_of, r: dict) -> pd.DataFrame:
     return _NEW_CACHE[key]
 
 
+_CHOICE_CACHE: dict = {}
+
+
+def _ppi_choice(opts: pd.DataFrame, lines: pd.DataFrame, ds: dict, as_of, secret: bytes) -> pd.DataFrame:
+    pc = ds.get("ppi_choice")
+    if not pc or opts.empty:
+        return opts
+    pp = ppi_service.frame(lines, ds.get("products"), as_of, pc["ppi"])
+    if pp is None:
+        return opts
+    key = (id(lines), len(lines), id(ds["products"]), str(pd.Timestamp(as_of).date()))
+    if key not in _CHOICE_CACHE:
+        _CHOICE_CACHE.clear()
+        _CHOICE_CACHE[key] = sku_choice.Profile(lines, ds["products"], as_of, pp)
+    ids = pd.Index(opts["account_id"].astype(str).unique())
+    mine = ids if pc["stage"] == "adopted" else ids[hmac_uniform(ids.to_numpy(), secret, "ppi|choice") < float(pc["share"])]
+    out = sku_choice.rerank(opts, _CHOICE_CACHE[key], mine)
+    arm = out["account_id"].astype(str).isin(set(mine))
+    return out.assign(sku_choice=arm.map({True: sku_choice.PPI_ARM, False: sku_choice.RULE_ARM}).to_numpy())
+
+
 def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataFrame, as_of, wb: bool) -> pd.DataFrame:
     r = ds.get("arbitration")
     if not r or not r.get("enabled", True):
@@ -193,15 +215,18 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
                                      cfg["offer"].get("max_discount_rp"), float(ratio))
             elig = wb_segments.lapse_filter(elig, catf, float(ratio))
             if ds.get("wbk_ml"):
-                elig, catf = winback_targeting.apply(lines, as_of, elig, catf, ds["wbk_ml"], secret,
-                                                     t["overdue_gain"]["full_from"])
+                ml = ds["wbk_ml"]
+                pp = ppi_service.for_models([ml.get("propensity_model"), ml.get("uplift")], lines, ds.get("products"),
+                                            as_of, ml["rules"].get("ppi"))
+                elig, catf = winback_targeting.apply(lines, as_of, elig, catf, ml, secret, t["overdue_gain"]["full_from"],
+                                                     pp)
     elif new_product.is_new_product(cfg):
         r = new_product.rules(cfg)
         visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
         v = visits.set_index(visits["account_id"].astype(str))
-        econ = sku_personal.economics(lines, as_of, new_product_options(lines, as_of, r)["sku"].unique(),
-                                      t["affinity_lookback_days"])
-        chosen, failed = new_product.pick(new_product_options(lines, as_of, r), ds["accounts"], ds["store_sku"],
+        opts = _ppi_choice(new_product_options(lines, as_of, r), lines, ds, as_of, secret)
+        econ = sku_personal.economics(lines, as_of, opts["sku"].unique(), t["affinity_lookback_days"])
+        chosen, failed = new_product.pick(opts, ds["accounts"], ds["store_sku"],
                                           econ["margin"], cfg["offer"]["discount_pct"],
                                           cfg["eligibility"].get("min_margin_after_discount", 0.0))
         elig = new_product.eligibility(ds["accounts"], acct, ds["store_sku"], chosen, failed, v["overdue_ratio"],
@@ -229,8 +254,10 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         ml = ds.get("bnd_ml")
         pm = ((ml or {}).get("pairs") or {}).get(bundle_targeting.pair_key(bundle.anchor_of(cfg), cfg["offer"]["category"]))
         if ml and ml.get("phase") and pm and pm.get("model") is not None:
+            pp = ppi_service.for_models([pm["model"], ml.get("uplift")], lines, ds.get("products"), as_of,
+                                        ml["rules"].get("ppi"))
             elig, catf = bundle_targeting.apply(lines, as_of, bundle.anchor_of(cfg), cfg["offer"]["category"], elig,
-                                                catf, ml, pm["model"], secret, t["overdue_gain"]["full_from"])
+                                                catf, ml, pm["model"], secret, t["overdue_gain"]["full_from"], pp)
     elif discovery.is_discovery(cfg):
         target, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                    t["affinity_lookback_days"])
@@ -245,7 +272,10 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         catf, prior = sku_personal.score_frame(fav), float(fav["interval_shrunk"].median()) if len(fav) else 14.0
         ml = ds.get("loy_ml")
         if ml and ml.get("phase"):
-            override, catf = loyalty_targeting.apply(lines, as_of, fav, catf, ml, secret, t["overdue_gain"]["full_from"])
+            pp = ppi_service.for_models([ml.get("buy_model"), ml.get("risk_model"), ml.get("uplift")], lines,
+                                        ds.get("products"), as_of, ml["rules"].get("ppi"))
+            override, catf = loyalty_targeting.apply(lines, as_of, fav, catf, ml, secret, t["overdue_gain"]["full_from"],
+                                                     pp)
         else:
             override = loyalty_sku.rule_override(fav)
         rules = loyalty_sku.margin_rules(cfg, float(cfg["offer"].get("redemption_share") or 1.0))
@@ -262,8 +292,10 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         ml = ds.get("sup_ml")
         pm = ((ml or {}).get("promos") or {}).get(str(promo["promo_id"]))
         if ml and ml.get("phase") and pm and pm.get("model") is not None:
+            pp = ppi_service.for_models([pm["model"], ml.get("uplift")], lines, ds.get("products"), as_of,
+                                        ml["rules"].get("ppi"))
             override, catf = supplier_targeting.apply(lines, as_of, fav, tm, catf, override, ml, pm["model"], secret,
-                                                      t["overdue_gain"]["full_from"])
+                                                      t["overdue_gain"]["full_from"], pp)
         rules = {**cfg["eligibility"], "discount_pct": 0.0, "min_sku_days": 0}
         elig = sku_personal.eligibility(ds["accounts"], acct, ds["store_sku"], fav, sku_promo.margin_table(tm), rules,
                                         override)
@@ -276,7 +308,7 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         override = None
         if ds.get("prm_ml"):
             override, catf = _prm_ml(lines, as_of, fav, catf, ds["prm_ml"], secret, t["overdue_gain"]["full_from"],
-                                     ds.get("train_lines"))
+                                     ds.get("train_lines"), ds.get("products"))
         elig = sku_personal.eligibility(ds["accounts"], acct, ds["store_sku"], fav, econ, rules, override)
         catf = catf.assign(account_id=catf["account_id"].astype(elig["account_id"].dtype))
     else:

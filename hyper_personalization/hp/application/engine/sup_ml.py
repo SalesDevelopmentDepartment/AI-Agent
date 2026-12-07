@@ -4,12 +4,13 @@ import json
 
 import pandas as pd
 
-from hp.application import supplier_planning
+from hp.application import ppi_service, supplier_planning
 from hp.application.engine import ml_common as mc
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE, EngineContext
 from hp.application.engine.wbk_ml import treated_fn
 from hp.domain.experiment.randomization import hmac_uniform
 from hp.domain.ml import supplier_propensity, uplift_model
+from hp.domain.ml import return_propensity as rp
 from hp.domain.supplier import sku_promo
 
 DEFAULTS = {"enabled": True, "horizon_days": 14, "train_origins": 3, "origin_step_days": 28, "max_train_rows": 200000,
@@ -22,7 +23,8 @@ _CACHE: dict = {}
 
 
 def rules(gov: dict, cfg: dict | None = None) -> dict:
-    r = {**DEFAULTS, **(gov.get("sup_ml") or {}), "min_margin": float(gov.get("min_margin_after_discount", 0.0))}
+    r = {**DEFAULTS, **(gov.get("sup_ml") or {}), "min_margin": float(gov.get("min_margin_after_discount", 0.0)),
+         "ppi": ppi_service.rules(gov)}
     if cfg:
         t = cfg["targeting"]
         r.update({"shrink_k": float(t["interval_shrinkage_k"]), "lookback_days": int(t["affinity_lookback_days"])})
@@ -50,7 +52,7 @@ def slice_for(ctx: EngineContext, role: str, share: float) -> dict | None:
 
 def _promos(ctx: EngineContext, as_of) -> list[dict]:
     got = supplier_planning.active_promos((ctx.base_cfg.get("supplier") or {}).get("promos") or [], as_of)
-    out = {str(p["promo_id"]): p for p in got if sku_promo.is_sku_promo(p)}
+    out = {str(p["promo_id"]): p for p in got if sku_promo.is_sku_promo(p) and not sku_promo.is_internal(p)}
     for p in ctx.state.get("production", []) + [ctx.state.get("active") or {}]:
         spec = ((p.get("cfg") or {}).get("supplier") or {}).get("promo")
         if spec:
@@ -74,7 +76,7 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, products: pd.DataFrame
             x = supplier_propensity.features(lines, fr, t, t0)
             y = g.assign(account_id=g["account_id"].astype(str)).drop_duplicates("account_id").set_index("account_id")
             x = x.reindex(y.index.intersection(x.index))
-            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(),
+            parts.append(x.assign(z=y["z_offer"].reindex(x.index).to_numpy(), t0=str(t0),
                                   net=(y["y"] - y["k"]).reindex(x.index).to_numpy()).dropna(subset=["z", "net"]))
     if not parts:
         return pd.DataFrame(columns=FEATURES + ["z", "net"])
@@ -84,18 +86,17 @@ def uplift_frame(ctx: EngineContext, lines: pd.DataFrame, products: pd.DataFrame
 
 
 def promo_model(lines, extra, products, as_of, promo: dict, r: dict, treated) -> tuple:
-    df = supplier_propensity.training(lines, as_of, promo, products, r, treated)
+    df = ppi_service.enrich(supplier_propensity.training(lines, as_of, promo, products, r, treated), lines, products,
+                            as_of, r)
     n_app = len(df)
     if extra is not None and len(extra):
-        df = pd.concat([df, supplier_propensity.training(extra, as_of, promo, products, r, treated)])
+        more = supplier_propensity.training(extra, as_of, promo, products, r, treated)
+        df = pd.concat([df, ppi_service.enrich(more, extra, products, as_of, r)])
         if len(df) > int(r["max_train_rows"]):
             df = df.sample(int(r["max_train_rows"]), random_state=7)
-    val = supplier_propensity.validate(df)
+    model, val = ppi_service.fit_best(df, FEATURES, rp.fit, rp.validate, r)
     val.update({"rows_app": int(n_app), "rows_non_app": int(max(len(df) - n_app, 0))})
-    val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
-    if val.get("ok") and not val["usable"]:
-        val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
-    return (supplier_propensity.fit(df) if val["usable"] else None), val
+    return model, val
 
 
 def attach(ctx: EngineContext, ds: dict, lines: pd.DataFrame, as_of, role: str = "experiment",
@@ -130,13 +131,13 @@ def _build(ctx, lines, products, as_of, r, done, extra, cap, promos) -> dict:
     ok = any(m["model"] is not None for m in models.values())
     info = {"rules": r, "target": target, "promos": models, "phase": 1 if ok else 0}
     if ok and target >= 2:
-        df = uplift_frame(ctx, lines, products, done, r)
+        df = ppi_service.enrich_dates(uplift_frame(ctx, lines, products, done, r), "t0", lines, products, r["ppi"])
         fold = (hmac_uniform(df.index.astype(str).to_numpy(), ctx.secret, "sup|uplift|fold") < 0.5).astype(int)
-        v = (uplift_model.validate(df, fold, int(r["uplift_min_per_arm"]), FEATURES) if len(df)
-             else {"ok": False, "reason": "belum ada data uji"})
+        cols, v = (ppi_service.uplift_best(df, FEATURES, fold, int(r["uplift_min_per_arm"]), uplift_model) if len(df)
+                   else (FEATURES, {"ok": False, "reason": "belum ada data uji"}))
         info["uplift_validation"] = v
         if v["ok"]:
-            info.update(phase=2, uplift=uplift_model.fit(df, FEATURES), n_uplift=int(len(df)))
+            info.update(phase=2, uplift=uplift_model.fit(df, cols), n_uplift=int(len(df)))
     usable = sorted(k for k, m in models.items() if m["model"] is not None)
     info["key"] = f"sup|{info['phase']}|{info.get('n_uplift', 0)}|{usable}"
     return info

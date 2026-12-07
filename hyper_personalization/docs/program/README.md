@@ -4,7 +4,7 @@
 
 Dokumen ini adalah ruang lingkup yang disepakati: semua modul yang akan dibangun, urutan pembangunannya, kriteria selesai setiap tahap, dan pembagian kerja tim. Sumbernya adalah dokumen strategi `Hyper_Personalization_Retail_Strategy_ML_AI_PEPITO_Internal_Development.docx` dan kesepakatan diskusi yang tercatat di [decision log](../00_decision_log.md).
 
-Total 41 modul dalam 6 lapisan.
+Total 42 modul dalam 6 lapisan.
 
 ## Prinsip yang disepakati
 
@@ -20,7 +20,7 @@ Total 41 modul dalam 6 lapisan.
 
 | Lapisan | Modul | Rincian |
 |---|---|---|
-| 1. Fondasi Data & Intelligence | C36, RDY, SEG, AFF, TIM, CLV, PRP, UPL | [1_data.md](1_data.md) |
+| 1. Fondasi Data & Intelligence | C36, RDY, SEG, AFF, PPI, TIM, CLV, PRP, UPL | [1_data.md](1_data.md) |
 | 2. Mesin Aksi | PRM, BIA, RPL, WBK, CMP, DSC, LOY, SBS, BND, SUP, TCH | [2_action.md](2_action.md) |
 | 3. Orkestrasi Keputusan | CPL, NBA, BDT, OPT | [3_orchestration.md](3_orchestration.md) |
 | 4. Pengalaman Pelanggan | APP, JRN, STR, SRV, AST | [4_experience.md](4_experience.md) |
@@ -32,7 +32,7 @@ Total 41 modul dalam 6 lapisan.
 | Status | Jumlah |
 |---|---|
 | Aktif · shadow | 1 |
-| Sudah dibangun | 40 |
+| Sudah dibangun | 41 |
 | Sebagian dibangun | 0 |
 | Direncanakan | 0 |
 | Ditunda sampai ada pemicu | 0 |
@@ -93,6 +93,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | Modul | Status | Penanggung jawab |
 |---|---|---|
 | AFF Afinitas & Asosiasi Produk | Sudah dibangun | Tristan Ramdhani |
+| PPI Preferensi Personal | Sudah dibangun | Tristan Ramdhani |
 | CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Tristan Ramdhani |
 | RPL Replenishment Reminder | Sudah dibangun | Tristan Ramdhani |
 | WBK Win-back | Sudah dibangun | Tristan Ramdhani |
@@ -138,7 +139,7 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 
 ## Pembagian kerja
 
-### Tristan Ramdhani · 37 modul
+### Tristan Ramdhani · 38 modul
 
 Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 
@@ -163,6 +164,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 4 | DSC Product Discovery | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | LOY Benefit Non-Harga (Poin Loyalty) | Sudah dibangun | Menunggu: Sistem poin di App dan pencatatan poin per member |
 | 4 | MIN Merchandising Insight | Sudah dibangun | Pemeliharaan |
+| 4 | PPI Preferensi Personal | Sudah dibangun | Menunggu: Data berat/isi SKU yang lengkap (saat ini sekitar 38% SKU) |
 | 4 | RPL Replenishment Reminder | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | STO Insight Toko untuk Store Ops | Sudah dibangun | Menunggu: Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan |
 | 4 | WBK Win-back | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |

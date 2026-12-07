@@ -62,6 +62,33 @@ MODULES = [
         deps=["c360"],
     ),
     module(
+        "preference", "PPI", "Preferensi Personal", L, 4, "partial",
+        question="Merek, tingkat harga, dan jenis benefit apa yang cocok untuk tiap pelanggan?",
+        summary="Fitur preferensi bersama untuk semua mesin. Tiap bagian aktif sendiri hanya bila terbukti menambah "
+                "akurasi atau hasil; selain itu tidur.",
+        metric="Kenaikan AUC model & hit rate pilihan SKU", channel="Data internal",
+        inputs=["Baris transaksi 365 hari", "Master item (merek, supplier, impor/lokal, berat)", "Hasil uji PRM dan LOY"],
+        outputs=["Fitur preferensi per member", "Urutan SKU sesuai preferensi", "Preferensi poin vs diskon per kelompok"],
+        flow=[("Fitur", "Kesetiaan merek, indeks harga, impor, merek sendiri, promo, online."),
+              ("Model", "Dipakai di model ML tiap mesin bila AUC naik signifikan."),
+              ("SKU", "Uji balik, lalu penantang 20%, lalu penuh bila lebih baik."),
+              ("Benefit", "Poin vs diskon per kelompok setelah uji PRM dan LOY selesai.")],
+        built=["Fitur per member: kesetiaan merek, indeks harga vs median kategori, preferensi impor, merek sendiri "
+               "(supplier 999999 PEPITO PROJECT), kegemaran promo dan porsi online, relatif terhadap campuran kategori",
+               "Gate fitur di model peluang, risiko, dan uplift PRM, WBK, LOY, BND, SUP: dipakai bila AUC naik >= "
+               "ppi.min_auc_gain dengan batas bawah CI bootstrap > 0 dan Brier tidak memburuk; diputuskan ulang tiap siklus",
+               "Pilihan SKU CMP/DSC: tidur -> uji balik out-of-time -> penantang ppi.sku_choice.challenger_share -> aktif "
+               "penuh bila batas bawah CI lengan PPI melebihi estimasi lengan aturan",
+               "Urutan pengganti SBS diurutkan preferensi bila uji balik lolos (batas bawah CI > 0)",
+               "Ukuran kemasan tidur sampai data berat menutup >= ppi.pack_min_coverage penjualan",
+               "Preferensi poin vs diskon per kelompok di ringkasan eksekutif, tidur sampai uji PRM dan LOY selesai",
+               "Kode supplier 999999 (PEPITO PROJECT) dikeluarkan dari promo supplier"],
+        source=["Blueprint Master Architecture: PPI Personal Preference Intelligence"],
+        pending=[],
+        blocked=["Data berat/isi SKU yang lengkap (saat ini sekitar 38% SKU)"],
+        deps=["affinity", "c360"],
+    ),
+    module(
         "timing", "TIM", "Interval & Waktu Pembelian", L, 2, "partial",
         question="Kapan pelanggan biasanya membeli ulang suatu kategori, dan apakah ia sudah lewat jadwalnya?",
         summary="Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Prediksi ini tidak diklaim sebagai pengetahuan tentang stok di rumah pelanggan.",

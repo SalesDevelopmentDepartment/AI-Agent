@@ -48,6 +48,22 @@ function phaseCard(name, state, tone, stats) {
     ${stats.map(([a, b]) => stat(a, b)).join("")}</div>`;
 }
 
+const PPI_STAGE = { sleep: ["Tidur", "idle"], challenger: ["Penantang", "info"], adopted: ["Aktif", "pos"] };
+
+function ppiCard(d, latest) {
+  const rows = [["propensity", "Model peluang"], ["risk", "Model risiko"], ["uplift_validation", "Model uplift"]]
+    .map(([k, name]) => [name, latest[k]?.ppi]).filter(([, i]) => i?.available)
+    .map(([name, i]) => [name, i.auc_with != null ? `${i.used ? "Dipakai" : "Tidak dipakai"} · AUC ${num(i.auc_without, 3)} → ${num(i.auc_with, 3)}`
+      : (i.used ? "Dipakai" : "Tidak dipakai")]);
+  const sc = d.ppi?.sku_choice;
+  if (sc && d.program === "complement") rows.push(["Pilihan SKU", (PPI_STAGE[sc.stage] || [sc.stage])[0]]);
+  const pk = d.ppi?.pack;
+  if (pk) rows.push(["Ukuran kemasan", `${pk.awake ? "Aktif" : "Tidur"} · data ${pct(pk.coverage, 0)} (syarat ${pct(pk.min, 0)})`]);
+  if (!rows.length) return "";
+  const on = rows.some(([, v]) => String(v).startsWith("Dipakai") || v === "Aktif" || v === "Penantang");
+  return `<div class="row cols-3" style="margin-top:12px">${phaseCard("Preferensi (PPI)", on ? "Dipakai" : "Tidur", on ? "pos" : "idle", rows)}</div>`;
+}
+
 export function mlPanel(d) {
   const a = d.active?.ml;
   const done = (d.experiments || []).filter((e) => e.ml_phase);
@@ -76,7 +92,7 @@ export function mlPanel(d) {
     ${d.program === "supplier" ? phaseCard("Bandit diskon", "Tidak dipakai", "idle", [["Diskon", "Ditetapkan supplier"],
       ["Juara", champ ? champ.experiment_id : "—"]]) : phaseCard("Bandit diskon", ...st(3), [["Porsi", Object.keys(sh).length ? Object.entries(sh).sort().map(([k, v]) => `${k.replace("diskon_", "")}% ${pct(v, 0)}`).join(" · ") : "—"],
       ["Margin per diskon", arms.length ? arms.map((r) => `${r.discount_pct}% ${rpm(r.est)}`).join(" · ") : "—"],
-      ["Juara", champ ? champ.experiment_id : "—"]])}</div>`);
+      ["Juara", champ ? champ.experiment_id : "—"]])}</div>${ppiCard(d, latest)}`);
 }
 
 export function active(a) {

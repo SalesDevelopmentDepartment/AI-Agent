@@ -4,7 +4,7 @@
 
 Memahami pelanggan dan produk. Model di lapisan ini menghasilkan skor, bukan keputusan.
 
-Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 8.
+Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 9.
 
 [Kembali ke ringkasan program](README.md)
 
@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 8.
 | Ukuran keberhasilan | Coverage identitas atas penjualan |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
+| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
 
 **Pertanyaan bisnis:** Siapa pelanggan ini, di semua kartu dan nomor yang ia pakai, dan apa yang boleh kita lakukan dengan datanya?
 
@@ -159,7 +159,7 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 | Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | C36 Customer 360 & Identitas |
-| Dipakai oleh | PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
+| Dipakai oleh | PPI Preferensi Personal, PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
 
 **Pertanyaan bisnis:** Produk apa yang disukai tiap pelanggan, dan produk apa yang saling melengkapi atau saling menggantikan?
 
@@ -197,6 +197,62 @@ Afinitas kategori per member dan asosiasi antarproduk sebagai bahan rekomendasi 
 **Dasar kesepakatan**
 
 - Dokumen §5.2, §11.2 urutan 2
+
+### PPI · Preferensi Personal
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/ppi-preference` |
+| Ukuran keberhasilan | Kenaikan AUC model & hit rate pilihan SKU |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, C36 Customer 360 & Identitas |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Merek, tingkat harga, dan jenis benefit apa yang cocok untuk tiap pelanggan?
+
+Fitur preferensi bersama untuk semua mesin. Tiap bagian aktif sendiri hanya bila terbukti menambah akurasi atau hasil; selain itu tidur.
+
+**Alur kerja**
+
+1. **Fitur**: Kesetiaan merek, indeks harga, impor, merek sendiri, promo, online.
+2. **Model**: Dipakai di model ML tiap mesin bila AUC naik signifikan.
+3. **SKU**: Uji balik, lalu penantang 20%, lalu penuh bila lebih baik.
+4. **Benefit**: Poin vs diskon per kelompok setelah uji PRM dan LOY selesai.
+
+**Data yang dibutuhkan**
+
+- Baris transaksi 365 hari
+- Master item (merek, supplier, impor/lokal, berat)
+- Hasil uji PRM dan LOY
+
+**Keluaran**
+
+- Fitur preferensi per member
+- Urutan SKU sesuai preferensi
+- Preferensi poin vs diskon per kelompok
+
+**Sudah dibangun**
+
+- Fitur per member: kesetiaan merek, indeks harga vs median kategori, preferensi impor, merek sendiri (supplier 999999 PEPITO PROJECT), kegemaran promo dan porsi online, relatif terhadap campuran kategori
+- Gate fitur di model peluang, risiko, dan uplift PRM, WBK, LOY, BND, SUP: dipakai bila AUC naik >= ppi.min_auc_gain dengan batas bawah CI bootstrap > 0 dan Brier tidak memburuk; diputuskan ulang tiap siklus
+- Pilihan SKU CMP/DSC: tidur -> uji balik out-of-time -> penantang ppi.sku_choice.challenger_share -> aktif penuh bila batas bawah CI lengan PPI melebihi estimasi lengan aturan
+- Urutan pengganti SBS diurutkan preferensi bila uji balik lolos (batas bawah CI > 0)
+- Ukuran kemasan tidur sampai data berat menutup >= ppi.pack_min_coverage penjualan
+- Preferensi poin vs diskon per kelompok di ringkasan eksekutif, tidur sampai uji PRM dan LOY selesai
+- Kode supplier 999999 (PEPITO PROJECT) dikeluarkan dari promo supplier
+
+**Menunggu pihak luar**
+
+- Data berat/isi SKU yang lengkap (saat ini sekitar 38% SKU)
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Blueprint Master Architecture: PPI Personal Preference Intelligence
 
 ### TIM · Interval & Waktu Pembelian
 
