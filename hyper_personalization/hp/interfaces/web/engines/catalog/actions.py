@@ -271,7 +271,8 @@ MODULES = [
         inputs=["Pasangan pelengkap (asosiasi CMP)", "Riwayat keranjang member", "Margin kategori"],
         outputs=["Daftar voucher bundle untuk App dan aturan POS", "Usulan bundle untuk Merchandising"],
         flow=[("Kandidat", "Pasangan kategori dari asosiasi keranjang."),
-              ("Target", "Membeli jangkar 90 hari terakhir dan juga kategori kedua, tetapi jarang bersamaan."),
+              ("Target", "Model menebak peluang beli bersama 14 hari tanpa offer; yang pasti dan yang mustahil "
+                         "tidak ditawari. Tanpa model: jangkar 90 hari, jarang bersamaan."),
               ("Penawaran", "Diskon kategori kedua bila dibeli bersama jangkar dalam satu transaksi."),
               ("Uji", "Desain dan aturan keputusan sama dengan PRM.")],
         built=["Tingkat beli bersama per member (porsi kunjungan jangkar yang juga memuat kategori kedua)",
@@ -280,7 +281,12 @@ MODULES = [
                "Kolom bundle_with di payload dan instruksi POS di paket tindakan",
                "Langkah bundle di run harian, termasuk mode simulasi (outputs/simulation_bundle)",
                "Pasangan SKU paket dan harga paket vs harga normal di payload (bundle_skus, bundle_price)",
-               "Model respons simulasi khusus bundle: konversi hanya bila kategori jangkar ikut dibeli (bundle_attach)"],
+               "Model respons simulasi khusus bundle: konversi hanya bila kategori jangkar ikut dibeli (bundle_attach)",
+               "Fase 1 ML: HistGradientBoostingClassifier per pasangan, peluang jangkar dan pelengkap dalam satu "
+               "transaksi 14 hari tanpa offer, divalidasi out-of-time; target hanya bnd_ml.p_min-p_max; pasangan "
+               "dengan AUC < min_auc kembali ke aturan",
+               "Fase 2 ML: T-learner atas margin bersih uji bundle, gabungan semua pasangan; Fase 3 ML: Thompson "
+               "sampling 5/10/15%; perpindahan fase dan penantang vs juara per pasangan otomatis"],
         source=["Dokumen §2.7", "Kesepakatan: Tahap 6"],
         pending=[],
         blocked=[

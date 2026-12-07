@@ -2,6 +2,8 @@ import { esc, fmtDate, num, pct, rpShort } from "../core/dom.js";
 import { card, kpi, pill, table } from "../core/ui.js";
 
 export const PHASES = { 1: "Peluang beli", 2: "Uplift", 3: "Bandit diskon" };
+const PHASE1 = { bundle: "Peluang beli bersama", winback: "Peluang kembali", loyalty: "Peluang beli + risiko menjauh" };
+const pairName = (k) => String(k || "").split("|").join(" + ").replace(/_/g, " ");
 export const DECISION = {
   SCALE_UP_CONTROLLED: ["Diperluas", "pos"], STOP_EARLY_EFFICACY: ["Efektif", "pos"],
   STOP_IMMATERIAL: ["Efektif · di bawah ambang", "warn"], STOP_NEGLIGIBLE: ["Tidak signifikan", "neg"],
@@ -61,7 +63,10 @@ export function mlPanel(d) {
   const sh = latest.discount_shares || {};
   const arms = [...done].reverse().find((e) => e.evaluation?.discount_results)?.evaluation?.discount_results || [];
   return card("Model", `<div class="row cols-3">
-    ${phaseCard("Peluang beli", ...st(1), [["AUC", p.auc != null ? num(p.auc, 3) : "—"],
+    ${phaseCard(PHASE1[d.program] || PHASES[1], ...st(1), [...(latest.pair ? [["Pasangan", pairName(latest.pair)]] : []),
+      ["AUC", p.auc != null ? num(p.auc, 3) : "—"],
+      ...(latest.risk ? [["AUC risiko menjauh 90 hari", latest.risk.auc != null ? num(latest.risk.auc, 3) : "—"],
+        ["Poin bila risiko ≥", latest.risk_cut != null ? pct(latest.risk_cut, 1) : "—"]] : []),
       ["Data latih · App", num(p.rows_app || 0)], ["Data latih · non-App", num(p.rows_non_app || 0)]])}
     ${phaseCard("Uplift", ...st(2), [["Validasi", u.ok === undefined ? "—" : u.ok ? "Lolos" : "Gagal"],
       ["Efek atas / bawah", u.top_half_effect != null ? `${rpm(u.top_half_effect)} / ${rpm(u.bottom_half_effect)}` : "—"],
