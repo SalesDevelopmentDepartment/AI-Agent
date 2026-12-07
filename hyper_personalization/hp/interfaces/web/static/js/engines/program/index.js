@@ -10,7 +10,7 @@ const TABS = [
 ];
 const caches = {};
 
-function storeFor(id) {
+export function storeFor(id) {
   const base = `/api/engines/${id}/`;
   const cache = (caches[id] ??= {});
   return {

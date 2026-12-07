@@ -31,11 +31,6 @@ function rows(w) {
 
 export async function render(root, ctx) {
   const w = ctx.world;
-  if (ctx.sub) {
-    const mod = await import("./engine_page.js");
-    await mod.render(root, ctx);
-    return;
-  }
   const list = rows(w);
   const cols = [
     { label: "Mesin", render: (r) => `<b>${esc(r.code)}</b> · ${esc(r.name)}` },
@@ -50,6 +45,6 @@ export async function render(root, ctx) {
   root.innerHTML = `<h2 class="page-title">Mesin</h2>
     ${card(`${list.length} mesin · margin bersih ${rpShort(list.reduce((s, r) => s + r.net, 0))}`, table(list, cols, { click: true }))}`;
   root.querySelectorAll("tr.click").forEach((tr) => {
-    tr.onclick = () => ctx.go(`#/sim/mesin/${list[Number(tr.dataset.i)].code}`);
+    tr.onclick = () => ctx.go(`#/mesin/${list[Number(tr.dataset.i)].code.toLowerCase()}/ringkasan`);
   });
 }

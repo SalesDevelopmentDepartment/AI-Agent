@@ -1,0 +1,69 @@
+import { esc, fmtDate } from "../core/dom.js";
+import { errorBox, loader } from "../core/ui.js";
+import { REAL } from "../core/source.js";
+import { SUMMARY } from "../sidebar.js";
+
+const PAGES = { uang: [() => import("../sim_world/summary.js"), 30], timeline: [() => import("../sim_world/replay.js"), 60],
+  akurasi: [() => import("../sim_world/proof.js"), 30], skenario: [() => import("../sim_world/scenarios.js"), 25],
+  integrasi: [() => import("../sim_world/connect.js"), 25] };
+let timer = null;
+
+const presenting = () => { try { return sessionStorage.getItem("sim-present") === "1"; } catch (e) { return false; } };
+
+function setPresent(on) {
+  try { sessionStorage.setItem("sim-present", on ? "1" : "0"); } catch (e) { document.body.dataset.presentError = "1"; }
+  document.body.classList.toggle("present", on);
+  if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => null);
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => null);
+}
+
+export function subtitle(world) {
+  const pr = world.projection;
+  return [`Transaksi nyata${pr ? ` s.d. ${esc(fmtDate(pr.data_end))}` : ""}`, pr ? `proyeksi s.d. ${esc(fmtDate(pr.until))}` : "",
+    pr && pr.adoption ? `member App ${pr.adoption.factor}×` : "", "respons member disimulasikan"].filter(Boolean).join(" · ");
+}
+
+export async function render(root, ctx) {
+  clearTimeout(timer);
+  const key = PAGES[ctx.parts[1]] ? ctx.parts[1] : "uang";
+  const label = (SUMMARY.find((s) => s[0] === key) || [key, key])[1];
+  ctx.setCrumbs(["Decision Intelligence", "Ringkasan", label]);
+  document.body.classList.toggle("present", presenting());
+  if (ctx.source === REAL) {
+    root.innerHTML = `<div class="card" style="max-width:640px"><div class="card-h"><h3>Ringkasan</h3></div>
+      <div class="small muted" style="margin-bottom:12px">Tersedia di mode Simulasi sampai App tersambung</div>
+      <button class="btn" data-source="simulasi">Beralih ke Simulasi</button></div>`;
+    root.querySelector("[data-source]").onclick = () => ctx.switchSource("simulasi");
+    return;
+  }
+  const sim = ctx.sim;
+  if (!sim.available) {
+    root.innerHTML = `<div class="card" style="max-width:640px"><div class="card-h"><h3>Belum ada data simulasi</h3></div><pre class="small">uv run hp sim-world-build</pre></div>`;
+    return;
+  }
+  root.innerHTML = `<div class="engine-head"><div class="tile">SIM</div><div><h1>Ringkasan</h1><p>${subtitle(sim.world)}</p></div>
+      <div class="right"><button class="btn ghost" id="present">${presenting() ? "Keluar mode presentasi" : "Mode presentasi"}</button></div></div>
+    <div id="page"></div>`;
+  root.querySelector("#present").onclick = () => { setPresent(!presenting()); render(root, ctx); };
+  const page = root.querySelector("#page");
+  page.innerHTML = loader("Memuat");
+  try {
+    const mod = await PAGES[key][0]();
+    await mod.render(page, { ...ctx, world: sim.world, scenarios: sim.scenarios, store: sim.store, scenario: sim.scenario,
+      presenting: presenting() });
+  } catch (e) {
+    page.innerHTML = errorBox(e);
+  }
+  if (presenting()) {
+    const keys = SUMMARY.map((s) => s[0]);
+    const next = keys[(keys.indexOf(key) + 1) % keys.length];
+    timer = setTimeout(() => { if (location.hash.startsWith("#/ringkasan")) ctx.go(`#/ringkasan/${next}`); }, PAGES[key][1] * 1000);
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && presenting()) { setPresent(false); clearTimeout(timer); }
+});
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && presenting()) { setPresent(false); clearTimeout(timer); }
+});

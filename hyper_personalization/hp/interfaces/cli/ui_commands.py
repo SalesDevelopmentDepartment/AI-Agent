@@ -70,7 +70,9 @@ def cmd_ui(a):
         if spec and name != "winback" and Path(spec["config"]).is_file():
             engines[name] = ProgramEngineApp(name, promotion, spec["config"], programs.state_dir(name, False))
     activity = None if a.no_git else GitActivity(a.repo, fetch_every=a.sync_every, auto_pull=a.auto_pull)
-    serve(Platform(engines, activity, a.team, SimWorldApp(a.sim_world)), a.host, a.port, frozenset(a.editor))
+    actions = ["promotion", *programs.EXTRA]
+    serve(Platform(engines, activity, a.team, SimWorldApp(a.sim_world), programs.retired(a.governance), actions),
+          a.host, a.port, frozenset(a.editor))
 
 
 def register(sub) -> None:
