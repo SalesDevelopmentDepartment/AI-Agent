@@ -46,7 +46,7 @@ WHERE f.date_key BETWEEN %(k_train_from)s AND %(k_to)s
 
 PRODUCTS_SQL = """
 SELECT item_code AS sku, coalesce(nullif(department_name, ''), dept_code, 'UNKNOWN') AS category,
-       brand_name AS brand, division
+       brand_name AS brand, division, supplier_code AS supplier
 FROM core.dim_item
 """
 

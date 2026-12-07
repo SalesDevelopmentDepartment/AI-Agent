@@ -179,7 +179,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 6 | SBS Rekomendasi Substitusi | Sudah dibangun | Menunggu: Data stok store-SKU harian yang andal |
 | 6 | SRV Customer-Aware Service | Sudah dibangun | Menunggu: Kanal layanan dan aturan akses data minimum |
 | 6 | STR Personalisasi di Toko & POS | Sudah dibangun | Menunggu: Integrasi POS untuk menampilkan dan mencatat penawaran di kasir |
-| 6 | SUP Promo Dibiayai Supplier | Sudah dibangun | Menunggu: Data pendanaan supplier per promo dari sistem promosi |
+| 6 | SUP Promo Dibiayai Supplier | Sudah dibangun | Menunggu: Data pendanaan supplier per promo per SKU (saat ini belum tercatat di sistem; input lewat config) |
 | 6 | TCH Optimasi Waktu & Kanal | Sudah dibangun | Menunggu: Event exposure per jam dan kanal dari App |
 
 ### Adi · 4 modul

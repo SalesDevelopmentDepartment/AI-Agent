@@ -8,7 +8,8 @@ from hp.domain.simulation.truth import PROGRAMS
 
 CANDIDATES = "data_science__category_candidates.csv"
 CAND_COLS = ["category", "anchor", "discount_pct", "n_eligible", "plausible_effect", "MDE_theta_H",
-             "detectability_ratio", "status"]
+             "detectability_ratio", "status", "supplier", "funded_share", "n_skus", "n_skus_margin_ok",
+             "skus_below_floor"]
 ACTIVE_KEYS = ("experiment_id", "category", "t0_c1", "c1_end", "t0_c2", "c2_end", "post_days", "n_target_s1",
                "face_value_max", "rationale")
 
@@ -21,7 +22,7 @@ def _num(v):
     return None if pd.isna(f) else f
 
 
-TEXT = {"category", "status", "anchor"}
+TEXT = {"category", "status", "anchor", "supplier", "skus_below_floor"}
 
 
 def _cell(k, v):

@@ -11,7 +11,7 @@ APPROVAL = "Otomatis oleh mesin di dalam batas governance yang ditetapkan manaje
 ROLLBACK = ("Hentikan offer kebijakan ini dan kembali ke kondisi tanpa offer personal untuk kategori ini. "
             "Assignment dan log tetap disimpan untuk audit.")
 EVAL_KEYS = ("projection", "segment_results", "source_results", "habit", "reactivation", "discount_results", "ml",
-             "exposure")
+             "exposure", "supplier_sales")
 STATUS = {"SCALE_UP_CONTROLLED": "produksi", "SUSPEND_GUARDRAIL": "dihentikan (guardrail)"}
 
 
