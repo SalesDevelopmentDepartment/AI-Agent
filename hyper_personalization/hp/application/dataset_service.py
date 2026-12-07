@@ -14,14 +14,14 @@ from hp.domain.discovery import similarity
 from hp.domain.replenishment import policy as replenishment
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import hmac_uniform
-from hp.domain.ml import sku_propensity, uplift_model, winback_targeting
+from hp.domain.ml import loyalty_targeting, sku_propensity, uplift_model, winback_targeting
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.customer import propensity
 from hp.domain.customer.segmentation import rfm_segments
 from hp.domain.planning.rules import top_categories
-from hp.domain.targeting import new_product, policy, sku_personal
+from hp.domain.targeting import loyalty_sku, new_product, policy, sku_personal
 from hp.domain.winback import policy as winback
 from hp.domain.winback import segments as wb_segments
 
@@ -232,6 +232,18 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
                                      t["overdue_gain"]["full_from"])
         elig = discovery.eligibility(ds["accounts"], acct, ds["store_sku"], offer_skus(ds, cfg), cfg["eligibility"],
                                      target)
+    elif loyalty_sku.is_loyalty_sku(cfg):
+        fav = favorite_skus(lines, as_of, t["affinity_lookback_days"], t["interval_shrinkage_k"])
+        econ = sku_personal.economics(lines, as_of, fav["sku"].unique(), t["affinity_lookback_days"])
+        catf, prior = sku_personal.score_frame(fav), float(fav["interval_shrunk"].median()) if len(fav) else 14.0
+        ml = ds.get("loy_ml")
+        if ml and ml.get("phase"):
+            override, catf = loyalty_targeting.apply(lines, as_of, fav, catf, ml, secret, t["overdue_gain"]["full_from"])
+        else:
+            override = loyalty_sku.rule_override(fav)
+        rules = loyalty_sku.margin_rules(cfg, float(cfg["offer"].get("redemption_share") or 1.0))
+        elig = sku_personal.eligibility(ds["accounts"], acct, ds["store_sku"], fav, econ, rules, override)
+        catf = catf.assign(account_id=catf["account_id"].astype(elig["account_id"].dtype))
     elif sku_personal.is_sku(cfg):
         fav = favorite_skus(lines, as_of, t["affinity_lookback_days"], t["interval_shrinkage_k"])
         econ = sku_personal.economics(lines, as_of, fav["sku"].unique(), t["affinity_lookback_days"])
@@ -260,8 +272,10 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
                          segs)
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     _propensity_exclusions(elig, ds.get("propensity_exclusion"), lines, as_of, cfg)
-    sl, salt = (ds.get("prm_slice"), "prm|challenger") if sku_personal.is_sku(cfg) else (ds.get("wbk_slice"), "wbk|challenger")
-    if sl and (sku_personal.is_sku(cfg) or winback.is_winback(cfg)):
+    sl, salt = ((ds.get("prm_slice"), "prm|challenger") if sku_personal.is_sku(cfg) else
+                (ds.get("loy_slice"), "loy|challenger") if loyalty_sku.is_loyalty_sku(cfg) else
+                (ds.get("wbk_slice"), "wbk|challenger") if winback.is_winback(cfg) else (None, ""))
+    if sl:
         inside = hmac_uniform(elig["account_id"].astype(str).to_numpy(), secret, salt) < float(sl["share"])
         out = (~inside if sl["keep"] == "challenger" else inside) & elig["eligible"].to_numpy(bool)
         elig.loc[out, ["eligible", "ineligible_reason"]] = [False, CHALLENGER_SLICE if sl["keep"] == "champion"
@@ -320,9 +334,11 @@ def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: 
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
            json.dumps(ds.get("arbitration"), sort_keys=True), json.dumps(ds.get("nba"), sort_keys=True),
            json.dumps(ds.get("prm_slice"), sort_keys=True), json.dumps(ds.get("wbk_slice"), sort_keys=True),
-           (ds.get("wbk_ml") or {}).get("key"),
+           (ds.get("wbk_ml") or {}).get("key"), (ds.get("loy_ml") or {}).get("key"),
+           json.dumps(ds.get("loy_slice"), sort_keys=True),
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program"),
                        cfg["offer"].get("discount_pct") if cfg["offer"].get("unit") == sku_personal.UNIT else None,
+                       cfg["offer"].get("redemption_share"),
                        cfg.get("new_product"), (ds.get("prm_ml") or {}).get("key"),
                        cfg.get("complement"), cfg.get("bundle")],
                       sort_keys=True))

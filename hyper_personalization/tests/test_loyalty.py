@@ -13,6 +13,8 @@ from hp.infrastructure.synthetic import generator as synthetic
 
 ROOT = Path(__file__).resolve().parents[1]
 LOY = json.loads((ROOT / "config/loyalty_config.json").read_text(encoding="utf-8"))
+LOY["offer"] = {k: v for k, v in {**LOY["offer"], "category": "coffee"}.items() if k not in ("unit", "benefit")}
+LOY["windows"]["post_days"] = None
 GOV = json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8"))
 LOOSE = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False, "max_candidate_categories": 4}
 AS_OF = pd.Timestamp("2026-06-01")

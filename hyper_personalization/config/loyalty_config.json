@@ -3,7 +3,9 @@
   "program": "loyalty",
   "randomization_unit": "household_id",
   "offer": {
-    "category": "coffee",
+    "category": "poin_sku_favorit",
+    "unit": "sku",
+    "benefit": "points",
     "skus": null,
     "discount_pct": null,
     "max_units_per_voucher": 2,
@@ -15,7 +17,7 @@
   "windows": {
     "pre_days": 56,
     "treatment_days": 14,
-    "post_days": null,
+    "post_days": 76,
     "post_quantile": 0.75,
     "post_min_days": 14,
     "post_max_days": 56

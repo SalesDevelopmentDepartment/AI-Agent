@@ -45,7 +45,11 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
                     f"pelengkap dari belanja rutinnya {int(n.get('complement', 0)):,} member, penemuan dari pembeli "
                     f"serupa {int(n.get('discovery', 0)):,} member | diskon {offer['discount_pct']}% | {cap}, "
                     f"sekali pakai | {pay['sku'].nunique():,} SKU berbeda")
-    if offer.get("benefit") == "points":
+    if offer.get("benefit") == "points" and personal:
+        what = (f"- Poin {offer['discount_pct']}% untuk 1 SKU favorit tiap member (kolom `sku` di payload), hanya untuk "
+                f"member yang hampir pasti membeli tetapi mulai goyah (bukan diskon; poin dicatat di akun loyalty) | "
+                f"{cap} | {pay['sku'].nunique():,} SKU berbeda")
+    elif offer.get("benefit") == "points":
         what = (f"- Poin {offer['discount_pct']}% dari belanja kategori {offer['category']} (bukan diskon; poin dicatat "
                 f"di akun loyalty), {cap}, sekali pakai")
     elif float(offer.get("discount_pct") or 0) == 0:
