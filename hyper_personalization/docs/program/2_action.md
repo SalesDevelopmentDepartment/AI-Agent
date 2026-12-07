@@ -30,13 +30,15 @@ Bertahap untuk 1 SKU yang paling sering dibeli tiap member saat ia melewati jadw
 1. **Data**: Transaksi member dipetakan ke identitas (kartu atau nomor HP).
 2. **Audiens**: Member yang dapat dijangkau dan memenuhi syarat aktivitas.
 3. **SKU favorit**: SKU yang paling sering dibeli tiap member (hari beli terbanyak, minimal 3 hari dalam 12 bulan).
-4. **Telat**: Voucher hanya untuk member yang sudah melewati jadwal beli SKU favoritnya; yang masih tepat waktu tidak diberi.
-5. **Pengingat**: Langkah 1: pengingat SKU rutin tanpa diskon (fungsi RPL yang digabung ke PRM).
-6. **Diskon**: Langkah 2 setelah ladder_days: voucher hanya untuk yang belum membeli SKU itu; diskon terkecil yang menjaga margin floor SKU.
-7. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
-8. **Keputusan**: Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan.
-9. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
-10. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
+4. **Peluang beli**: Fase 1: model gradient boosting memperkirakan peluang member membeli SKU favoritnya dalam 14 hari tanpa penawaran; yang hampir pasti membeli sendiri atau hampir pasti tidak membeli tidak disentuh.
+5. **Uplift**: Fase 2 (otomatis setelah uji Fase 1 selesai): model uplift dari data uji acak memilih member yang diperkirakan terdorong oleh penawaran.
+6. **Bandit diskon**: Fase 3 (otomatis setelah uji Fase 2 selesai): 5/10/15% dijalankan bersamaan, porsinya digeser Thompson sampling ke diskon dengan margin bersih terbaik.
+7. **Pengingat**: Langkah 1: pengingat SKU rutin tanpa diskon (fungsi RPL yang digabung ke PRM).
+8. **Diskon**: Langkah 2 setelah ladder_days: voucher hanya untuk yang belum membeli SKU itu; diskon terkecil yang menjaga margin floor SKU.
+9. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
+10. **Keputusan**: Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan.
+11. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
+12. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
 
 **Data yang dibutuhkan**
 
@@ -63,6 +65,13 @@ Bertahap untuk 1 SKU yang paling sering dibeli tiap member saat ia melewati jadw
 - Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun tidak mencapai MDE) tidak diluncurkan
 - Voucher SKU personal (offer.unit sku): 1 SKU favorit per member, hanya saat telat dari jadwal belinya, diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU
 - Bertahap (promotion.ladder_days): pengingat SKU dulu, voucher hanya untuk yang belum membeli SKU itu; diukur 60 hari agar pembelian yang hanya dimajukan tidak terhitung sebagai tambahan
+- Fase 1 ML: HistGradientBoostingClassifier peluang beli SKU favorit 14 hari, dilatih dari 3 titik waktu riwayat, divalidasi di luar waktu (AUC, Brier); dipakai bila AUC >= governance prm_ml.min_auc, bila tidak kembali ke aturan telat >= 1,0x
+- Fase 2 ML: T-learner gradient boosting atas margin bersih dari uji acak PRM yang selesai, validasi silang (separuh atas harus lebih untung dari separuh bawah); 10% eksplorasi acak tetap disisakan
+- Fase 3 ML: Thompson sampling atas 5/10/15% per member, hasil per tingkat diskon masuk registri dan memperbarui porsi putaran berikutnya (maks. prm_ml.bandit_rounds putaran)
+- Perpindahan fase otomatis dari registri model; fase baru diperlakukan sebagai kandidat baru kecuali ada penghentian guardrail
+- Model peluang beli dilatih dari member App ditambah sampel member non-App (prm_ml.train_non_app_permille); penawaran tetap hanya ke member App
+- Juara-penantang: kebijakan pemenang terus berjalan di produksi, fase berikutnya diuji pada prm_ml.challenger_share member; menggantikan juara hanya bila batas bawah efeknya melebihi estimasi juara, kebijakan lama dipensiunkan dan tetap di registri
+- Pengecekan awal di evaluasi gelombang 1: model fase berikutnya dilatih dari data yang ada dan hasilnya dilaporkan (kemungkinan lolos atau belum); tidak meluncurkan uji tambahan
 
 **Menunggu pihak luar**
 
@@ -246,7 +255,7 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 - Dokumen §2.6, §8.1 win-back
 - Kesepakatan: Tahap 4
 
-### CMP · Complementary Recommendation
+### CMP · Produk Baru (Pelengkap + Penemuan)
 
 | | |
 |---|---|
@@ -259,37 +268,43 @@ Mengenali member yang sudah melewati jarak kunjungan biasanya dan menguji vouche
 | Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
 | Dipakai oleh | BND Bundle Personal, NBA Next Best Action |
 
-**Pertanyaan bisnis:** Produk pelengkap apa yang paling relevan untuk ditawarkan kepada member berdasarkan belanjanya?
+**Pertanyaan bisnis:** Produk apa yang belum dibeli member di PEPITO tetapi layak ditawarkan, dan apakah tawaran itu menambah keuntungan?
 
-Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member yang rutin membeli jangkar tetapi jarang membeli pelengkapnya, sebagai eksperimen terkontrol.
+Voucher 1 SKU dari kategori yang belum pernah dibeli member. Lapis 1 pelengkap: kategori yang sering ada di satu struk dengan belanja rutinnya. Lapis 2 penemuan (DSC) hanya bila pelengkap tidak ada: kategori yang disukai pembeli dengan pola serupa. Satu eksperimen terkontrol untuk semua member.
 
 **Alur kerja**
 
-1. **Asosiasi**: Lift co-occurrence kategori per keranjang, 12 bulan.
-2. **Target**: Membeli kategori jangkar 90 hari terakhir, porsi belanja pelengkap kecil.
-3. **Penawaran**: Voucher kategori pelengkap, diskon terkecil yang menjaga margin.
-4. **Eksperimen**: Desain dan aturan keputusan sama dengan PRM; slot terpisah bila berjalan paralel.
-5. **Evaluasi**: Kontribusi bersih seluruh belanja.
+1. **Jangkar**: Kategori dari seluruh belanja rutin member, bukan satu barang.
+2. **Pelengkap**: Kategori yang paling kuat dibeli satu struk dengan jangkar dan belum pernah dibeli member.
+3. **Penemuan**: Bila tidak ada pelengkap: kategori yang disukai pembeli serupa (lapis kedua).
+4. **SKU**: SKU terlaris kategori itu di antara pembeli jangkar, ada di toko member, margin lolos.
+5. **Waktu**: Dikirim saat member mendekati jadwal belanja berikutnya.
+6. **Evaluasi**: Kontribusi bersih seluruh belanja 60 hari, kebiasaan beli ulang, hasil per kelompok.
 
 **Data yang dibutuhkan**
 
 - Keranjang transaksi (co-occurrence kategori)
-- Riwayat kategori member
-- Margin kategori
+- Belanja rutin member (SKU minimal 3 hari beli)
+- Kemiripan kategori antar pembeli
+- Margin SKU dan stok toko
 
 **Keluaran**
 
-- Daftar voucher pelengkap untuk App
-- Pasangan kategori prioritas untuk Merchandising
+- Daftar voucher per member berisi 1 SKU untuk App
+- Rencana stok per toko x SKU
+- Hasil per sumber dan per kelompok keranjang
 
 **Sudah dibangun**
 
-- Asosiasi kategori dari keranjang (support, confidence, lift)
-- Perencanaan per pasangan jangkar-pelengkap memakai evaluasi kandidat PRM
-- Efek realistis = batas atas voucher x asumsi porsi terdorong (governance complement), karena target belum membeli pelengkap sehingga kontribusi kategorinya mendekati nol
-- Langkah complement di run harian, termasuk mode simulasi (outputs/simulation_complement)
-- SKU pelengkap yang disarankan di payload (sku_hint)
-- Bagian CMP di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)
+- Asosiasi kategori dari keranjang (support, confidence, lift); kekuatan pelengkap = peluang minimal satu jangkar memicu
+- Lapis penemuan dari kemiripan kategori (kosinus) hanya untuk member tanpa pelengkap
+- Voucher 1 SKU per member; SKU cadangan bila toko tidak menjual SKU teratas atau marginnya tidak lolos
+- Syarat waktu: rasio jarak kunjungan 0,5-1,5 (governance new_product di config CMP)
+- Satu uji gabungan; tingkat diskon 5 lalu 10 lalu 15% mengikuti margin SKU; tanpa langkah pengingat
+- Efek realistis = batas atas voucher SKU x asumsi porsi terdorong (governance complement)
+- Laporan kebiasaan (beli kategori baru di 2 hari berbeda), hasil per sumber dan per kelompok keranjang tetap/bervariasi
+- Kelompok yang terbukti merugi dikeluarkan otomatis saat diteruskan ke produksi
+- DSC dipensiunkan sebagai mesin terpisah lewat governance retired_programs
 
 **Menunggu pihak luar**
 
@@ -300,7 +315,7 @@ Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member ya
 **Dasar kesepakatan**
 
 - Dokumen §2.1, §5.2, §8.1 recommend a complement
-- Kesepakatan: Tahap 4
+- Kesepakatan: CMP dan DSC digabung berlapis, CMP didahulukan
 
 ### DSC · Product Discovery
 
@@ -317,7 +332,7 @@ Menawarkan kategori yang sering dibeli bersama kategori jangkar kepada member ya
 
 **Pertanyaan bisnis:** Produk baru apa yang kemungkinan disukai member tetapi belum pernah dibelinya?
 
-Menawarkan kategori yang belum pernah dibeli member tetapi sering dibeli member dengan pola belanja serupa, sebagai eksperimen terkontrol.
+Digabung ke CMP sebagai lapis kedua (dipakai hanya bila member tidak punya pelengkap). Mesin terpisah dipensiunkan lewat governance retired_programs agar tidak berebut member dengan CMP.
 
 **Alur kerja**
 
@@ -478,7 +493,7 @@ Menawarkan pengganti yang relevan, bukan pelengkap. SKU yang stoknya rendah tida
 | Branch | `modul/bnd-bundle` |
 | Ukuran keberhasilan | Incremental net contribution per member target |
 | Kanal atau pemakai | In-app offer |
-| Bergantung pada | CMP Complementary Recommendation, EXP Mesin Eksperimen |
+| Bergantung pada | CMP Produk Baru (Pelengkap + Penemuan), EXP Mesin Eksperimen |
 | Dipakai oleh | tidak ada |
 
 **Pertanyaan bisnis:** Kombinasi produk apa yang paling bernilai bagi pelanggan ini dan tetap aman untuk margin?

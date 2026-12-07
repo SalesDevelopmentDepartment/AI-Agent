@@ -96,7 +96,7 @@ Fokus: Action catalog, pengingat, win-back, pelengkap, discovery, poin loyalty, 
 | CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Tristan Ramdhani |
 | RPL Replenishment Reminder | Sudah dibangun | Tristan Ramdhani |
 | WBK Win-back | Sudah dibangun | Tristan Ramdhani |
-| CMP Complementary Recommendation | Sudah dibangun | Tristan Ramdhani |
+| CMP Produk Baru (Pelengkap + Penemuan) | Sudah dibangun | Tristan Ramdhani |
 | DSC Product Discovery | Sudah dibangun | Tristan Ramdhani |
 | LOY Benefit Non-Harga (Poin Loyalty) | Sudah dibangun | Tristan Ramdhani |
 | CPL Contact Policy & Slot Eksperimen | Sudah dibangun | Tristan Ramdhani |
@@ -158,7 +158,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 3 | PRM Personalized Promotion | Aktif · shadow | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | AFF Afinitas & Asosiasi Produk | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
 | 4 | CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Pemeliharaan |
-| 4 | CMP Complementary Recommendation | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
+| 4 | CMP Produk Baru (Pelengkap + Penemuan) | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sudah dibangun | Menunggu: Event opt-out dari App |
 | 4 | DSC Product Discovery | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | LOY Benefit Non-Harga (Poin Loyalty) | Sudah dibangun | Menunggu: Sistem poin di App dan pencatatan poin per member |

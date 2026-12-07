@@ -12,7 +12,7 @@ def rules(gov: dict) -> dict:
 
 
 def apply(pay: pd.DataFrame, cfg: dict, ds: dict, lines: pd.DataFrame, as_of, r: dict) -> pd.DataFrame:
-    if pay.empty or not r["enabled"]:
+    if pay.empty or not r["enabled"] or cfg["offer"].get("unit") == "sku":
         return pay
     prog, cat, look = cfg.get("program") or "promotion", cfg["offer"]["category"], int(r["lookback_days"])
     out = pay.copy()

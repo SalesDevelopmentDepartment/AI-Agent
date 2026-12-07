@@ -17,6 +17,8 @@ from hp.interfaces.cli import ops_commands
 
 ROOT = Path(__file__).resolve().parents[1]
 CMP = json.loads((ROOT / "config/complement_config.json").read_text(encoding="utf-8"))
+CMP["offer"].update({"unit": "category", "category": "coffee"})
+CMP["windows"]["post_days"] = None
 BASE = json.loads((ROOT / "config/pilot_config.json").read_text(encoding="utf-8"))
 GOV = json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8"))
 LOOSE = {**GOV, "min_plausible_effect_to_mde": 0.0, "upper_bound_gate": False,

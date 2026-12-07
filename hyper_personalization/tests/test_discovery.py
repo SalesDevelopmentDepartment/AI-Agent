@@ -73,7 +73,7 @@ def test_daily_runs_discovery_step(data, tmp_path, monkeypatch):
     monkeypatch.setattr(ops_commands, "sources_for", lambda a: {})
     monkeypatch.setattr("hp.interfaces.cli.engine_commands.get_secret", lambda allow_demo=False: b"daily-dsc")
     gov = tmp_path / "governance.json"
-    gov.write_text(json.dumps(LOOSE), encoding="utf-8")
+    gov.write_text(json.dumps({**LOOSE, "retired_programs": []}), encoding="utf-8")
     a = SimpleNamespace(as_of=str(AS_OF.date()), state=str(tmp_path / "simulation"), ops=str(tmp_path / "ops"),
                         skip_sync=True, skip_refresh=True, force=False, digest=False, config="config/pilot_config.json",
                         governance=str(gov), activation="config/activation.json", assume_app_consent=True, source="pg",

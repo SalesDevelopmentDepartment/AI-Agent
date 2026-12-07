@@ -5,6 +5,7 @@ import pandas as pd
 from hp.application import action_pack_service as packs
 from hp.application.engine import contact_policy, production
 from hp.application.engine.context import EngineContext
+from hp.domain.ml import discount_arms
 from hp.domain.offer import arms
 from hp.domain.offer import ladder as rules_
 from hp.domain.offer.payloads import offer_payload
@@ -56,6 +57,8 @@ def _send(ctx: EngineContext, lines: pd.DataFrame, as_of, a: dict, step: dict) -
     if r["kind"] == rules_.WINBACK:
         pay["max_discount_rp"] = chosen["allowance_rp"].round().to_numpy()
     pay["arm"] = arms.VOUCHER
+    if "discount_pct" in chosen:
+        pay["arm"] = chosen["discount_pct"].map(discount_arms.arm).to_numpy()
     run = ctx.storage.new_run(as_of, f"ladder_cohort{step['cohort']}")
     gone, skipped = int((~out).sum()), int(len(g) - len(chosen))
     ctx.storage.write(run, {contact_policy.PAYLOAD: pay, **packs.status_files(

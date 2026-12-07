@@ -16,6 +16,7 @@ from hp.infrastructure.db.pg_inventory_source import PgInventorySource
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
 from hp.infrastructure.runtime.code_version import code_version
 from hp.infrastructure.security.secrets import get_secret
+from hp.interfaces.cli import programs
 from hp.interfaces.cli.common import load_prepared, to_json, write_text
 
 
@@ -41,7 +42,8 @@ def load_source(a):
     if a.source == "pg":
         con = pg_connect(readonly=True)
         try:
-            return load_engine_dataset(con, a.as_of, assume_app_consent=a.assume_app_consent)
+            return load_engine_dataset(con, a.as_of, assume_app_consent=a.assume_app_consent,
+                                       train_permille=programs.train_permille(getattr(a, "governance", None)))
         finally:
             con.close()
     return load_prepared(a.data)

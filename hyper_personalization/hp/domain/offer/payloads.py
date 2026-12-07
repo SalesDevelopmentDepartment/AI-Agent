@@ -20,9 +20,13 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
         "channel": offer.get("channel") or "in_app_offer", "valid_from": str(vf.date()),
         "valid_to": str((vf + pd.Timedelta(days=valid_days - 1)).date()),
     })
+    if "discount_pct" in recipients:
+        out["discount_pct"] = recipients["discount_pct"].astype(float).to_numpy()
     if offer.get("unit") == "sku" and "sku" in recipients:
         out["sku"] = recipients["sku"].astype(str).to_numpy()
         out["category"] = recipients["sku_category"].astype(str).to_numpy()
+        if "source" in recipients:
+            out["source"] = recipients["source"].astype(str).to_numpy()
     if offer.get("max_discount_rp"):
         out["max_discount_rp"] = float(offer["max_discount_rp"])
     if offer.get("bundle_with"):

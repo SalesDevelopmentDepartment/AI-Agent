@@ -22,7 +22,8 @@ def terms(v: pd.DataFrame, scenario: dict) -> pd.DataFrame:
     cost_pct = np.where(points, pct * float(p["points_cost_ratio"]), pct)
     reminder = (pct.to_numpy() == 0)
     view = float(scenario["view_rate"]) * np.where(personal, 1.0 + float(p["personal_timing_view_boost"]), 1.0)
-    discovery = _col(v, "program", None).astype(str).eq("discovery").to_numpy()
+    discovery = (_col(v, "program", None).astype(str).eq("discovery")
+                 | _col(v, "source", None).astype(str).eq("discovery")).to_numpy()
     trial = np.where(discovery, float(p["discovery_trial"]) * np.minimum(1.0, pct.to_numpy() / TRIAL_FULL_PCT), 0.0)
     return pd.DataFrame({"lift_pct": lift_pct, "cost_pct": cost_pct, "reminder": reminder,
                          "attach": np.where(bundle, float(p["bundle_attach"]), 1.0),

@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 load = lambda n: json.loads((ROOT / "config" / n).read_text(encoding="utf-8"))
 BASE, CMP, DSC, GOV = load("pilot_config.json"), load("complement_config.json"), load("discovery_config.json"), \
     load("governance.json")
+CMP["offer"].update({"unit": "category", "category": "coffee"})
+CMP["windows"]["post_days"] = None
 R = {**nba.rules(GOV), "mode": "weighted"}
 AS_OF = pd.Timestamp("2026-06-01")
 

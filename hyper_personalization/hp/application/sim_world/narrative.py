@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from hp.domain.simulation.truth import PROGRAMS
-from hp.domain.targeting import sku_personal
+from hp.domain.targeting import new_product, sku_personal
 
 DECISIONS = {"SCALE_UP_CONTROLLED": "diperbesar bertahap", "STOP_EARLY_EFFICACY": "terbukti efektif lebih awal",
              "STOP_NEGLIGIBLE": "dihentikan karena efeknya terlalu kecil",
@@ -22,6 +22,8 @@ def _rp(v) -> str:
 def _cat(h: dict) -> str:
     if sku_personal.is_pooled(h.get("category")):
         return sku_personal.LABEL
+    if new_product.is_pooled(h.get("category")):
+        return new_product.LABEL
     return str(h.get("category") or h.get("experiment_id") or "").replace("_", " ")
 
 

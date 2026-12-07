@@ -8,7 +8,7 @@ import pandas as pd
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.domain.planning.rules import data_gates, top_categories
-from hp.domain.targeting import sku_personal
+from hp.domain.targeting import new_product, sku_personal
 
 REASON_LABELS = {
     "no_marketing_consent": "Tidak ada consent penawaran",
@@ -31,6 +31,15 @@ REASON_LABELS = {
     sku_personal.NOT_OVERDUE: "SKU favorit belum telat dari jadwal belinya",
     sku_personal.STORE_LACKS: "Toko utama tidak menjual SKU favoritnya",
     sku_personal.MARGIN_FLOOR: "Margin SKU favorit tidak cukup untuk diskon",
+    "will_buy_without_offer": "Model: peluang membeli SKU sendiri sangat tinggi, tidak perlu disentuh",
+    "unlikely_to_buy_sku": "Model: peluang membeli SKU sangat rendah (ranah win-back)",
+    "no_predicted_uplift": "Model uplift: tidak diperkirakan terdorong oleh penawaran",
+    "reserved_challenger_test": "Disisihkan untuk uji penantang",
+    "served_by_champion_policy": "Dilayani kebijakan juara di produksi",
+    new_product.NO_CANDIDATE: "Belum ada produk baru yang relevan (tidak punya belanja rutin atau semua pelengkap sudah dibeli)",
+    new_product.NOT_DUE: "Belum mendekati jadwal belanja berikutnya",
+    new_product.STORE_LACKS: "Toko utama tidak menjual SKU produk baru yang disarankan",
+    new_product.MARGIN_FLOOR: "Margin SKU produk baru tidak cukup untuk diskon",
 }
 
 
@@ -56,7 +65,8 @@ def to_builtin(o):
 def overview(ds: dict, lines: pd.DataFrame, info: dict, as_of, cfg: dict, gov: dict, secret: bytes) -> dict:
     as_of = pd.Timestamp(as_of)
     cats = top_categories(lines, as_of, 1)
-    first = sku_personal.CATEGORY if sku_personal.is_sku(cfg) else (cats[0] if cats else cfg["offer"]["category"])
+    first = (sku_personal.CATEGORY if sku_personal.is_sku(cfg) else new_product.CATEGORY
+             if new_product.is_new_product(cfg) else (cats[0] if cats else cfg["offer"]["category"]))
     ref = dict(cfg, offer=dict(cfg["offer"], category=first))
     scored, meta = build_targeting(ds, lines, ref, as_of, secret)
     reasons = scored.loc[~scored["eligible"], "ineligible_reason"].value_counts()

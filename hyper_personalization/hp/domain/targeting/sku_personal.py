@@ -76,7 +76,7 @@ def economics(lines: pd.DataFrame, as_of, skus, lookback_days: int = 365) -> pd.
 
 
 def eligibility(accounts: pd.DataFrame, acct_feats: pd.DataFrame, store_sku: pd.DataFrame, fav: pd.DataFrame,
-                econ: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+                econ: pd.DataFrame, cfg: dict, override: pd.Series | None = None) -> pd.DataFrame:
     elig = policy.eligibility(accounts, acct_feats, store_sku, store_sku["sku"].astype(str).unique().tolist(), cfg)
     ids = elig["account_id"].astype(str)
     f = fav.set_index(fav["account_id"].astype(str)).reindex(ids)
@@ -91,9 +91,15 @@ def eligibility(accounts: pd.DataFrame, acct_feats: pd.DataFrame, store_sku: pd.
              (NOT_OVERDUE, f["overdue_ratio"].fillna(0).to_numpy() >= float(cfg.get("min_overdue_ratio",
                                                                                     MIN_OVERDUE_RATIO))),
              (STORE_LACKS, in_store), (MARGIN_FLOOR, keeps.to_numpy())]
+    if override is not None:
+        rules = [x for x in rules if x[0] != NOT_OVERDUE]
     reason = elig["ineligible_reason"].copy()
     for name, ok in rules:
         reason = reason.where((reason != "") | pd.Series(ok, index=reason.index).astype(bool), name)
+    if override is not None:
+        o = ids.map(override).fillna(NO_FAVORITE).to_numpy(object)
+        hit = (reason.to_numpy(object) == "") & (o != "")
+        reason[hit] = o[hit]
     elig["eligible"] = reason == ""
     elig["ineligible_reason"] = reason
     return elig
