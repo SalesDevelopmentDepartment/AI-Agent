@@ -246,5 +246,22 @@
     "bandit_floor": 0.1,
     "bandit_rounds": 3,
     "challenger_share": 0.2
+  },
+  "bnd_ml": {
+    "enabled": true,
+    "horizon_days": 14,
+    "train_origins": 3,
+    "origin_step_days": 28,
+    "max_train_rows": 200000,
+    "min_auc": 0.6,
+    "p_min": 0.1,
+    "p_max": 0.7,
+    "uplift_min_per_arm": 200,
+    "uplift_explore_share": 0.1,
+    "net_clip_quantile": 0.99,
+    "discounts": [5, 10, 15],
+    "bandit_floor": 0.1,
+    "bandit_rounds": 3,
+    "challenger_share": 0.2
   }
 }
