@@ -292,7 +292,7 @@ def register(sub) -> None:
     s.add_argument("--simulate", default=None, metavar="SKENARIO",
                    help="mode simulasi: respons member direkayasa, status di outputs/simulation (nol/pesimis/dasar/optimis)")
     s.add_argument("--sim-config", default="config/simulation.json")
-    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Dunia Simulasi untuk UI")
+    s.add_argument("--sim-world", default="outputs/sim_world", help="folder read model Simulasi untuk UI")
     programs.add_args(s)
     s.set_defaults(f=cmd_daily, source="pg", data=None)
     s = sub.add_parser("alert-test", help="kirim pesan uji ke kanal alert yang dikonfigurasi")

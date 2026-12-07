@@ -26,7 +26,7 @@ class SimWorldApp:
     def _world(self, scenario: str | None) -> dict:
         names = self._names()
         if not names:
-            raise FileNotFoundError("dunia simulasi belum dibangun")
+            raise FileNotFoundError("simulasi belum dibangun")
         name = scenario if scenario in names else ("dasar" if "dasar" in names else names[0])
         w = read_model.load(name, self.root)
         if w is None:
