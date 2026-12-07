@@ -6,9 +6,12 @@ export const PLATFORM = [["data", "Data & kualitas"], ["governance", "Governance
 const BASE = [["ringkasan", "Ringkasan"], ["model", "Model"], ["kandidat", "Kandidat"], ["audiens", "Audiens"], ["member", "Member"], ["riwayat", "Riwayat"]];
 const EXTRA = { winback: [["segmen", "Segmen"]], complement: [["segmen", "Sumber & segmen"]], promotion: [["eksekusi", "Eksekusi"]] };
 
+const ACTIONS = ["promotion", "winback", "complement", "bundle", "loyalty", "supplier"];
+const RETIRED = ["discovery", "replenishment"];
+const actions = (p) => (p.actions?.length ? p.actions : ACTIONS.filter((id) => !(p.retired || RETIRED).includes(id)));
+
 export function engines(p) {
-  const order = p.actions || [];
-  return order.map((id) => p.engines.find((e) => e.id === id)).filter(Boolean);
+  return actions(p).map((id) => p.engines.find((e) => e.id === id)).filter(Boolean);
 }
 
 export function submenu(meta) {
@@ -35,7 +38,7 @@ export function render(side, p, route, owner, onOwner) {
   const planned = (e) => `<a class="item ${area === "engine" && a1 === e.id ? "active" : ""}" href="#/engine/${e.id}" title="${esc(e.progress?.owner || "Belum ditetapkan")}">
       <span class="code ${own(e)}">${esc(e.code)}</span><span class="name">${esc(e.name)}</span><span class="dot st-${e.status}"></span></a>`;
   const group = (l) => {
-    const shown = new Set([...(p.actions || []), ...(p.retired || [])]);
+    const shown = new Set([...actions(p), ...(p.retired || RETIRED)]);
     const items = p.engines.filter((e) => e.layer === l.id && !shown.has(e.id) && mine(e));
     if (!items.length) return "";
     const open = who || items.some((e) => area === "engine" && e.id === a1);
