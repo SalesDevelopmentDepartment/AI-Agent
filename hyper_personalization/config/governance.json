@@ -227,5 +227,24 @@
       "min_auc": 0.6,
       "challenger_share": 0.2
     }
+  },
+  "loy_ml": {
+    "enabled": true,
+    "horizon_days": 90,
+    "train_origins": 3,
+    "origin_step_days": 28,
+    "max_train_rows": 200000,
+    "min_auc": 0.6,
+    "risk_ratio": 0.5,
+    "min_lapse_days": 30,
+    "max_lapse_days": 180,
+    "min_lapse_ratio": 1.5,
+    "uplift_min_per_arm": 200,
+    "uplift_explore_share": 0.1,
+    "net_clip_quantile": 0.99,
+    "points": [3, 5],
+    "bandit_floor": 0.1,
+    "bandit_rounds": 3,
+    "challenger_share": 0.2
   }
 }

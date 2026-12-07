@@ -211,18 +211,27 @@ MODULES = [
     module(
         "loyalty", "LOY", "Benefit Non-Harga (Poin Loyalty)", L, 4, "partial",
         question="Untuk pelanggan yang tetap membeli tanpa diskon, benefit non-harga apa yang menjaga loyalitasnya tanpa membakar margin?",
-        summary="Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan kemungkinan beli tinggi tetapi efek diskon rendah.",
+        summary="Poin untuk SKU favorit member yang hampir pasti membeli tetapi mulai goyah, sebagai pengganti diskon. "
+                "Lapisan pencegahan sebelum WBK.",
         metric="Incremental contribution vs voucher diskon", channel="In-app offer",
         inputs=["Sistem poin loyalty", "Hasil eksperimen voucher per segmen"],
         outputs=["Daftar penerima benefit non-harga", "Biaya poin untuk Finance"],
-        flow=[("Seleksi", "Pelanggan yang tidak butuh diskon."), ("Benefit", "Poin atau benefit setara biaya."),
+        flow=[("Seleksi", "Peluang beli SKU favorit > p_max PRM dan risiko menjauh 90 hari di atas ambang."),
+              ("Benefit", "Poin 3% atau 5% untuk SKU favorit; biaya = poin x porsi yang ditukar."),
               ("Eksperimen", "Benefit vs voucher vs kontrol."), ("Evaluasi", "Kontribusi bersih.")],
         built=[
                "Poin sebagai pengganti diskon untuk pembeli rutin yang mendekati jadwal belinya (targeting RPL)",
                "Biaya poin = persen poin x porsi poin yang ditukar (governance loyalty.redemption_share)",
                "Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA",
                "Uji tiga lengan: poin vs voucher diskon vs kontrol (config arms), selisih poin dan voucher dilaporkan",
-               "Model respons simulasi untuk poin: nilai yang dirasakan dan biaya poin terpisah (points_perceived_value, points_cost_ratio)"],
+               "Model respons simulasi untuk poin: nilai yang dirasakan dan biaya poin terpisah (points_perceived_value, points_cost_ratio)",
+               "Level SKU favorit (offer.unit sku): 1 SKU per member, margin floor dihitung dari poin x porsi ditukar, "
+               "diukur 90 hari (14 hari perlakuan + 76 hari)",
+               "Fase 1 ML: peluang beli dari model PRM (> prm_ml.p_max) dan HistGradientBoostingClassifier risiko menjauh "
+               "90 hari (label = status menjauh versi WBK), dilatih dari member App dan sampel non-App; poin hanya bila "
+               "risiko >= loy_ml.risk_ratio x rata-rata; tanpa model, aturan dekat jadwal 0,7-1,5x",
+               "Fase 2 ML: T-learner atas margin bersih uji poin; Fase 3 ML: Thompson sampling 3/5%; perpindahan fase, "
+               "juara-penantang, dan pengecekan awal sama dengan PRM"],
         source=["Dokumen §8.1 give an offer (loyalty point), §8.3 propensity tinggi uplift rendah", "Kesepakatan: action catalog Tahap 4"],
         trigger="Sistem poin dapat diberikan dan dicatat per member melalui App.",
         pending=[],

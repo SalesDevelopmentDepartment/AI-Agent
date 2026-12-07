@@ -392,12 +392,12 @@ Digabung ke CMP sebagai lapis kedua (dipakai hanya bila member tidak punya pelen
 
 **Pertanyaan bisnis:** Untuk pelanggan yang tetap membeli tanpa diskon, benefit non-harga apa yang menjaga loyalitasnya tanpa membakar margin?
 
-Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan kemungkinan beli tinggi tetapi efek diskon rendah.
+Poin untuk SKU favorit member yang hampir pasti membeli tetapi mulai goyah, sebagai pengganti diskon. Lapisan pencegahan sebelum WBK.
 
 **Alur kerja**
 
-1. **Seleksi**: Pelanggan yang tidak butuh diskon.
-2. **Benefit**: Poin atau benefit setara biaya.
+1. **Seleksi**: Peluang beli SKU favorit > p_max PRM dan risiko menjauh 90 hari di atas ambang.
+2. **Benefit**: Poin 3% atau 5% untuk SKU favorit; biaya = poin x porsi yang ditukar.
 3. **Eksperimen**: Benefit vs voucher vs kontrol.
 4. **Evaluasi**: Kontribusi bersih.
 
@@ -418,6 +418,9 @@ Menggantikan diskon dengan poin atau benefit non-harga untuk pelanggan dengan ke
 - Kolom benefit=points di payload dan instruksi di paket tindakan; langkah loyalty di run harian dan NBA
 - Uji tiga lengan: poin vs voucher diskon vs kontrol (config arms), selisih poin dan voucher dilaporkan
 - Model respons simulasi untuk poin: nilai yang dirasakan dan biaya poin terpisah (points_perceived_value, points_cost_ratio)
+- Level SKU favorit (offer.unit sku): 1 SKU per member, margin floor dihitung dari poin x porsi ditukar, diukur 90 hari (14 hari perlakuan + 76 hari)
+- Fase 1 ML: peluang beli dari model PRM (> prm_ml.p_max) dan HistGradientBoostingClassifier risiko menjauh 90 hari (label = status menjauh versi WBK), dilatih dari member App dan sampel non-App; poin hanya bila risiko >= loy_ml.risk_ratio x rata-rata; tanpa model, aturan dekat jadwal 0,7-1,5x
+- Fase 2 ML: T-learner atas margin bersih uji poin; Fase 3 ML: Thompson sampling 3/5%; perpindahan fase, juara-penantang, dan pengecekan awal sama dengan PRM
 
 **Menunggu pihak luar**
 
