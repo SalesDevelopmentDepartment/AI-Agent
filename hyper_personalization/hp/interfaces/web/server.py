@@ -13,7 +13,7 @@ from hp.interfaces.web.platform import Platform
 STATIC = (Path(__file__).resolve().parent / "static").resolve()
 LOCAL = frozenset({"127.0.0.1", "::1"})
 WRITE_ROUTES = frozenset({"governance"})
-TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml"}
+TYPES = {".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 
 
 def resolve_static(rel: str) -> Path | None:
