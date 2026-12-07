@@ -13,7 +13,7 @@ from hp.interfaces.web.engines.winback import WinbackEngineApp
 
 ROOT = Path(__file__).resolve().parents[1]
 WB = json.loads((ROOT / "config/winback_config.json").read_text(encoding="utf-8"))
-GOV = json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8"))
+GOV = {**json.loads((ROOT / "config/governance.json").read_text(encoding="utf-8")), "wbk_ml": {"enabled": False}}
 AS_OF = pd.Timestamp("2026-06-01")
 
 

@@ -7,7 +7,7 @@ from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, model_registry, payload_hints,
-                                   prm_ml, production)
+                                   prm_ml, production, wbk_ml)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
 from hp.domain.offer import arms
@@ -29,9 +29,9 @@ def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
 def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     fails = data_gates(prep_info, _identity_share(lines, prep_info), ctx.gov)
     slot = contact_policy.allocate_slot(ctx)
-    ds = prm_ml.attach(ctx, contact_policy.apply(ctx, ds, as_of, slot), lines, as_of)
-    plan = planner_for(ctx.base_cfg).plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret,
-                                                prm_ml.excluded(ctx, ds.get("prm_ml")), fails)
+    ds = wbk_ml.attach(ctx, prm_ml.attach(ctx, contact_policy.apply(ctx, ds, as_of, slot), lines, as_of), lines, as_of)
+    ex = wbk_ml.excluded(ctx, ds.get("wbk_ml"), prm_ml.excluded(ctx, ds.get("prm_ml")))
+    plan = planner_for(ctx.base_cfg).plan_cycle(ds, lines, ctx.base_cfg, ctx.gov, as_of, ctx.secret, ex, fails)
     run = ctx.storage.new_run(as_of, "plan")
     cand = plan["candidates"]
     if isinstance(cand, pd.DataFrame) and len(cand):
@@ -62,7 +62,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     for c in ("sku", "sku_category", "segment", "source"):
         if c in e:
             mapping[c] = e[c].astype(str).to_numpy()
-    mapping = prm_ml.on_launch(ctx, ds, mapping, plan, exp_id)
+    mapping = wbk_ml.on_launch(ctx, ds, prm_ml.on_launch(ctx, ds, mapping, plan, exp_id), plan, exp_id)
     if "allowance_rp" in e:
         mapping["allowance_rp"] = e["allowance_rp"].astype(float).round().to_numpy()
     if "sku" in e and cfg["offer"].get("unit") == "sku":
@@ -83,11 +83,12 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
                            "c1_end": str(c1_end.date()), "t0_c2": None, "c2_end": None,
                            "policy_version": meta["policy_version"], "face_value_max": plan["face_value_max"],
                            "design_row": plan["design_row"], "rationale": plan["rationale"], "slot": slot,
-                           "n_target_s1": int(meta["n_selected_s1"]), "ml": prm_ml.summary(ds.get("prm_ml"))}
+                           "n_target_s1": int(meta["n_selected_s1"]), "ml": prm_ml.summary(ds.get("prm_ml")) or wbk_ml.summary(ds.get("wbk_ml"))}
     ctx.state["status"] = "RUNNING_STAGE1"
     ctx.state["next_check"] = None
     model_registry.register_launch(ctx, ds, lines, prep_info, as_of, run, scored, plan, cfg, meta["policy_version"])
     prm_ml.record_launch(ctx, exp_id, ds.get("prm_ml"))
+    wbk_ml.record_launch(ctx, exp_id, ds.get("wbk_ml"))
     launch_cohort(ctx, ds, lines, 1, as_of, c1_end, run)
     recipients = asg.loc[asg["z_offer"] == 1, ["account_pid"]].merge(mapping, on="account_pid")["account_id"]
     ctx.active["fairness"] = fairness_check.check(
