@@ -23,7 +23,7 @@ Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 11.
 
 **Pertanyaan bisnis:** SKU apa yang layak didorong untuk tiap member, kapan, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?
 
-Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat member sedang telat dari jadwal beli SKU itu. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.
+Bertahap untuk 1 SKU yang paling sering dibeli tiap member saat ia melewati jadwal beli SKU itu: pengingat tanpa diskon dulu, voucher diskon hanya bila belum membeli. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.
 
 **Alur kerja**
 
@@ -31,11 +31,12 @@ Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat mem
 2. **Audiens**: Member yang dapat dijangkau dan memenuhi syarat aktivitas.
 3. **SKU favorit**: SKU yang paling sering dibeli tiap member (hari beli terbanyak, minimal 3 hari dalam 12 bulan).
 4. **Telat**: Voucher hanya untuk member yang sudah melewati jadwal beli SKU favoritnya; yang masih tepat waktu tidak diberi.
-5. **Diskon**: Tingkat diskon terkecil yang menjaga margin floor dihitung dari margin SKU itu sendiri.
-6. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
-7. **Keputusan**: Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan.
-8. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
-9. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
+5. **Pengingat**: Langkah 1: pengingat SKU rutin tanpa diskon (fungsi RPL yang digabung ke PRM).
+6. **Diskon**: Langkah 2 setelah ladder_days: voucher hanya untuk yang belum membeli SKU itu; diskon terkecil yang menjaga margin floor SKU.
+7. **Detektabilitas**: Apakah efek realistis cukup besar untuk dibuktikan.
+8. **Keputusan**: Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan.
+9. **Eksekusi**: Paket tindakan untuk App, Store Ops, Finance, dan manajemen.
+10. **Evaluasi**: Scale up, redesign, atau hentikan berdasarkan bukti.
 
 **Data yang dibutuhkan**
 
@@ -61,6 +62,7 @@ Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat mem
 - Tab Bukti simulasi di UI: grafik perbandingan strategi, ketepatan keputusan, uji deteksi, dan perkembangan run harian simulasi, ditarik dari cadangan PostgreSQL
 - Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun tidak mencapai MDE) tidak diluncurkan
 - Voucher SKU personal (offer.unit sku): 1 SKU favorit per member, hanya saat telat dari jadwal belinya, diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU
+- Bertahap (promotion.ladder_days): pengingat SKU dulu, voucher hanya untuk yang belum membeli SKU itu; diukur 60 hari agar pembelian yang hanya dimajukan tidak terhitung sebagai tambahan
 
 **Menunggu pihak luar**
 
@@ -141,7 +143,7 @@ Daftar beli ulang personal, baseline terkuat untuk grocery. Tampil untuk semua k
 
 **Pertanyaan bisnis:** Kapan member perlu diingatkan untuk membeli ulang produk rutinnya, tanpa perlu diskon?
 
-Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim pengingat yang relevan.
+Digabung ke PRM sebagai langkah 1 (pengingat SKU tanpa diskon sebelum voucher). Mesin terpisah dipensiunkan lewat governance retired_programs agar tidak berebut member dengan PRM.
 
 **Alur kerja**
 

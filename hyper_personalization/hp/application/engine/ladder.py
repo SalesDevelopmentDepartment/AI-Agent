@@ -6,29 +6,29 @@ from hp.application import action_pack_service as packs
 from hp.application.engine import contact_policy, production
 from hp.application.engine.context import EngineContext
 from hp.domain.offer import arms
+from hp.domain.offer import ladder as rules_
 from hp.domain.offer.payloads import offer_payload
-from hp.domain.winback import policy as winback
-from hp.domain.winback import segments
+
+STEP1 = {rules_.WINBACK: "pesan tanpa voucher", rules_.SKU: "pengingat SKU rutin tanpa diskon"}
+GONE = {rules_.WINBACK: "Sudah kembali setelah pesan", rules_.SKU: "Sudah membeli SKU setelah pengingat"}
 
 
 def days(ctx: EngineContext, cfg: dict) -> int:
-    if not winback.is_winback(cfg) or cfg["eligibility"].get("min_lapse_ratio") is None:
-        return 0
-    return int(segments.rules(ctx.gov)["ladder_days"] or 0)
+    return rules_.days(ctx.gov, cfg)
 
 
 def message_step(ctx: EngineContext, files: dict, cohort: int, t0) -> bool:
     a = ctx.active
-    n = days(ctx, a["cfg"])
-    if not n:
+    r = rules_.rules(ctx.gov, a["cfg"])
+    if not r or not r["days"]:
         return False
-    pay = segments.as_message(files[contact_policy.PAYLOAD])
+    pay = rules_.as_message(files[contact_policy.PAYLOAD], r["kind"])
     files[contact_policy.PAYLOAD] = pay
-    due = pd.Timestamp(t0) + pd.Timedelta(days=n)
+    due = pd.Timestamp(t0) + pd.Timedelta(days=r["days"])
     a.setdefault("ladder", []).append({"cohort": int(cohort), "t0": str(pd.Timestamp(t0).date()),
                                        "due": str(due.date()), "sent": False})
-    files[packs.SUMMARY] += (f"- **Bertahap**: langkah 1 pesan tanpa voucher ke {len(pay):,} member; voucher hanya untuk "
-                             f"yang belum kembali pada {due:%Y-%m-%d}, nilainya mengikuti nilai member.\n")
+    files[packs.SUMMARY] += (f"- **Bertahap**: langkah 1 {STEP1[r['kind']]} ke {len(pay):,} member; voucher hanya untuk "
+                             f"yang belum {'kembali' if r['kind'] == rules_.WINBACK else 'membeli'} pada {due:%Y-%m-%d}.\n")
     return True
 
 
@@ -43,29 +43,39 @@ def maybe_send(ctx: EngineContext, ds, lines: pd.DataFrame, as_of) -> None:
 
 
 def _send(ctx: EngineContext, lines: pd.DataFrame, as_of, a: dict, step: dict) -> None:
-    r = segments.rules(ctx.gov)
+    r = rules_.rules(ctx.gov, a["cfg"])
     asg, mp = ctx.assignment()
     g = asg[(asg["cohort"] == step["cohort"]) & (asg["z_offer"] == 1)].merge(mp, on="account_pid")
     due = pd.Timestamp(step["due"])
-    away = segments.not_returned(lines, g["account_id"], step["t0"], due).to_numpy()
-    g = g[away].assign(score=g.loc[away, "targeting_score"] if "targeting_score" in g else 0.0)
-    if "allowance_rp" not in g:
-        g["allowance_rp"] = 0.0
-    pick = segments.ladder_pick(g, r["min_voucher_rp"], r["budget_per_cycle_rp"])
+    out = rules_.away(lines, g, r["kind"], step["t0"], due).to_numpy()
+    g = g[out].assign(score=g.loc[out, "targeting_score"] if "targeting_score" in g else 0.0)
+    chosen = rules_.pick(g, r)
     cfg = a["cfg"]
-    pay = offer_payload(pick, cfg["offer"], a["experiment_id"], due, cfg["windows"]["treatment_days"],
+    pay = offer_payload(chosen, cfg["offer"], a["experiment_id"], due, cfg["windows"]["treatment_days"],
                         f"{step['cohort']}v")
-    pay["max_discount_rp"] = pick["allowance_rp"].round().to_numpy()
+    if r["kind"] == rules_.WINBACK:
+        pay["max_discount_rp"] = chosen["allowance_rp"].round().to_numpy()
     pay["arm"] = arms.VOUCHER
     run = ctx.storage.new_run(as_of, f"ladder_cohort{step['cohort']}")
-    returned, small = int((~away).sum()), int(len(g) - len(pick))
+    gone, skipped = int((~out).sum()), int(len(g) - len(chosen))
     ctx.storage.write(run, {contact_policy.PAYLOAD: pay, **packs.status_files(
         f"Langkah 2 voucher {a['experiment_id']} cohort {step['cohort']}",
-        [f"- Sudah kembali setelah pesan: {returned:,} member (tanpa voucher).",
-         f"- Voucher dikirim: {len(pay):,} member, nilai maks. rata-rata Rp{pick['allowance_rp'].mean() if len(pick) else 0:,.0f}.",
-         f"- Tidak dikirim karena nilai voucher < Rp{r['min_voucher_rp']:,.0f} atau di luar anggaran: {small:,}."])})
+        [f"- {GONE[r['kind']]}: {gone:,} member (tanpa voucher).",
+         f"- Voucher dikirim: {len(pay):,} member.",
+         f"- Tidak dikirim (nilai voucher terlalu kecil atau di luar anggaran): {skipped:,}."])})
     contact_policy.record_offer(ctx, run, pay, f"{a['experiment_id']} cohort {step['cohort']} voucher")
-    production.add_spend(ctx, "experiment", len(pay), float(pick["allowance_rp"].mean()) if len(pick) else 0.0)
-    step.update({"sent": True, "run": run, "vouchers": int(len(pay)), "returned": returned, "below_min": small})
+    face = float(chosen["allowance_rp"].mean()) if r["kind"] == rules_.WINBACK and len(chosen) else a["face_value_max"]
+    production.add_spend(ctx, "experiment", len(pay), face)
+    step.update({"sent": True, "run": run, "vouchers": int(len(pay)), "returned": gone, "below_min": skipped})
     ctx.log(as_of, "LADDER_VOUCHER", experiment_id=a["experiment_id"], cohort=step["cohort"], vouchers=int(len(pay)),
-            returned=returned, below_min=small)
+            returned=gone, below_min=skipped, kind=r["kind"])
+
+
+def summary_md(a: dict) -> list[str]:
+    sent = [s for s in a.get("ladder", []) if s.get("sent")]
+    if not sent:
+        return []
+    return ["", "## Bertahap", "",
+            f"- Tanpa voucher (sudah {'kembali' if 'winback' in str(a['cfg'].get('program')) else 'membeli'} "
+            f"setelah langkah 1): {sum(s['returned'] for s in sent):,} member.",
+            f"- Voucher langkah 2: {sum(s['vouchers'] for s in sent):,} member."]

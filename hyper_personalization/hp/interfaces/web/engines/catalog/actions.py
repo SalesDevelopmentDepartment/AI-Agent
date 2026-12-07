@@ -8,7 +8,7 @@ MODULES = [
     module(
         "promotion", "PRM", "Personalized Promotion", L, 3, "shadow",
         question="SKU apa yang layak didorong untuk tiap member, kapan, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?",
-        summary="Voucher diskon untuk 1 SKU yang paling sering dibeli tiap member, hanya saat member sedang telat dari jadwal beli SKU itu. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.",
+        summary="Bertahap untuk 1 SKU yang paling sering dibeli tiap member saat ia melewati jadwal beli SKU itu: pengingat tanpa diskon dulu, voucher diskon hanya bila belum membeli. Semua member diuji dalam satu eksperimen terkontrol; promo hanya diteruskan jika terbukti menambah kontribusi bersih.",
         metric="Incremental net contribution per member target", channel="In-app offer",
         inputs=["Transaksi member (core.fact_sales)", "Master member & identitas", "Produk, toko, stok harian"],
         outputs=["Daftar voucher per member berisi 1 SKU untuk App", "Rencana stok per toko x SKU", "Eksposur diskon untuk Finance", "Ringkasan keputusan untuk manajemen"],
@@ -16,7 +16,8 @@ MODULES = [
               ("Audiens", "Member yang dapat dijangkau dan memenuhi syarat aktivitas."),
               ("SKU favorit", "SKU yang paling sering dibeli tiap member (hari beli terbanyak, minimal 3 hari dalam 12 bulan)."),
               ("Telat", "Voucher hanya untuk member yang sudah melewati jadwal beli SKU favoritnya; yang masih tepat waktu tidak diberi."),
-              ("Diskon", "Tingkat diskon terkecil yang menjaga margin floor dihitung dari margin SKU itu sendiri."),
+              ("Pengingat", "Langkah 1: pengingat SKU rutin tanpa diskon (fungsi RPL yang digabung ke PRM)."),
+              ("Diskon", "Langkah 2 setelah ladder_days: voucher hanya untuk yang belum membeli SKU itu; diskon terkecil yang menjaga margin floor SKU."),
               ("Detektabilitas", "Apakah efek realistis cukup besar untuk dibuktikan."),
               ("Keputusan", "Tingkat diskon dan desain eksperimen terpilih; semua SKU personal diuji dalam satu eksperimen gabungan."),
               ("Eksekusi", "Paket tindakan untuk App, Store Ops, Finance, dan manajemen."),
@@ -32,7 +33,9 @@ MODULES = [
                "Gate batas atas efek voucher: kandidat yang mustahil terbukti (satu kunjungan tambahan per member pun "
                "tidak mencapai MDE) tidak diluncurkan",
                "Voucher SKU personal (offer.unit sku): 1 SKU favorit per member, hanya saat telat dari jadwal belinya, "
-               "diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU"],
+               "diskon dan margin per SKU, rencana stok per toko x SKU, respons simulasi dihitung per SKU",
+               "Bertahap (promotion.ladder_days): pengingat SKU dulu, voucher hanya untuk yang belum membeli SKU itu; "
+               "diukur 60 hari agar pembelian yang hanya dimajukan tidak terhitung sebagai tambahan"],
         pending=[],
         blocked=[
                  "Integrasi App oleh vendor (spesifikasi docs/12)",
@@ -62,7 +65,7 @@ MODULES = [
     module(
         "replenishment", "RPL", "Replenishment Reminder", L, 4, "partial",
         question="Kapan member perlu diingatkan untuk membeli ulang produk rutinnya, tanpa perlu diskon?",
-        summary="Mendeteksi member yang mendekati atau melewati interval beli rutin dan mengirim pengingat yang relevan.",
+        summary="Digabung ke PRM sebagai langkah 1 (pengingat SKU tanpa diskon sebelum voucher). Mesin terpisah dipensiunkan lewat governance retired_programs agar tidak berebut member dengan PRM.",
         metric="Incremental repeat purchase & contribution", channel="In-app notification",
         inputs=["Interval pembelian per member-kategori", "Riwayat SKU rutin", "Ketersediaan stok"],
         outputs=["Daftar pengingat per member", "Rencana stok SKU rutin"],

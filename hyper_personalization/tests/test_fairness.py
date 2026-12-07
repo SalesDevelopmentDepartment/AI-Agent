@@ -105,6 +105,8 @@ def test_engine_checks_fairness_on_production_rollout(world, tmp_path):
     eng = DecisionEngine(FileEngineStorage(tmp_path), copy.deepcopy(BASE), GOV, SECRET)
     eng.step(ds, lines, info, "2026-04-06", big)
     r = eng.step(ds, lines, info, eng.state["active"]["c1_end"], big)
+    if "decision" not in r:
+        r = eng.step(ds, lines, info, eng.state["active"]["c2_end"], big)
     assert r["decision"] == "SCALE_UP_CONTROLLED"
     p = eng.state["production"][0]
     assert p["fairness"]["overall_access_rate"] > 0

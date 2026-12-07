@@ -13,9 +13,8 @@ from hp.application.engine.production_guardrail import HOLDOUT_LOG, stop
 from hp.domain.experiment.holdout import global_holdout_mask
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.offer import arms
+from hp.domain.offer import ladder as rules_
 from hp.domain.offer.payloads import offer_payload
-from hp.domain.winback import policy as winback
-from hp.domain.winback import segments as wb_segments
 
 LADDER_FILE = "ladder_candidates_RESTRICTED.csv"
 
@@ -47,9 +46,10 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
                             cfg["windows"]["treatment_days"], "prod")
         if "allowance_rp" in offered:
             pay["max_discount_rp"] = offered["allowance_rp"].astype(float).round().to_numpy()
-        steps = _ladder_days(ctx, cfg)
+        lr = rules_.rules(ctx.gov, cfg)
+        steps = lr["days"] if lr else 0
         if steps:
-            pay = wb_segments.as_message(pay)
+            pay = rules_.as_message(pay, lr["kind"])
             due = as_of + pd.Timedelta(days=steps)
             p.setdefault("ladder", []).append({"t0": str(as_of.date()), "due": str(due.date()), "run": run, "sent": False})
         files = {"app_team__offer_payload_RESTRICTED.csv": pay,
@@ -61,9 +61,8 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
              f"toko diblokir guardrail {len(blocked)}.",
              "- Holdout tidak menerima offer personal; dipakai untuk evaluasi jangka panjang."]))
         if steps:
-            files[LADDER_FILE] = pd.DataFrame({"account_id": offered["account_id"].astype(str).to_numpy(),
-                                               "allowance_rp": offered.get("allowance_rp", pd.Series(0.0, index=offered.index)).to_numpy(float),
-                                               "score": offered["score"].to_numpy(float)})
+            keep = [c for c in ("account_id", "account_pid", "sku", "sku_category", "allowance_rp", "score") if c in offered]
+            files[LADDER_FILE] = offered[keep].assign(account_id=offered["account_id"].astype(str))
         ctx.storage.write(run, files)
         contact_policy.record_offer(ctx, run, pay, p["experiment_id"] + "-PROD")
         add_spend(ctx, "production", len(pay), 0.0 if steps else (p.get("face_value_max") or 0.0))
@@ -141,35 +140,33 @@ def add_spend(ctx: EngineContext, kind: str, vouchers: int, face_value: float) -
     s[f"{kind}_max_rp"] = float(s.get(f"{kind}_max_rp", 0.0)) + float(vouchers) * float(face_value)
 
 
-def _ladder_days(ctx: EngineContext, cfg: dict) -> int:
-    if not winback.is_winback(cfg) or cfg["eligibility"].get("min_lapse_ratio") is None:
-        return 0
-    return int(wb_segments.rules(ctx.gov)["ladder_days"] or 0)
-
 
 def ladder_vouchers(ctx: EngineContext, lines: pd.DataFrame, as_of) -> None:
-    r = wb_segments.rules(ctx.gov)
     for p in ctx.state["production"]:
+        r = rules_.rules(ctx.gov, p["cfg"])
         for step in p.get("ladder", []):
-            if step["sent"] or as_of < pd.Timestamp(step["due"]):
+            if not r or step["sent"] or as_of < pd.Timestamp(step["due"]):
                 continue
             due = pd.Timestamp(step["due"])
-            c = ctx.storage.read_frame(step["run"], LADDER_FILE, dtype={"account_id": "string"})
-            away = wb_segments.not_returned(lines, c["account_id"], step["t0"], due).to_numpy()
-            pick = wb_segments.ladder_pick(c[away], r["min_voucher_rp"], r["budget_per_cycle_rp"])
+            c = ctx.storage.read_frame(step["run"], LADDER_FILE, dtype={"account_id": "string", "account_pid": "string",
+                                                                       "sku": "string", "sku_category": "string"})
+            out = rules_.away(lines, c, r["kind"], step["t0"], due).to_numpy()
+            chosen = rules_.pick(c[out], r)
             cfg = p["cfg"]
-            pay = offer_payload(pick.assign(account_pid=pseudonymize(pick["account_id"].astype(str).to_numpy(), ctx.secret)), cfg["offer"], p["experiment_id"] + "-PROD",
-                                due, cfg["windows"]["treatment_days"], "prod-v-" + step["t0"])
-            pay["max_discount_rp"] = pick["allowance_rp"].round().to_numpy()
+            pay = offer_payload(chosen, cfg["offer"], p["experiment_id"] + "-PROD", due, cfg["windows"]["treatment_days"],
+                                "prod-v-" + step["t0"])
+            if r["kind"] == rules_.WINBACK:
+                pay["max_discount_rp"] = chosen["allowance_rp"].round().to_numpy()
             pay["arm"] = arms.VOUCHER
-            run = ctx.storage.new_run(as_of, f"production_ladder_{p['category']}")
+            run = ctx.storage.new_run(as_of, f"ladder_prod_{p['category']}")
             ctx.storage.write(run, {"app_team__offer_payload_RESTRICTED.csv": pay, **packs.status_files(
                 f"Rollout produksi langkah 2: {p['category']}",
-                [f"- Sudah kembali setelah pesan: {int((~away).sum()):,} member.",
-                 f"- Voucher dikirim: {len(pay):,} member yang belum kembali."])})
+                [f"- Tanpa voucher setelah langkah 1: {int((~out).sum()):,} member.",
+                 f"- Voucher dikirim: {len(pay):,} member."])})
             contact_policy.record_offer(ctx, run, pay, p["experiment_id"] + "-PROD voucher")
-            add_spend(ctx, "production", len(pay), float(pick["allowance_rp"].mean()) if len(pick) else 0.0)
-            step.update({"sent": True, "voucher_run": run, "vouchers": int(len(pay)), "returned": int((~away).sum())})
-            p.setdefault("rollout_runs", []).append(run)
+            face = (float(chosen["allowance_rp"].mean()) if r["kind"] == rules_.WINBACK and len(chosen)
+                    else (p.get("face_value_max") or 0.0))
+            add_spend(ctx, "production", len(pay), face)
+            step.update({"sent": True, "voucher_run": run, "vouchers": int(len(pay)), "returned": int((~out).sum())})
             ctx.log(as_of, "PRODUCTION_LADDER_VOUCHER", category=p["category"], vouchers=int(len(pay)),
-                    returned=int((~away).sum()))
+                    returned=int((~out).sum()))

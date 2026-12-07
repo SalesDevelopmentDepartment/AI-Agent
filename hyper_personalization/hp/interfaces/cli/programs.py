@@ -23,13 +23,21 @@ def mirror(name: str, simulate: bool) -> str:
     return f"simulation_{name}" if simulate else name
 
 
-def _nba(governance: str | None) -> dict:
+def _gov(governance: str | None) -> dict:
     if not governance:
         return {}
     try:
-        return json.loads(Path(governance).read_text(encoding="utf-8")).get("nba") or {}
+        return json.loads(Path(governance).read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return {}
+
+
+def _nba(governance: str | None) -> dict:
+    return _gov(governance).get("nba") or {}
+
+
+def retired(governance: str | None) -> set[str]:
+    return set(_gov(governance).get("retired_programs") or [])
 
 
 def queue_order(governance: str | None) -> list[str]:
@@ -47,9 +55,10 @@ def run_order(governance: str | None) -> list[str]:
 def active(a) -> dict[str, tuple[str, str]]:
     sim = bool(getattr(a, "simulate", None))
     out = {}
+    gone = retired(getattr(a, "governance", None))
     for name in queue_order(getattr(a, "governance", None)):
         spec = EXTRA[name]
-        if getattr(a, f"no_{name}", True):
+        if getattr(a, f"no_{name}", True) or name in gone:
             continue
         config = getattr(a, f"{name}_config", None) or spec["config"]
         if not Path(config).is_file():

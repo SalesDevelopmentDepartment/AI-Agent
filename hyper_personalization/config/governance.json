@@ -27,6 +27,12 @@
     "psi_warning": 0.1,
     "psi_alert": 0.25
   },
+  "promotion": {
+    "ladder_days": 7
+  },
+  "retired_programs": [
+    "replenishment"
+  ],
   "materiality": {
     "min_annual_net_rp": null
   },
@@ -90,7 +96,6 @@
     "period_days": 91,
     "weights": {
       "promotion": 0.25,
-      "replenishment": 0.2,
       "loyalty": 0.1,
       "complement": 0.15,
       "discovery": 0.15,
@@ -102,7 +107,6 @@
     "queue": [
       "promotion",
       "winback",
-      "replenishment",
       "complement",
       "discovery",
       "bundle",

@@ -19,7 +19,7 @@ STRATEGIES = ("tanpa_promo", "massal", "acak", "target_tanpa_uji", "mesin")
 OUTCOME_DAYS_MAX = 70
 
 
-def latest_start(lines: pd.DataFrame, treatment_days: int, post_max: int = 56) -> pd.Timestamp:
+def latest_start(lines: pd.DataFrame, treatment_days: int, post_max: int = 60) -> pd.Timestamp:
     end = lines["date"].max() + pd.Timedelta(days=1)
     return end - pd.Timedelta(days=2 * (treatment_days + post_max))
 

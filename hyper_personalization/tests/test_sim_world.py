@@ -238,12 +238,13 @@ def test_scenario_nba_queue_sets_run_order_with_rules_unchanged(tmp_path):
     a = SimpleNamespace(state_root=str(tmp_path), governance=str(gov_path), config="config/pilot_config.json",
                         **{f"no_{n}": False for n in ("winback", "complement", "discovery", "bundle",
                                                        "replenishment", "loyalty", "supplier")})
-    first = ["supplier", "loyalty", "replenishment"]
+    first = ["supplier", "loyalty", "promotion"]
     b = governance_override(a, "ekspansi", {"nba_queue": first})
     gov = json.loads(Path(b.governance).read_text(encoding="utf-8"))
     assert gov["nba"]["queue"][:3] == first and sorted(gov["nba"]["queue"]) == sorted(base["nba"]["queue"])
+    assert "replenishment" not in roots_for(a, "x", replay=True)
     assert {k: v for k, v in gov.items() if k != "nba"} == {k: v for k, v in base.items() if k != "nba"}
-    assert list(roots_for(b, "x", replay=True))[:4] == [*first, "promotion"]
+    assert list(roots_for(b, "x", replay=True))[:3] == first
     assert list(roots_for(a, "x", replay=True))[0] == "promotion"
     assert governance_override(a, "dasar", {}) is a
 
