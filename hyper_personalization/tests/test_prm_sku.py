@@ -73,7 +73,7 @@ def test_planner_routes_sku_unit_and_keeps_category_mode():
 
 def test_engine_launches_personal_sku_vouchers_for_late_members(world, tmp_path):
     ds, lines, info = world
-    gov = {**GOV, "min_plausible_effect_to_mde": 0.0}
+    gov = {**GOV, "min_plausible_effect_to_mde": 0.0, "prm_ml": {**GOV["prm_ml"], "enabled": False}}
     eng = DecisionEngine(FileEngineStorage(tmp_path), copy.deepcopy(BASE), gov, SECRET)
     r = eng.step(ds, lines, info, "2026-04-06")
     assert r["action"] == "LAUNCH"

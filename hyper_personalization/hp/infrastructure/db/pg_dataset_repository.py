@@ -33,6 +33,17 @@ JOIN core.dim_item i ON i.item_id = f.item_id
 WHERE f.date_key BETWEEN %(k_from)s AND %(k_to)s
 """
 
+TRAIN_LINES_SQL = """
+SELECT f.store_id, f.bill_no, f.date_key, f.bill_time, im.member_id, i.item_code,
+       f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value
+FROM core.fact_sales f
+JOIN ml_stg.hp_identity_map im ON im.source_card_no = trim(f.card_no) AND im.member_id IS NOT NULL
+JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND NOT coalesce(m.mobile_app_activated, false)
+JOIN core.dim_item i ON i.item_id = f.item_id
+WHERE f.date_key BETWEEN %(k_train_from)s AND %(k_to)s
+  AND mod(abs(hashtext(m.member_id::text)), 1000) < %(permille)s
+"""
+
 PRODUCTS_SQL = """
 SELECT item_code AS sku, coalesce(nullif(department_name, ''), dept_code, 'UNKNOWN') AS category,
        brand_name AS brand, division
@@ -80,21 +91,7 @@ def _query_frame(con, sql: str, params: dict) -> pd.DataFrame:
         return pd.DataFrame.from_records(cur.fetchall(), columns=cols)
 
 
-def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent: bool = False) -> tuple[dict, pd.DataFrame, dict]:
-    as_of = pd.Timestamp(as_of).normalize()
-    params = {"k_from": _key(as_of - pd.Timedelta(days=lookback_days)), "k_to": _key(as_of - pd.Timedelta(days=1)),
-              "k_inv_from": _key(as_of - pd.Timedelta(days=14)), "k_q_from": _key(as_of - pd.Timedelta(days=365)),
-              "assume": bool(assume_app_consent)}
-    accounts = _query_frame(con, ACCOUNTS_SQL, params)
-    for c in ("app_active", "push_opt_in", "valid_device_token", "marketing_consent"):
-        accounts[c] = accounts[c].astype(bool)
-    accounts["account_id"] = accounts["account_id"].astype("string")
-    accounts["household_id"] = accounts["household_id"].astype("string")
-    stores = _query_frame(con, "SELECT store_id, store_code, region, store_type FROM core.dim_store", {})
-    store_map = dict(zip(stores["store_id"].astype(str), stores["store_code"].astype(str)))
-    products = _query_frame(con, PRODUCTS_SQL, {})
-    store_sku = _copy_frame(con, STORE_SKU_SQL, params)
-    raw = _copy_frame(con, LINES_SQL, params)
+def _lines(raw: pd.DataFrame, store_map: dict) -> pd.DataFrame:
     lines = pd.DataFrame({
         "txn_id": raw["store_id"] + "|" + raw["bill_no"] + "|" + raw["date_key"],
         "ts": pd.to_datetime(raw["date_key"], format="%Y%m%d")
@@ -109,6 +106,25 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
         "cogs": raw["wac_value"].astype(float),
     })
     lines.loc[(lines["cogs"].fillna(0) == 0) & (lines["net_sales"] != 0), "cogs"] = np.nan
+    return lines
+
+
+def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent: bool = False,
+                        train_permille: int = 0) -> tuple[dict, pd.DataFrame, dict]:
+    as_of = pd.Timestamp(as_of).normalize()
+    params = {"k_from": _key(as_of - pd.Timedelta(days=lookback_days)), "k_to": _key(as_of - pd.Timedelta(days=1)),
+              "k_inv_from": _key(as_of - pd.Timedelta(days=14)), "k_q_from": _key(as_of - pd.Timedelta(days=365)),
+              "assume": bool(assume_app_consent)}
+    accounts = _query_frame(con, ACCOUNTS_SQL, params)
+    for c in ("app_active", "push_opt_in", "valid_device_token", "marketing_consent"):
+        accounts[c] = accounts[c].astype(bool)
+    accounts["account_id"] = accounts["account_id"].astype("string")
+    accounts["household_id"] = accounts["household_id"].astype("string")
+    stores = _query_frame(con, "SELECT store_id, store_code, region, store_type FROM core.dim_store", {})
+    store_map = dict(zip(stores["store_id"].astype(str), stores["store_code"].astype(str)))
+    products = _query_frame(con, PRODUCTS_SQL, {})
+    store_sku = _copy_frame(con, STORE_SKU_SQL, params)
+    lines = _lines(_copy_frame(con, LINES_SQL, params), store_map)
     with con.cursor() as cur:
         cur.execute(QUALITY_SQL, params)
         cogs_missing, ident, n_total = cur.fetchone()
@@ -119,4 +135,9 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
     ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines,
           "stores": pd.DataFrame({"store_id": stores["store_code"].astype(str), "region": stores["region"],
                                   "store_type": stores["store_type"]})}
+    if int(train_permille) > 0:
+        extra = _copy_frame(con, TRAIN_LINES_SQL, {**params, "permille": int(train_permille),
+                                                   "k_train_from": _key(as_of - pd.Timedelta(days=lookback_days))})
+        ds["train_lines"], _ = prepare_lines(_lines(extra, store_map), products)
+        info["n_train_members_non_app"] = int(ds["train_lines"]["account_id"].nunique())
     return ds, prepared, info

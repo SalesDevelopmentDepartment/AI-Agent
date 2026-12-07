@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import pandas as pd
 
-from hp.application import planning_service
+from hp.application import planning_service, sku_promotion_planning
 from hp.domain.complement.association import category_pairs
 from hp.domain.planning.rules import top_categories
+from hp.domain.targeting import new_product
 
 DEFAULTS = {"max_pairs": 8, "min_support": 0.01, "min_lift": 1.2, "lookback_days": 365, "assumed_max_conversion": 1.0}
 
@@ -20,8 +21,26 @@ def candidate_pairs(lines: pd.DataFrame, as_of, gov: dict, r: dict | None = None
     return pairs.drop_duplicates("complement").head(int(r["max_pairs"])).reset_index(drop=True)
 
 
+def plan_new_product(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, secret: bytes,
+                     excluded: dict | None = None, gate_failures: list[str] | None = None) -> dict:
+    out = sku_promotion_planning.search(
+        ds, lines, base_cfg, gov, as_of, secret, excluded, gate_failures, new_product.CATEGORY,
+        float(rules(gov)["assumed_max_conversion"]),
+        "Tidak ada tingkat diskon produk baru yang layak diuji dengan data & batas saat ini",
+        "Produk baru sedang berjalan di produksi atau sudah dihentikan")
+    if out["status"] != "GO":
+        return out
+    out["rationale"] = (f"Produk baru: setiap member mendapat voucher 1 SKU dari kategori yang belum pernah ia beli, "
+                        f"utamanya pelengkap dari belanja rutinnya, cadangannya kategori yang disukai pembeli serupa; "
+                        f"diskon {out['cfg']['offer']['discount_pct']}% (terkecil yang lolos uji detektabilitas, "
+                        f"rasio {out.pop('ratio'):.2f}); desain {out['design_row']['design']}.")
+    return out
+
+
 def plan_cycle(ds: dict, lines: pd.DataFrame, base_cfg: dict, gov: dict, as_of, secret: bytes,
                excluded: dict | None = None, gate_failures: list[str] | None = None) -> dict:
+    if (base_cfg.get("offer") or {}).get("unit") == new_product.UNIT:
+        return plan_new_product(ds, lines, base_cfg, gov, as_of, secret, excluded, gate_failures)
     as_of = pd.Timestamp(as_of)
     excluded = excluded or {}
     if gate_failures:

@@ -13,12 +13,15 @@ from hp.domain.discovery import policy as discovery
 from hp.domain.discovery import similarity
 from hp.domain.replenishment import policy as replenishment
 from hp.domain.experiment.holdout import global_holdout_mask
+from hp.domain.experiment.randomization import hmac_uniform
+from hp.domain.ml import sku_propensity, uplift_model
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
 from hp.domain.shared.calendar import overlaps_ramadan
 from hp.domain.customer import propensity
 from hp.domain.customer.segmentation import rfm_segments
-from hp.domain.targeting import policy, sku_personal
+from hp.domain.planning.rules import top_categories
+from hp.domain.targeting import new_product, policy, sku_personal
 from hp.domain.winback import policy as winback
 from hp.domain.winback import segments as wb_segments
 
@@ -92,6 +95,78 @@ def discovery_model(lines: pd.DataFrame, as_of, lookback_days: int = 365) -> tup
     return _SIM_CACHE[key]
 
 
+_NEW_CACHE: dict = {}
+_PROP_CACHE: dict = {}
+PROPENSITY_HIGH = "will_buy_without_offer"
+PROPENSITY_LOW = "unlikely_to_buy_sku"
+UPLIFT_NONE = "no_predicted_uplift"
+CHALLENGER_SLICE = "reserved_challenger_test"
+CHAMPION_SLICE = "served_by_champion_policy"
+
+
+def prm_propensity(lines: pd.DataFrame, as_of, r: dict, extra: pd.DataFrame | None = None):
+    key = (id(lines), len(lines), id(extra), 0 if extra is None else len(extra), str(pd.Timestamp(as_of)),
+           r["horizon_days"], r["train_origins"],
+           r["origin_step_days"], r["min_sku_days"], r["shrink_k"], r["max_train_rows"], r["min_auc"])
+    if key not in _PROP_CACHE:
+        if len(_PROP_CACHE) > 4:
+            _PROP_CACHE.clear()
+        args = (as_of, r["horizon_days"], r["train_origins"], r["origin_step_days"], r["min_sku_days"], r["shrink_k"],
+                r["max_train_rows"], r["lookback_days"])
+        df = sku_propensity.training(lines, *args)
+        n_app = len(df)
+        if extra is not None and len(extra):
+            df = pd.concat([df, sku_propensity.training(extra, *args)])
+            if len(df) > int(r["max_train_rows"]):
+                df = df.sample(int(r["max_train_rows"]), random_state=sku_propensity.SEED)
+        val = sku_propensity.validate(df)
+        val.update({"rows_app": int(n_app), "rows_non_app": int(len(df) - min(n_app, len(df)))})
+        val["usable"] = bool(val.get("ok") and val["auc"] >= float(r["min_auc"]))
+        if val.get("ok") and not val["usable"]:
+            val["reason"] = f"AUC {val['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
+        _PROP_CACHE[key] = (sku_propensity.fit(df) if val["usable"] else None, val)
+    return _PROP_CACHE[key]
+
+
+def _prm_ml(lines, as_of, fav, catf, ml: dict, secret: bytes, full_gain: float, extra=None):
+    r = ml["rules"]
+    model, _ = prm_propensity(lines, as_of, r, extra)
+    if model is None or not ml.get("phase"):
+        return None, catf
+    cand = fav[fav["n_sku_days"] >= int(r["min_sku_days"])]
+    reason = pd.Series("", index=fav["account_id"].astype(str).to_numpy(), dtype=object)
+    if cand.empty:
+        return reason, catf
+    x = sku_propensity.features(lines, cand, as_of, r["lookback_days"])
+    p = pd.Series(sku_propensity.predict(model, x), index=x.index)
+    reason[p[p > float(r["p_max"])].index] = PROPENSITY_HIGH
+    reason[p[p < float(r["p_min"])].index] = PROPENSITY_LOW
+    ids = catf["account_id"].astype(str)
+    score = ids.map(1.0 - p).fillna(0.0) * catf["affinity"].to_numpy()
+    if ml.get("uplift") is not None:
+        u = pd.Series(uplift_model.predict(ml["uplift"], x), index=x.index)
+        explore = hmac_uniform(u.index.to_numpy(), secret, "uplift|explore") < float(r["uplift_explore_share"])
+        none = u[(u.to_numpy() <= 0) & ~explore].index
+        reason[none[reason.reindex(none).to_numpy() == ""]] = UPLIFT_NONE
+        score = ids.map(u.rank(pct=True)).fillna(0.0)
+        catf = catf.assign(uplift=ids.map(u).to_numpy())
+    return reason, catf.assign(p_buy=ids.map(p).to_numpy(), affinity=score.to_numpy(), overdue_ratio=full_gain)
+
+
+
+
+def new_product_options(lines: pd.DataFrame, as_of, r: dict) -> pd.DataFrame:
+    key = (id(lines), len(lines), str(pd.Timestamp(as_of)), json.dumps(r, sort_keys=True))
+    if key not in _NEW_CACHE:
+        if len(_NEW_CACHE) > 8:
+            _NEW_CACHE.clear()
+        look = int(r["lookback_days"])
+        cats = top_categories(lines, as_of, r.get("max_categories"), look)
+        share, sim = discovery_model(lines, as_of, look)
+        _NEW_CACHE[key] = new_product.options(lines, as_of, r, cats, share, sim)
+    return _NEW_CACHE[key]
+
+
 def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataFrame, as_of, wb: bool) -> pd.DataFrame:
     r = ds.get("arbitration")
     if not r or not r.get("enabled", True):
@@ -115,6 +190,19 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
             catf = wb_segments.frame(catf, acct, float(cfg["offer"].get("voucher_share") or 0.0),
                                      cfg["offer"].get("max_discount_rp"), float(ratio))
             elig = wb_segments.lapse_filter(elig, catf, float(ratio))
+    elif new_product.is_new_product(cfg):
+        r = new_product.rules(cfg)
+        visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
+        v = visits.set_index(visits["account_id"].astype(str))
+        econ = sku_personal.economics(lines, as_of, new_product_options(lines, as_of, r)["sku"].unique(),
+                                      t["affinity_lookback_days"])
+        chosen, failed = new_product.pick(new_product_options(lines, as_of, r), ds["accounts"], ds["store_sku"],
+                                          econ["margin"], cfg["offer"]["discount_pct"],
+                                          cfg["eligibility"].get("min_margin_after_discount", 0.0))
+        elig = new_product.eligibility(ds["accounts"], acct, ds["store_sku"], chosen, failed, v["overdue_ratio"],
+                                       cfg["eligibility"], r)
+        catf = new_product.score_frame(chosen, v["interval_shrunk"], t["overdue_gain"]["full_from"])
+        catf = catf.assign(account_id=catf["account_id"].astype(elig["account_id"].dtype))
     elif complement.is_complement(cfg):
         comp, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
@@ -146,7 +234,11 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         econ = sku_personal.economics(lines, as_of, fav["sku"].unique(), t["affinity_lookback_days"])
         catf, prior = sku_personal.score_frame(fav), float(fav["interval_shrunk"].median()) if len(fav) else 14.0
         rules = {**cfg["eligibility"], "discount_pct": cfg["offer"]["discount_pct"]}
-        elig = sku_personal.eligibility(ds["accounts"], acct, ds["store_sku"], fav, econ, rules)
+        override = None
+        if ds.get("prm_ml"):
+            override, catf = _prm_ml(lines, as_of, fav, catf, ds["prm_ml"], secret, t["overdue_gain"]["full_from"],
+                                     ds.get("train_lines"))
+        elig = sku_personal.eligibility(ds["accounts"], acct, ds["store_sku"], fav, econ, rules, override)
         catf = catf.assign(account_id=catf["account_id"].astype(elig["account_id"].dtype))
     else:
         catf, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
@@ -165,6 +257,12 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
                          segs)
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)
     _propensity_exclusions(elig, ds.get("propensity_exclusion"), lines, as_of, cfg)
+    sl = ds.get("prm_slice")
+    if sl and sku_personal.is_sku(cfg):
+        inside = hmac_uniform(elig["account_id"].astype(str).to_numpy(), secret, "prm|challenger") < float(sl["share"])
+        out = (~inside if sl["keep"] == "challenger" else inside) & elig["eligible"].to_numpy(bool)
+        elig.loc[out, ["eligible", "ineligible_reason"]] = [False, CHALLENGER_SLICE if sl["keep"] == "champion"
+                                                           else CHAMPION_SLICE]
     held = global_holdout_mask(elig["account_id"], secret, cfg["eligibility"].get("global_holdout_share")) & elig["eligible"]
     elig.loc[held, ["eligible", "ineligible_reason"]] = [False, "global_holdout"]
     frac = cfg["eligibility"].get("queue_fraction")
@@ -185,7 +283,7 @@ _NEAR_CERTAIN: dict = {}
 
 
 def _propensity_exclusions(elig: pd.DataFrame, pe: dict | None, lines: pd.DataFrame, as_of, cfg: dict) -> None:
-    if not pe or sku_personal.is_sku(cfg) or (cfg.get("program") or "promotion") not in pe.get("programs", ["promotion"]):
+    if not pe or cfg["offer"].get("unit") == sku_personal.UNIT or (cfg.get("program") or "promotion") not in pe.get("programs", ["promotion"]):
         return
     c, thr = cfg["offer"]["category"], float(pe.get("threshold", 0.9))
     key = (str(pd.Timestamp(as_of).date()), c, thr, len(lines))
@@ -218,8 +316,10 @@ HIST_CACHE_MAX = 24
 def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: bytes):
     key = (id(lines), len(lines), str(pd.Timestamp(t0)), cfg["offer"]["category"], (ds.get("contact_policy") or {}).get("key"),
            json.dumps(ds.get("arbitration"), sort_keys=True), json.dumps(ds.get("nba"), sort_keys=True),
+           json.dumps(ds.get("prm_slice"), sort_keys=True),
            json.dumps([cfg["targeting"], cfg["windows"], cfg["eligibility"], cfg["offer"].get("skus"), cfg.get("program"),
-                       cfg["offer"].get("discount_pct") if sku_personal.is_sku(cfg) else None,
+                       cfg["offer"].get("discount_pct") if cfg["offer"].get("unit") == sku_personal.UNIT else None,
+                       cfg.get("new_product"), (ds.get("prm_ml") or {}).get("key"),
                        cfg.get("complement"), cfg.get("bundle")],
                       sort_keys=True))
     if key in _HIST_CACHE:
@@ -239,7 +339,7 @@ def _historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret:
     scored, meta = build_targeting(ds, lines, cfg, th, secret)
     e = scored[scored["eligible"]]
     pre_start, start, end = outcome_window(cfg, th, meta0["derived_post_days"])
-    if sku_personal.is_sku(cfg):
+    if cfg["offer"].get("unit") == sku_personal.UNIT and "sku" in e:
         cat_lines = sku_personal.pair_lines(lines, e[["account_id", "sku"]], start, end)
     else:
         cat_lines = winback.category_lines(lines, cfg["offer"]["category"])
@@ -279,5 +379,5 @@ def build_outcomes(lines: pd.DataFrame, assign_df: pd.DataFrame, cfg: dict, t0, 
 
 
 def clear_caches() -> None:
-    for cache in (_ACCT_CACHE, _VISIT_CACHE, _SIM_CACHE, _FAV_CACHE, _HIST_CACHE):
+    for cache in (_ACCT_CACHE, _VISIT_CACHE, _SIM_CACHE, _FAV_CACHE, _NEW_CACHE, _PROP_CACHE, _HIST_CACHE):
         cache.clear()

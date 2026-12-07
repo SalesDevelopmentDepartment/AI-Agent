@@ -39,6 +39,12 @@ def launch_files(*, exp_id: str, cohort: int, cfg: dict, recipients: pd.DataFram
         what = (f"- Voucher SKU personal: 1 SKU yang paling sering dibeli tiap member (kolom `sku` di payload), "
                 f"hanya untuk member yang sedang telat dari jadwal beli SKU itu | diskon {offer['discount_pct']}% | "
                 f"{cap}, sekali pakai | {pay['sku'].nunique():,} SKU berbeda")
+        if "source" in pay:
+            n = pay["source"].value_counts()
+            what = (f"- Voucher produk baru: 1 SKU dari kategori yang belum pernah dibeli member (kolom `sku`), "
+                    f"pelengkap dari belanja rutinnya {int(n.get('complement', 0)):,} member, penemuan dari pembeli "
+                    f"serupa {int(n.get('discovery', 0)):,} member | diskon {offer['discount_pct']}% | {cap}, "
+                    f"sekali pakai | {pay['sku'].nunique():,} SKU berbeda")
     if offer.get("benefit") == "points":
         what = (f"- Poin {offer['discount_pct']}% dari belanja kategori {offer['category']} (bukan diskon; poin dicatat "
                 f"di akun loyalty), {cap}, sekali pakai")

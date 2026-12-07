@@ -51,10 +51,11 @@ def record_decision(ctx: EngineContext, as_of, run: str, active: dict, code: str
     if entry is None:
         return
     est = active.get("last_estimate") or {}
-    entry["status"] = STATUS.get(code, "tidak dilanjutkan")
+    entry["status"] = "tidak menggantikan juara" if active.get("champion_kept") else STATUS.get(code, "tidak dilanjutkan")
     entry["result"] = {"decision": code, "date": str(pd.Timestamp(as_of).date()), "est": est.get("est"),
                        "ci": est.get("ci")}
-    entry["learning"] = {"program": ctx.program, "plan_dir": active.get("plan_dir"),
+    entry["learning"] = {**(entry.get("learning") or {}), "program": ctx.program, "plan_dir": active.get("plan_dir"),
+                         "t0": {"1": active.get("t0_c1"), "2": active.get("t0_c2")},
                          "outcomes_run": active.get("outcomes_run"),
                          "discount_pct": (active.get("cfg") or {}).get("offer", {}).get("discount_pct"),
                          "face_value_max": active.get("face_value_max"),

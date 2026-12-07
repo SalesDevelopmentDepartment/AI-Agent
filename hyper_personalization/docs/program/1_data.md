@@ -159,7 +159,7 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 | Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | C36 Customer 360 & Identitas |
-| Dipakai oleh | PRP Purchase Propensity, PRM Personalized Promotion, CMP Complementary Recommendation, DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
+| Dipakai oleh | PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
 
 **Pertanyaan bisnis:** Produk apa yang disukai tiap pelanggan, dan produk apa yang saling melengkapi atau saling menggantikan?
 

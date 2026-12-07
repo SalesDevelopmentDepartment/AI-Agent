@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §8. Jumlah modul: 4.
 | Ukuran keberhasilan | Opt-out & kontaminasi antareksperimen |
 | Kanal atau pemakai | Semua kanal |
 | Bergantung pada | C36 Customer 360 & Identitas |
-| Dipakai oleh | RPL Replenishment Reminder, WBK Win-back, CMP Complementary Recommendation, DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty), TCH Optimasi Waktu & Kanal, NBA Next Best Action, STR Personalisasi di Toko & POS |
+| Dipakai oleh | RPL Replenishment Reminder, WBK Win-back, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty), TCH Optimasi Waktu & Kanal, NBA Next Best Action, STR Personalisasi di Toko & POS |
 
 **Pertanyaan bisnis:** Berapa banyak pesan yang boleh diterima pelanggan, dan bagaimana beberapa eksperimen berjalan tanpa saling mencemari?
 
@@ -75,7 +75,7 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 | Branch | `modul/nba-nba` |
 | Ukuran keberhasilan | Nilai kebijakan vs aksi tunggal terbaik |
 | Kanal atau pemakai | Semua kanal |
-| Bergantung pada | CPL Contact Policy & Slot Eksperimen, PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Complementary Recommendation, DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty) |
+| Bergantung pada | CPL Contact Policy & Slot Eksperimen, PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty) |
 | Dipakai oleh | BDT Eksplorasi Adaptif (Contextual Bandit), OPT Optimasi Offer (MILP) |
 
 **Pertanyaan bisnis:** Dari semua aksi yang tersedia, tindakan mana yang terbaik untuk setiap member hari ini?
