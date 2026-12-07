@@ -1,6 +1,6 @@
 import { esc, fmtDate, num, pct, title, toast } from "../../core/dom.js";
 import { icon } from "../../core/icons.js";
-import { errorBox, insight, loader, pageHead, pill, table, tip } from "../../core/ui.js";
+import { errorBox, loader, pill, table, tip } from "../../core/ui.js";
 import { sensitivityChart } from "../../core/charts.js";
 import { evaluated, ratioAt, sensitivity } from "./narrative.js";
 
@@ -36,24 +36,24 @@ export async function render(root, ctx) {
   const base = p.baseline, gov = g.values, cat = g.catalog;
   const spec = Object.fromEntries(cat.map((s) => [s.key, s]));
   const groups = [...new Set(cat.filter((s) => !LEVERS.includes(s.key)).map((s) => s.group))];
-  root.innerHTML = `${pageHead("Bagaimana keputusan berubah jika batas governance diubah?", "Simulasikan perubahan sebelum menyimpannya. Mesin tidak berubah sampai Anda menekan Simpan.")}
+  root.innerHTML = `
     <div class="row cols-2">
-      <div class="card"><div class="card-h"><h3>Dua parameter yang paling menentukan</h3>${tip("Pratinjau dihitung langsung di layar karena kedua parameter ini hanya mengubah uji kelayakan. Parameter lain memerlukan perhitungan ulang oleh mesin.")}</div>
+      <div class="card"><div class="card-h"><h3>Parameter utama</h3><span class="sub">pratinjau langsung</span></div>
         ${LEVERS.map((k) => `<div class="field" data-f="${k}" style="grid-template-columns:minmax(0,1fr) 230px"><div><div class="lab">${esc(spec[k].label)}${tip(esc(spec[k].help))}</div>
           <div class="cur">Aktif: ${esc(show(spec[k], gov[k]))}</div></div><div><input type="range" data-lever="${k}" min="${spec[k].min}" max="${spec[k].max}" step="${spec[k].step}" value="${gov[k]}">
           <div style="display:flex;justify-content:space-between" class="small"><span class="muted">${show(spec[k], spec[k].min)}</span><b data-out="${k}">${show(spec[k], gov[k])}</b><span class="muted">${show(spec[k], spec[k].max)}</span></div></div></div>`).join("")}
         <div id="pv" class="mt"></div></div>
-      <div class="card"><div class="card-h"><h3>Jumlah kategori layak pada setiap asumsi</h3></div><div id="sens"></div></div>
+      <div class="card"><div class="card-h"><h3>Kandidat layak per asumsi</h3></div><div id="sens"></div></div>
     </div>
-    <div class="card mt"><div class="card-h"><h3>Batas governance lainnya</h3><span class="sub">perubahan di sini dihitung ulang oleh mesin (±5 detik)</span></div>
+    <div class="card mt"><div class="card-h"><h3>Parameter lain</h3><span class="sub">hitung ulang ±5 detik</span></div>
       <div class="param-cols">${groups.map((gr) => `<div><div class="page-q" style="margin:14px 0 2px">${esc(gr)}</div>${cat.filter((s) => s.group === gr && !LEVERS.includes(s.key)).map((s) => field(s, gov[s.key])).join("")}</div>`).join("")}</div></div>
     <div class="card mt" style="position:sticky;bottom:12px;z-index:5;box-shadow:var(--shadow-2)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span id="chg" class="small muted" style="min-width:150px">Belum ada perubahan</span>
       <button class="btn" id="calc">${icon("gauge")}Hitung ulang penuh</button><button class="btn ghost" id="reset">Kembalikan</button>
-      <input class="note" id="note" placeholder="Alasan perubahan (wajib untuk menyimpan)" style="flex:1;min-width:220px">
-      ${ctx.platform?.viewer?.can_edit === false ? `<span class="pill plain idle">Hanya-lihat · simpan dari komputer server</span>` : `<button class="btn primary" id="save" disabled>${icon("check")}Simpan sebagai governance aktif</button>`}</div></div>
+      <input class="note" id="note" placeholder="Alasan perubahan (wajib)" style="flex:1;min-width:220px">
+      ${ctx.platform?.viewer?.can_edit === false ? `<span class="pill plain idle">Hanya-lihat</span>` : `<button class="btn primary" id="save" disabled>${icon("check")}Simpan</button>`}</div></div>
     <div id="res" class="mt"></div>
-    <div class="card mt2"><div class="card-h"><h3>Riwayat perubahan governance</h3><span class="sub">siapa, kapan, apa, dan mengapa</span></div>${history(g.history)}</div>`;
+    <div class="card mt2"><div class="card-h"><h3>Riwayat perubahan</h3></div>${history(g.history)}</div>`;
 
   const lev = () => Object.fromEntries(LEVERS.map((k) => [k, +root.querySelector(`[data-lever="${k}"]`).value]));
   const overrides = () => {
@@ -74,11 +74,11 @@ export async function render(root, ctx) {
     const now = preview(base.candidates || [], gov.assumed_max_category_lift, gov.min_plausible_effect_to_mde);
     LEVERS.forEach((k) => { root.querySelector(`[data-out="${k}"]`).textContent = show(spec[k], l[k]); });
     const s = sensitivity(base.candidates || [], l.min_plausible_effect_to_mde);
-    root.querySelector("#sens").innerHTML = sensitivityChart(s.points, l.assumed_max_category_lift, s.breakeven, { currentLabel: "pilihan Anda", thresholdLabel: "titik balik", xLabel: "asumsi kenaikan kontribusi kategori" })
-      + `<p class="small muted">Titik balik: ${s.breakeven ? pct(s.breakeven, 0) : "—"}. Di bawah titik ini mesin menahan promosi.</p>`;
+    root.querySelector("#sens").innerHTML = sensitivityChart(s.points, l.assumed_max_category_lift, s.breakeven, { currentLabel: "pilihan", thresholdLabel: "titik balik", xLabel: "asumsi kenaikan" })
+      + `<p class="small muted">Titik balik ${s.breakeven ? pct(s.breakeven, 0) : "—"}</p>`;
     const changed = pv.pick !== now.pick;
-    root.querySelector("#pv").innerHTML = insight("Pratinjau instan", [`<b>${pv.pass} dari ${pv.total}</b> kategori layak. Rekomendasi: <b>${pv.pick ? esc(title(pv.pick)) : "tahan promosi"}</b>`
-      + (changed ? ` <span class="pill warn">berubah dari ${now.pick ? esc(title(now.pick)) : "tahan"}</span>` : "")]);
+    root.querySelector("#pv").innerHTML = `<div class="sim-note"><b>${pv.pass} dari ${pv.total}</b> layak · pilihan <b>${pv.pick ? esc(title(pv.pick)) : "tahan"}</b>`
+      + (changed ? ` <span class="pill warn">sebelumnya ${now.pick ? esc(title(now.pick)) : "tahan"}</span>` : "") + `</div>`;
     overrides();
   };
   root.querySelectorAll("[data-lever]").forEach((n) => n.addEventListener("input", drawPreview));
