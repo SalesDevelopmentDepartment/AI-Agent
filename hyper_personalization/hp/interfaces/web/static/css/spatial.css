@@ -1,16 +1,16 @@
 :root {
-  --c-deep: #000000; --c-forest: #000000; --c-moss: #000000; --c-moss-dark: #333333; --c-sage: #0088cc; --c-sage-light: #eeeeee;
+  --c-deep: #000000; --c-forest: #000000; --c-moss: #000000; --c-moss-dark: #333333; --c-sage: #65a30d; --c-sage-light: #eeeeee;
   --c-slate: #666666; --c-mist: #eeeeee;
-  --own-1: #eeeeee; --own-2: #d9ecf6; --own-3: #dddddd; --own-ink: #000000;
+  --own-1: #eeeeee; --own-2: #e4f0d3; --own-3: #dddddd; --own-ink: #000000;
   --base: rgba(255, 255, 255, .78); --surface: #ffffff; --canvas: #eeeeee; --canvas-2: rgba(0, 0, 0, .04);
-  --line: rgba(0, 0, 0, .08); --line-2: rgba(0, 0, 0, .14); --edge: rgba(255, 255, 255, .9); --edge-focus: rgba(0, 136, 204, .55);
+  --line: rgba(0, 0, 0, .08); --line-2: rgba(0, 0, 0, .14); --edge: rgba(255, 255, 255, .9); --edge-focus: rgba(101, 163, 13, .6);
   --raise: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06);
   --raise-sm: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .05);
   --raise-lg: 0 0 0 1px var(--line), 0 12px 28px rgba(0, 0, 0, .10), 0 28px 56px rgba(0, 0, 0, .08);
   --inset: inset 0 0 0 1px var(--line-2); --inset-sm: inset 0 0 0 1px var(--line);
   --ink: #000000; --ink-2: #333333; --ink-3: #666666; --ink-4: #999999;
-  --brand: #0088cc; --brand-2: #666666; --brand-soft: rgba(0, 136, 204, .10); --brand-ink: #000000; --on-brand: #ffffff;
-  --link: #006a9f; --glow: rgba(255, 255, 255, .55);
+  --brand: #65a30d; --brand-2: #666666; --brand-soft: rgba(101, 163, 13, .12); --brand-ink: #000000; --on-brand: #ffffff;
+  --link: #4d7c0f; --glow: rgba(255, 255, 255, .55);
   --gold: #999999; --gold-ink: #666666; --gold-soft: rgba(0, 0, 0, .05);
   --pos: #1e7b34; --pos-soft: rgba(30, 123, 52, .10); --neg: #b3261e; --neg-soft: rgba(179, 38, 30, .09);
   --warn: #8a5300; --warn-soft: rgba(138, 83, 0, .10); --idle: #666666; --idle-soft: rgba(0, 0, 0, .06);
@@ -25,12 +25,12 @@
   :root:not([data-theme="light"]) {
     --c-moss: #666666; --c-moss-dark: #999999;
     --base: rgba(255, 255, 255, .07); --surface: #000000; --canvas: #000000; --canvas-2: rgba(255, 255, 255, .06);
-    --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .22); --edge: rgba(255, 255, 255, .18); --edge-focus: rgba(0, 136, 204, .8);
+    --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .22); --edge: rgba(255, 255, 255, .18); --edge-focus: rgba(101, 163, 13, .85);
     --raise: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, .55);
     --raise-sm: 0 0 0 1px var(--line);
     --raise-lg: 0 0 0 1px var(--line-2), 0 18px 40px rgba(0, 0, 0, .7), 0 32px 64px rgba(0, 0, 0, .5);
     --ink: #eeeeee; --ink-2: #eeeeee; --ink-3: #999999; --ink-4: #666666;
-    --brand-soft: rgba(0, 136, 204, .2); --brand-ink: #eeeeee; --link: #33a3db; --glow: rgba(255, 255, 255, .08);
+    --brand-soft: rgba(101, 163, 13, .2); --brand-ink: #eeeeee; --link: #84cc16; --glow: rgba(255, 255, 255, .08);
     --gold-soft: rgba(255, 255, 255, .06);
     --pos: #5cc97a; --pos-soft: rgba(92, 201, 122, .14); --neg: #ff7a70; --neg-soft: rgba(255, 122, 112, .14);
     --warn: #f0a23b; --warn-soft: rgba(240, 162, 59, .14); --idle: #999999; --idle-soft: rgba(255, 255, 255, .08);
@@ -40,12 +40,12 @@
 :root[data-theme="dark"] {
   --c-moss: #666666; --c-moss-dark: #999999;
   --base: rgba(255, 255, 255, .07); --surface: #000000; --canvas: #000000; --canvas-2: rgba(255, 255, 255, .06);
-  --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .22); --edge: rgba(255, 255, 255, .18); --edge-focus: rgba(0, 136, 204, .8);
+  --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .22); --edge: rgba(255, 255, 255, .18); --edge-focus: rgba(101, 163, 13, .85);
   --raise: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, .55);
   --raise-sm: 0 0 0 1px var(--line);
   --raise-lg: 0 0 0 1px var(--line-2), 0 18px 40px rgba(0, 0, 0, .7), 0 32px 64px rgba(0, 0, 0, .5);
   --ink: #eeeeee; --ink-2: #eeeeee; --ink-3: #999999; --ink-4: #666666;
-  --brand-soft: rgba(0, 136, 204, .2); --brand-ink: #eeeeee; --link: #33a3db; --glow: rgba(255, 255, 255, .08);
+  --brand-soft: rgba(101, 163, 13, .2); --brand-ink: #eeeeee; --link: #84cc16; --glow: rgba(255, 255, 255, .08);
   --gold-soft: rgba(255, 255, 255, .06);
   --pos: #5cc97a; --pos-soft: rgba(92, 201, 122, .14); --neg: #ff7a70; --neg-soft: rgba(255, 122, 112, .14);
   --warn: #f0a23b; --warn-soft: rgba(240, 162, 59, .14); --idle: #999999; --idle-soft: rgba(255, 255, 255, .08);
@@ -55,7 +55,7 @@
 body { background: var(--canvas); color: var(--ink); font-family: var(--font); }
 a { color: var(--link); }
 .side { border-right: 1px solid rgba(255, 255, 255, .08); }
-.side .mark, .engine-head .tile, .ecard .code { background: #0088cc; color: #000000; }
+.side .mark, .engine-head .tile, .ecard .code { background: #65a30d; color: #000000; }
 .side .item.active { background: rgba(255, 255, 255, .14); color: #ffffff; }
 .side .item.active .code { background: rgba(255, 255, 255, .22); color: #ffffff; }
 .side .sub a.active { background: rgba(255, 255, 255, .1); }
@@ -78,7 +78,7 @@ a { color: var(--link); }
 .btn.ghost:hover { background: var(--canvas-2); box-shadow: none; }
 
 a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible, .tbl tr.click:focus-visible {
-  outline: 3px solid #0088cc; outline-offset: 2px; }
+  outline: 3px solid #65a30d; outline-offset: 2px; }
 .side a:focus-visible, .side button:focus-visible, .side summary:focus-visible { outline-color: #eeeeee; }
 
 .pill { border-radius: 9999px; }
@@ -93,10 +93,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .insight { background: var(--brand-soft); }
 .insight .ic { background: var(--surface); }
 .formula { background: var(--canvas-2); }
-.meter > i { background: #0088cc; }
+.meter > i { background: #65a30d; }
 .hero { background: #000000; color: #eeeeee; }
 .field input[type=number], .field input[type=text], textarea.note, input.note { background: var(--surface); }
-input[type=range], input[type=checkbox] { accent-color: #0088cc; }
+input[type=range], input[type=checkbox] { accent-color: #65a30d; }
 .tip .bubble b { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
