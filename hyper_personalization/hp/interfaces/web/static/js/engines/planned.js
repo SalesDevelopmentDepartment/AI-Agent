@@ -49,7 +49,7 @@ export async function render(root, ctx) {
   const layer = ctx.platform.layers.find((l) => l.id === m.layer);
   const phase = ctx.platform.phases.find((p) => p.no === m.phase_no);
   const byId = Object.fromEntries(all.map((e) => [e.id, e]));
-  ctx.setCrumbs(["Decision Intelligence", layer ? layer.name : "Modul", m.name]);
+  ctx.setCrumbs(["Member Hub", layer ? layer.name : "Modul", m.name]);
   ctx.setEnv(pill(m.status));
   const list = (items, ic) => `<div class="stack">${items.map((x) => `<div class="li"><span class="ic">${icon(ic)}</span><span>${esc(x)}</span></div>`).join("")}</div>`;
   const links = (ids) => ids.length ? `<div class="mlinks">${ids.map((id) => byId[id]).filter(Boolean).map((e) =>

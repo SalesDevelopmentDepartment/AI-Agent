@@ -17,7 +17,7 @@ const LOOP = [
 const filter = { phase: null, status: null };
 
 export async function renderHome(root, ctx) {
-  ctx.setCrumbs(["Decision Intelligence", "Beranda"]);
+  ctx.setCrumbs(["Member Hub", "Beranda"]);
   ctx.setEnv(`<span class="pill info">Shadow · tidak ada eksekusi otomatis</span>`);
   const draw = (p) => {
     const live = p.engines.filter((e) => e.live);
@@ -25,7 +25,7 @@ export async function renderHome(root, ctx) {
     const running = p.engines.filter((e) => ["shadow", "built", "partial"].includes(e.status)).length;
     const now = p.phases.find((ph) => ph.state === "now");
     root.innerHTML = `
-      <div class="hero"><div class="eyebrow">PEPITO Decision Intelligence Platform</div>
+      <div class="hero"><div class="eyebrow">Pepito Member Hub</div>
         <h2>Mesin keputusan yang belajar dari data, bertindak dalam batas yang ditetapkan manajemen</h2>
         <p>Program hyper-personalization dibangun sebagai ${p.engines.length} modul dalam ${p.layers.length} lapisan: memahami pelanggan, memutuskan tindakan, menyampaikannya, dan membuktikan nilainya. Setiap tindakan hanya diteruskan jika terbukti menambah keuntungan.</p>
         <div class="reasons">

@@ -193,7 +193,7 @@ KPI bisnis incremental lintas mesin: kontribusi tambahan, biaya diskon, retensi,
 **Sudah dibangun**
 
 - Ringkasan keputusan per siklus untuk manajemen
-- Platform Decision Intelligence ini
+- Platform Pepito Member Hub ini
 - Nilai kumulatif semua kebijakan promosi vs global holdout, termasuk yang sudah dihentikan, dengan batas bawah CI untuk business case
 - Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, retensi aktif 28 hari, kontribusi per Rp1 diskon, dan eksposur voucher maksimum
 - Nilai kumulatif semua kebijakan produksi lintas mesin aksi vs global holdout, dengan rincian per mesin (hp executive)

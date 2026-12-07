@@ -16,7 +16,7 @@ function realOverview(root, ctx) {
 }
 
 async function overview(root, ctx) {
-  ctx.setCrumbs(["Decision Intelligence", "Mesin"]);
+  ctx.setCrumbs(["Member Hub", "Mesin"]);
   if (ctx.source === REAL || !ctx.sim.available) { realOverview(root, ctx); return; }
   const mod = await import("../sim_world/engines.js");
   await mod.render(root, { ...ctx, world: ctx.sim.world, store: ctx.sim.store });
@@ -30,7 +30,7 @@ export async function render(root, ctx) {
   const pages = submenu(meta);
   const page = pages.some((p) => p[0] === (ALIAS[raw] || raw)) ? (ALIAS[raw] || raw) : "ringkasan";
   const label = pages.find((p) => p[0] === page)[1];
-  ctx.setCrumbs(["Decision Intelligence", "Mesin", meta.code, label]);
+  ctx.setCrumbs(["Member Hub", "Mesin", meta.code, label]);
   const sim = ctx.source !== REAL && ctx.sim.available ? ctx.sim : null;
   const status = sim ? statusPill(sim.world.status[meta.code]) : `<span class="pill ${meta.live ? "info" : "idle"}">${meta.live ? "Shadow" : "Belum aktif"}</span>`;
   root.innerHTML = `<div class="engine-head"><div class="tile">${esc(meta.code)}</div>
@@ -59,7 +59,7 @@ export async function render(root, ctx) {
 export async function renderPlatform(root, ctx, label) {
   const meta = ctx.platform.engines.find((e) => e.id === "promotion");
   const key = ctx.parts[1];
-  ctx.setCrumbs(["Decision Intelligence", "Platform", label]);
+  ctx.setCrumbs(["Member Hub", "Platform", label]);
   root.innerHTML = `<h2 class="page-title">${esc(label)}</h2><div id="page"></div>`;
   const box = root.querySelector("#page");
   if (!meta?.live || !supports(meta, key)) { box.innerHTML = errorBox("Halaman tidak tersedia"); return; }
