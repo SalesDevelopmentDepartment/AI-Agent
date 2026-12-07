@@ -111,3 +111,5 @@ table.tbl { font-size: 13.5px; }
 .evlist .ev.now { background: var(--fill); }
 .evlist .ev .code { color: var(--ink-3); font-weight: 600; }
 .side .logo .mark { color: #000000; }
+.ecard, .ecard.live { box-shadow: var(--raise); border-radius: var(--radius); padding: 22px 24px; }
+.ecard:hover { box-shadow: var(--raise-lg); }
