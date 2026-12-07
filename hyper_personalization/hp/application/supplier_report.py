@@ -31,13 +31,16 @@ def performance(state: dict, promos: list[dict]) -> pd.DataFrame:
         face = float(lr.get("face_value_max") or 0.0)
         share = float(lr.get("funded_share") or 0.0)
         est = res.get("est")
+        ss = (e.get("evaluation") or {}).get("supplier_sales") or {}
         rows.append({"supplier": lr["supplier"], "promo_id": lr.get("promo_id"), "experiment_id": e["experiment_id"],
                      "category": e.get("category"), "status": e.get("status"),
                      "decision": DECISION_LABEL.get(res.get("decision"), res.get("decision") or "berjalan"),
                      "treated": n_t, "control": n_c, "net_per_member": est,
                      "ci_low": (res.get("ci") or [None, None])[0], "ci_high": (res.get("ci") or [None, None])[1],
                      "funded_share": share, "max_supplier_funding": n_t * face * share,
-                     "max_retailer_discount": n_t * face * (1 - share)})
+                     "max_retailer_discount": n_t * face * (1 - share), "sku_sales_per_member": ss.get("est"),
+                     "sku_sales_total": ss.get("total"), "sku_sales_total_low": (ss.get("total_ci") or [None])[0],
+                     "sku_sales_total_high": (ss.get("total_ci") or [None, None])[1]})
     tested = {r["promo_id"] for r in rows}
     for p in promos:
         if p.get("promo_id") not in tested:
@@ -45,7 +48,8 @@ def performance(state: dict, promos: list[dict]) -> pd.DataFrame:
                          "category": p.get("category"), "status": "belum diuji", "decision": "belum diuji",
                          "treated": 0, "control": 0, "net_per_member": None, "ci_low": None, "ci_high": None,
                          "funded_share": float(p.get("funded_share") or 0.0), "max_supplier_funding": 0.0,
-                         "max_retailer_discount": 0.0})
+                         "max_retailer_discount": 0.0, "sku_sales_per_member": None, "sku_sales_total": None,
+                         "sku_sales_total_low": None, "sku_sales_total_high": None})
     return pd.DataFrame(rows)
 
 
@@ -61,11 +65,13 @@ def report(df: pd.DataFrame) -> str:
                                      treated=("treated", "sum"), funding=("max_supplier_funding", "sum")).reset_index()
     md += ["| Supplier | Promo | Diuji | Penerima voucher | Dana supplier maksimum |", "|---|---|---|---|---|"]
     md += [f"| {r.supplier} | {r.promos} | {r.tested} | {r.treated:,} | {_rp(r.funding)} |" for r in agg.itertuples()]
-    md += ["", "## Per promo", "", "| Supplier | Promo | Kategori | Keputusan | Kontribusi bersih per member | CI 95% |",
-           "|---|---|---|---|---|---|"]
-    md += [f"| {r.supplier} | {r.promo_id} | {r.category} | {r.decision} | {_rp(r.net_per_member)} | "
-           f"{_rp(r.ci_low)} s.d. {_rp(r.ci_high)} |" for r in df.itertuples()]
-    md += ["", "Kontribusi bersih dihitung untuk retailer setelah porsi diskon yang didanai supplier. Promo yang tidak "
-           "lolos gate relevansi tidak diluncurkan, sehingga dana supplier tidak terpakai untuk member yang akan tetap "
-           "membeli."]
+    md += ["", "## Per promo", "", "| Supplier | Promo | Keputusan | Kontribusi bersih PEPITO per member | CI 95% | "
+           "Tambahan penjualan SKU supplier | CI 95% |", "|---|---|---|---|---|---|---|"]
+    md += [f"| {r.supplier} | {r.promo_id} | {r.decision} | {_rp(r.net_per_member)} | "
+           f"{_rp(r.ci_low)} s.d. {_rp(r.ci_high)} | {_rp(r.sku_sales_total)} | "
+           f"{_rp(r.sku_sales_total_low)} s.d. {_rp(r.sku_sales_total_high)} |" for r in df.itertuples()]
+    md += ["", "Kontribusi bersih dihitung untuk retailer dari seluruh keranjang setelah dana supplier, sehingga "
+           "kanibalisasi SKU lain ikut terhitung. Tambahan penjualan SKU supplier adalah angka agregat untuk supplier, "
+           "tanpa data member. Member yang akan tetap membeli tanpa diskon tidak ditawari, sehingga dana supplier tidak "
+           "terbuang."]
     return "\n".join(md) + "\n"

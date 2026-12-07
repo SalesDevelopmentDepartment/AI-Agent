@@ -297,21 +297,35 @@ MODULES = [
     module(
         "supplier", "SUP", "Promo Dibiayai Supplier", L, 6, "partial",
         question="Promo supplier mana yang benar-benar relevan untuk pelanggan, bukan sekadar karena dibiayai?",
-        summary="Offer yang didanai supplier hanya boleh ditampilkan jika lolos relevance gate yang sama dengan offer internal.",
+        summary="Promo supplier per SKU: tiap member mendapat 1 SKU promo yang relevan, hanya bila margin PEPITO per SKU "
+                "dan per member tetap aman setelah dana supplier, dan hanya bila offer internal pun akan lolos gate yang sama.",
         metric="Relevansi & kontribusi bersih setelah dana supplier", channel="In-app offer",
         inputs=["Data pendanaan supplier", "Afinitas member", "Margin"],
         outputs=["Offer supplier yang lolos gate", "Laporan kinerja per supplier"],
-        flow=[("Gate", "Relevansi pelanggan lebih dulu."), ("Ekonomi", "Margin setelah dana supplier."), ("Uji", "Eksperimen yang sama.")],
+        flow=[("SKU", "SKU milik supplier dari master item; margin per SKU setelah diskon dan dana."),
+              ("Member", "SKU promo yang biasa dibeli, atau pengganti bila margin PEPITO tidak turun."),
+              ("Gate", "Model peluang beli: yang pasti dan yang mustahil tidak ditawari."),
+              ("Uji", "Kontribusi seluruh keranjang; kanibalisasi ikut terhitung.")],
         built=[
                "Promo supplier dibaca dari config/supplier_config.json (supplier.promos) dengan porsi pendanaan",
                "Gate relevansi dan aturan keputusan sama dengan offer internal; margin dan batas atas memakai porsi diskon yang ditanggung PEPITO",
                "Kolom supplier, supplier_promo_id, funded_share di payload; langkah supplier di run harian dan NBA",
-               "Laporan kinerja per supplier: promo diuji/belum, keputusan, kontribusi bersih per member, dan dana supplier maksimum (hp supplier-report)"],
+               "Laporan kinerja per supplier: promo diuji/belum, keputusan, kontribusi bersih per member, dan dana supplier maksimum (hp supplier-report)",
+               "Promo level SKU: daftar SKU atau supplier_code (core.dim_item.supplier_code), diskon, dana Rp/unit "
+               "(funding_rp_per_unit, per SKU atau seragam) atau porsi diskon (funded_share); promo level kategori ditolak",
+               "Gate margin per SKU dari harga dan WAC: SKU di bawah margin floor setelah dana dikeluarkan, dengan dana "
+               "tambahan yang dibutuhkan agar lolos di tabel kandidat",
+               "Gate perpindahan per member: SKU pengganti hanya ditawarkan bila margin PEPITO per unit tidak lebih rendah "
+               "dari SKU yang biasa dibeli member",
+               "Fase 1 ML: HistGradientBoostingClassifier per promo, peluang beli SKU promo 14 hari tanpa offer, "
+               "zona sup_ml.p_min-p_max; Fase 2 ML: T-learner atas margin bersih seluruh keranjang; tanpa bandit karena "
+               "diskon ditetapkan supplier",
+               "Tambahan penjualan SKU supplier vs kontrol (agregat, dengan CI) di evaluasi dan laporan supplier"],
         source=["Kesepakatan: relevance gate untuk promo supplier, mencegah konflik kepentingan"],
         trigger="Data pendanaan supplier per promo tersedia dan dapat dihubungkan ke SKU.",
         pending=[],
         blocked=[
-                 "Data pendanaan supplier per promo dari sistem promosi"],
+                 "Data pendanaan supplier per promo per SKU (saat ini belum tercatat di sistem; input lewat config)"],
         deps=["promotion", "experiment"],
     ),
     module(

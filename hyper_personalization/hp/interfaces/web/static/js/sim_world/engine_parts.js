@@ -2,7 +2,8 @@ import { esc, fmtDate, num, pct, rpShort } from "../core/dom.js";
 import { card, kpi, pill, table } from "../core/ui.js";
 
 export const PHASES = { 1: "Peluang beli", 2: "Uplift", 3: "Bandit diskon" };
-const PHASE1 = { bundle: "Peluang beli bersama", winback: "Peluang kembali", loyalty: "Peluang beli + risiko menjauh" };
+const PHASE1 = { bundle: "Peluang beli bersama", winback: "Peluang kembali", loyalty: "Peluang beli + risiko menjauh",
+  supplier: "Peluang beli SKU promo" };
 const pairName = (k) => String(k || "").split("|").join(" + ").replace(/_/g, " ");
 export const DECISION = {
   SCALE_UP_CONTROLLED: ["Diperluas", "pos"], STOP_EARLY_EFFICACY: ["Efektif", "pos"],
@@ -64,6 +65,7 @@ export function mlPanel(d) {
   const arms = [...done].reverse().find((e) => e.evaluation?.discount_results)?.evaluation?.discount_results || [];
   return card("Model", `<div class="row cols-3">
     ${phaseCard(PHASE1[d.program] || PHASES[1], ...st(1), [...(latest.pair ? [["Pasangan", pairName(latest.pair)]] : []),
+      ...(latest.promo ? [["Promo", latest.promo]] : []),
       ["AUC", p.auc != null ? num(p.auc, 3) : "—"],
       ...(latest.risk ? [["AUC risiko menjauh 90 hari", latest.risk.auc != null ? num(latest.risk.auc, 3) : "—"],
         ["Poin bila risiko ≥", latest.risk_cut != null ? pct(latest.risk_cut, 1) : "—"]] : []),
@@ -71,7 +73,8 @@ export function mlPanel(d) {
     ${phaseCard("Uplift", ...st(2), [["Validasi", u.ok === undefined ? "—" : u.ok ? "Lolos" : "Gagal"],
       ["Efek atas / bawah", u.top_half_effect != null ? `${rpm(u.top_half_effect)} / ${rpm(u.bottom_half_effect)}` : "—"],
       ["Cek awal", ec ? (ec.ok ? "Lolos" : "Gagal") : "—"]])}
-    ${phaseCard("Bandit diskon", ...st(3), [["Porsi", Object.keys(sh).length ? Object.entries(sh).sort().map(([k, v]) => `${k.replace("diskon_", "")}% ${pct(v, 0)}`).join(" · ") : "—"],
+    ${d.program === "supplier" ? phaseCard("Bandit diskon", "Tidak dipakai", "idle", [["Diskon", "Ditetapkan supplier"],
+      ["Juara", champ ? champ.experiment_id : "—"]]) : phaseCard("Bandit diskon", ...st(3), [["Porsi", Object.keys(sh).length ? Object.entries(sh).sort().map(([k, v]) => `${k.replace("diskon_", "")}% ${pct(v, 0)}`).join(" · ") : "—"],
       ["Margin per diskon", arms.length ? arms.map((r) => `${r.discount_pct}% ${rpm(r.est)}`).join(" · ") : "—"],
       ["Juara", champ ? champ.experiment_id : "—"]])}</div>`);
 }
@@ -89,27 +92,42 @@ export function active(a) {
 
 export function experiments(list) {
   if (!list.length) return card("Riwayat uji", none("Belum ada"));
+  const sup = list.some((e) => e.evaluation?.supplier_sales);
+  const sales = sup ? [{ label: "Penjualan SKU supplier", num: true, render: (e) => {
+    const s = e.evaluation?.supplier_sales;
+    return s ? `${esc(rpm(s.total))}<div class="small muted">${esc(ci(s.total_ci))}</div>` : "—";
+  } }] : [];
   return card("Riwayat uji", table([...list].reverse(), [
     { label: "ID", render: (e) => `<b class="small">${esc(e.experiment_id)}</b><div class="small muted">${esc(fmtDate(e.registered_at))}</div>` },
     { label: "Kandidat", render: (e) => `<span class="small">${esc(String(e.category || "").replace(/_/g, " "))}${e.discount_pct ? ` · ${num(e.discount_pct)}%` : ""}</span>` },
     { label: "Model", render: (e) => `<span class="small">${e.ml_phase ? esc(PHASES[e.ml_phase]) : "—"}</span>` },
     { label: "Keputusan", render: (e) => (e.decision ? decisionPill(e.decision) : `<span class="pill info">Berjalan</span>`) },
     { label: "Efek / member", num: true, render: (e) => `${esc(rpm(e.est))}<div class="small muted">${esc(ci(e.ci))}</div>` },
+    ...sales,
     { label: "Status", render: (e) => `<span class="small">${esc(e.status || "")}</span>` },
   ]));
 }
 
 export function candidates(c) {
   if (!c?.rows?.length) return "";
+  const sup = c.rows.some((r) => r.n_skus != null);
+  const supCols = sup ? [
+    { label: "Supplier", render: (r) => `<span class="small">${esc(r.supplier || "—")}</span>` },
+    { label: "SKU lolos margin", num: true, render: (r) => (r.n_skus != null ? `${num(r.n_skus_margin_ok || 0)} / ${num(r.n_skus)}` : "—") },
+    { label: "Dana supplier", num: true, render: (r) => (r.funded_share != null ? pct(r.funded_share, 0) : "—") },
+  ] : [];
+  const short = sup ? c.rows.filter((r) => r.skus_below_floor).map((r) =>
+    `<div class="small muted" style="margin-top:6px">${esc(r.category)} · kurang dana: ${esc(r.skus_below_floor)}</div>`).join("") : "";
   return card(`Kandidat · ${fmtDate(c.date)}`, table(c.rows, [
     { label: "Kandidat", render: (r) => `<span class="small">${esc([r.anchor, r.category].filter(Boolean).join(" → ").replace(/_/g, " "))}</span>` },
+    ...supCols,
     { label: "Diskon", num: true, render: (r) => (r.discount_pct != null ? num(r.discount_pct) + "%" : "—") },
     { label: "Eligible", num: true, render: (r) => num(r.n_eligible || 0) },
     { label: "Efek", num: true, render: (r) => esc(rpm(r.plausible_effect)) },
     { label: "MDE", num: true, render: (r) => esc(rpm(r.MDE_theta_H)) },
     { label: "Rasio", num: true, render: (r) => (r.detectability_ratio != null ? num(r.detectability_ratio, 2) : "—") },
     { label: "Status", render: (r) => pill(r.status) },
-  ]));
+  ]) + short);
 }
 
 export function groups(title, res) {
