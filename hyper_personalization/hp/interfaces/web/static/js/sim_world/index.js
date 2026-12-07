@@ -4,7 +4,7 @@ import { errorBox, loader } from "../core/ui.js";
 export const TABS = [
   ["ringkasan", "Ringkasan uang", () => import("./summary.js"), 30],
   ["putar", "Putar ulang", () => import("./replay.js"), 60],
-  ["mesin", "Di dalam mesin", () => import("./engines.js"), 25],
+  ["mesin", "Mesin", () => import("./engines.js"), 25],
   ["member", "Perjalanan member", () => import("./members.js"), 30],
   ["bukti", "Kebenaran vs taksiran", () => import("./proof.js"), 30],
   ["skenario", "Skenario & asumsi", () => import("./scenarios.js"), 25],
