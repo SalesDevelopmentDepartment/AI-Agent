@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from hp.application import lco_service
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE
 from hp.domain.contact import nba
 from hp.domain.customer.features import account_features
@@ -37,8 +38,9 @@ def _propensity(info: dict, seg: pd.Series, program: str) -> pd.Series:
     return seg.map(per).fillna(base).astype(float)
 
 
-def collect(storages, lines: pd.DataFrame) -> pd.DataFrame:
+def collect(storages, lines: pd.DataFrame, gov: dict | None = None) -> pd.DataFrame:
     parts, cache = [], {}
+    lr_ = lco_service.rules(gov or {})
     for st in storages:
         state = st.load_state() or {}
         for e in state.get("registry", []):
@@ -53,11 +55,12 @@ def collect(storages, lines: pd.DataFrame) -> pd.DataFrame:
             alloc = Path(lr["plan_dir"]) / "nba_allocation.json"
             info = json.loads(alloc.read_text(encoding="utf-8")) if alloc.is_file() else {}
             seg = df["account_id"].astype(str).map(_segments(lines, e["registered_at"], cache)).fillna("unknown")
-            prop = _propensity(info, seg, lr["program"])
+            stg = df["account_id"].astype(str).map(lco_service.stages(lines, e["registered_at"], lr_)).fillna("unknown")
+            prop = _propensity(info, stg if info.get("segmentation") == "lifecycle" else seg, lr["program"])
             parts.append(df.assign(program=lr["program"], experiment_id=e["experiment_id"],
-                                   discount_pct=lr.get("discount_pct"), propensity=prop, segment=seg))
+                                   discount_pct=lr.get("discount_pct"), propensity=prop, segment=seg, stage=stg))
     cols = ["account_pid", "account_id", "z_offer", "y", "x", "k", "program", "experiment_id", "discount_pct",
-            "propensity", "segment"]
+            "propensity", "segment", "stage"]
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
 
 
@@ -79,9 +82,34 @@ def learn(df: pd.DataFrame, gov: dict, secret: bytes, segment_sizes: pd.Series |
     score = table.groupby("segment")["value"].max().to_dict() if len(table) else {}
     upl = uplift.compare(df, hold, score)
     opt = _optimize(df, int(r["min_arm"]), segment_sizes, budget)
+    route = stage_routing(df, programs, default, off, r, lco_service.rules(gov))
     return {"available": True, "experiments": int(df["experiment_id"].nunique()), "members": int(len(df)),
-            "effect_table": table, "segment_weights": seg_weights, "ips": off, "program_estimates": est,
-            "thompson_shares": ts, "nba_weights": weights, "uplift": upl, "discount_plan": opt}
+            "effect_table": table, "segment_weights": route["segment_weights"] if route["active"] else seg_weights,
+            "segmentation": "lifecycle" if route["active"] else "rfm", "stage_routing": route, "ips": off,
+            "program_estimates": est, "thompson_shares": ts, "nba_weights": weights, "uplift": upl,
+            "discount_plan": opt}
+
+
+def stage_routing(df: pd.DataFrame, programs, default: dict, rfm_ips: dict, r: dict, lr: dict) -> dict:
+    off = {"active": False, "available": False, "segment_weights": {}}
+    if not lr.get("enabled") or not lr["routing"].get("enabled") or "stage" not in df:
+        return {**off, "reason": "dimatikan"}
+    d = df.assign(segment=df["stage"].astype(str))
+    table = effects.segment_table(d, int(r["min_arm"]))
+    if table.empty:
+        return {**off, "reason": "belum ada tahap dengan cukup perlakuan dan kontrol"}
+    weights = effects.best_by_segment(table, programs, float(r["explore"]))
+    ips = effects.ips(d, weights, default)
+    if not ips.get("available"):
+        return {**off, "reason": "peluang alokasi tidak tercatat", "table": table}
+    low = ips["value_target"] - float(lr["routing"]["z"]) * ips["se_target"]
+    rival = rfm_ips.get("value_target", float("-inf")) if rfm_ips.get("available") else float("-inf")
+    active = bool(low > ips["value_logged"] and ips["value_target"] > rival)
+    reason = ("lebih baik dari undian sekarang dan dari segmen RFM" if active else
+              "batas bawah nilai belum melebihi undian sekarang" if low <= ips["value_logged"] else
+              "segmen RFM memberi nilai lebih tinggi")
+    return {"active": active, "available": True, "segment_weights": weights, "ips": ips, "lower": low,
+            "table": table, "reason": reason}
 
 
 def _optimize(df: pd.DataFrame, min_arm: int, sizes: pd.Series | None, budget: float | None) -> dict:
@@ -100,6 +128,7 @@ def _optimize(df: pd.DataFrame, min_arm: int, sizes: pd.Series | None, budget: f
 
 def policy_payload(res: dict, as_of) -> dict:
     return {"as_of": str(pd.Timestamp(as_of).date()), "segment_weights": res["segment_weights"],
+            "segmentation": res.get("segmentation") or "rfm",
             "nba_weights": res["nba_weights"], "experiments": res["experiments"]}
 
 
@@ -124,6 +153,7 @@ def report(res: dict) -> str:
                f"Nilai per member kebijakan saat ini {o['value_logged']:,.0f} (SE {o['se_logged']:,.0f}); kebijakan berbasis "
                f"nilai per segmen diperkirakan {o['value_target']:,.0f} (SE {o['se_target']:,.0f}), "
                f"ukuran sampel efektif {o['effective_n']:,.0f}."]
+    md += _routing_md(res.get("stage_routing") or {})
     md += ["", "## Bobot alokasi NBA (Thompson sampling, langkah dibatasi)", "", "| Mesin | Peluang terbaik | Bobot baru |",
            "|---|---|---|"]
     md += [f"| {p} | {res['thompson_shares'].get(p, 0):.1%} | {w:.1%} |" for p, w in res["nba_weights"].items()]
@@ -140,6 +170,18 @@ def report(res: dict) -> str:
         md += [f"| {x.segment} | {x.discount_pct:g}% | {x.members:,} | {x.value:,.0f} | {x.cost:,.0f} |"
                for x in p["plan"].itertuples()]
     return "\n".join(md) + "\n"
+
+
+def _routing_md(rt: dict) -> list[str]:
+    md = ["", "## Pengarahan mesin per tahap pelanggan (LCO)", ""]
+    if not rt.get("available"):
+        return md + [f"- Tidur: {rt.get('reason', 'belum ada data')}."]
+    o = rt["ips"]
+    md.append(f"- {'Aktif' if rt['active'] else 'Tidur'}: {rt['reason']}. Nilai per member kebijakan per tahap "
+              f"{o['value_target']:,.0f} (batas bawah {rt['lower']:,.0f}) vs undian sekarang {o['value_logged']:,.0f}.")
+    md += ["", "| Tahap | Mesin terbaik | Bobot |", "|---|---|---|"]
+    md += [f"| {s} | {max(w, key=w.get)} | {max(w.values()):.0%} |" for s, w in rt["segment_weights"].items()]
+    return md
 
 
 def segment_sizes(lines: pd.DataFrame, as_of) -> pd.Series:

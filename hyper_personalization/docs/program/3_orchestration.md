@@ -76,7 +76,7 @@ Satu aksi utama per pelanggan per periode, frequency cap, dan slot eksperimen ya
 | Ukuran keberhasilan | Nilai kebijakan vs aksi tunggal terbaik |
 | Kanal atau pemakai | Semua kanal |
 | Bergantung pada | CPL Contact Policy & Slot Eksperimen, PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty) |
-| Dipakai oleh | BDT Eksplorasi Adaptif (Contextual Bandit), OPT Optimasi Offer (MILP) |
+| Dipakai oleh | LCO Tahap Pelanggan, BDT Eksplorasi Adaptif (Contextual Bandit), OPT Optimasi Offer (MILP) |
 
 **Pertanyaan bisnis:** Dari semua aksi yang tersedia, tindakan mana yang terbaik untuk setiap member hari ini?
 

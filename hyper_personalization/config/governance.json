@@ -302,5 +302,20 @@
       "horizon_days": 56,
       "challenger_share": 0.2
     }
+  },
+  "lco": {
+    "enabled": true,
+    "window_days": 90,
+    "new_days": 90,
+    "grow_ratio": 1.2,
+    "decline_ratio": 0.7,
+    "declining_overdue": 1.5,
+    "lapsed_overdue": 3.0,
+    "lapsed_min_days": 60,
+    "shrink_k": 3.0,
+    "routing": {
+      "enabled": true,
+      "z": 1.96
+    }
   }
 }
