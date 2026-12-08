@@ -5,7 +5,7 @@ import math
 
 import pandas as pd
 
-from hp.application import ppi_service
+from hp.application import ppi_service, sow_service
 from hp.domain.bundle import policy as bundle
 from hp.domain.complement import policy as complement
 from hp.domain.contact import arbitration, nba
@@ -18,6 +18,7 @@ from hp.domain.experiment.randomization import hmac_uniform
 from hp.domain.ml import (bundle_targeting, loyalty_targeting, sku_propensity, supplier_targeting, uplift_model,
                           winback_targeting)
 from hp.domain.preference import ppi, sku_choice
+from hp.domain.wallet import sow
 from hp.domain.supplier import sku_promo
 from hp.domain.experiment.randomization import pseudonymize
 from hp.domain.sales.transactions import account_window_sum
@@ -191,6 +192,15 @@ def _ppi_choice(opts: pd.DataFrame, lines: pd.DataFrame, ds: dict, as_of, secret
     return out.assign(sku_choice=arm.map({True: sku_choice.PPI_ARM, False: sku_choice.RULE_ARM}).to_numpy())
 
 
+def _sow_choice(opts: pd.DataFrame, lines: pd.DataFrame, ds: dict, as_of, r: dict, secret: bytes) -> pd.DataFrame:
+    sc = ds.get("sow_choice")
+    if not sc or opts.empty:
+        return opts
+    ids = pd.Index(opts["account_id"].astype(str).unique())
+    mine = ids if sc["stage"] == "adopted" else ids[hmac_uniform(ids.to_numpy(), secret, "sow|choice") < float(sc["share"])]
+    return sow.mix(opts, sow_service.options(lines, as_of, r, sc["sow"]), mine)
+
+
 def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataFrame, as_of, wb: bool) -> pd.DataFrame:
     r = ds.get("arbitration")
     if not r or not r.get("enabled", True):
@@ -224,7 +234,8 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         r = new_product.rules(cfg)
         visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
         v = visits.set_index(visits["account_id"].astype(str))
-        opts = _ppi_choice(new_product_options(lines, as_of, r), lines, ds, as_of, secret)
+        opts = _ppi_choice(_sow_choice(new_product_options(lines, as_of, r), lines, ds, as_of, r, secret), lines, ds,
+                           as_of, secret)
         econ = sku_personal.economics(lines, as_of, opts["sku"].unique(), t["affinity_lookback_days"])
         chosen, failed = new_product.pick(opts, ds["accounts"], ds["store_sku"],
                                           econ["margin"], cfg["offer"]["discount_pct"],

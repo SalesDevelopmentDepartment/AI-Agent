@@ -288,5 +288,19 @@
       "horizon_days": 28,
       "challenger_share": 0.2
     }
+  },
+  "sow": {
+    "enabled": true,
+    "lookback_days": 365,
+    "min_days": 3,
+    "peers": 50,
+    "dims": 20,
+    "min_members": 200,
+    "min_gap_share": 0.1,
+    "category_choice": {
+      "enabled": true,
+      "horizon_days": 56,
+      "challenger_share": 0.2
+    }
   }
 }

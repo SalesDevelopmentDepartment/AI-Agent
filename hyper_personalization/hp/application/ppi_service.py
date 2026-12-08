@@ -4,8 +4,10 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
+from hp.application import sow_service
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE
 from hp.domain.preference import ppi
+from hp.domain.wallet import sow
 
 DEFAULTS = {"enabled": True, "min_auc_gain": 0.005, "lookback_days": 365, "pack_min_coverage": ppi.PACK_MIN_COVERAGE,
             "sku_choice": {"enabled": True, "horizon_days": 28, "challenger_share": 0.2}}
@@ -15,7 +17,8 @@ _COVER: dict = {}
 
 def rules(gov: dict) -> dict:
     g = gov.get("ppi") or {}
-    return {**DEFAULTS, **g, "sku_choice": {**DEFAULTS["sku_choice"], **(g.get("sku_choice") or {})}}
+    return {**DEFAULTS, **g, "sku_choice": {**DEFAULTS["sku_choice"], **(g.get("sku_choice") or {})},
+            "sow": sow_service.rules(gov)}
 
 
 def pack_on(lines: pd.DataFrame, products: pd.DataFrame, as_of, r: dict) -> tuple[bool, float]:
@@ -40,29 +43,45 @@ def frame(lines: pd.DataFrame, products: pd.DataFrame | None, as_of, r: dict | N
     return _FRAME[key]
 
 
+def shared(lines: pd.DataFrame, products, as_of, p: dict | None) -> pd.DataFrame | None:
+    a = frame(lines, products, as_of, p)
+    b = sow_service.frame(lines, as_of, (p or {}).get("sow"))
+    if a is None or b is None:
+        return a if b is None else b
+    return ppi.join(a, b)
+
+
 def origin_date(as_of, r: dict, k: int) -> pd.Timestamp:
     return pd.Timestamp(as_of) - pd.Timedelta(days=int(r["horizon_days"]) + int(k) * int(r["origin_step_days"]))
 
 
 def enrich(df: pd.DataFrame, lines: pd.DataFrame, products, as_of, r: dict) -> pd.DataFrame:
     p = r.get("ppi")
-    if df.empty or frame(lines, products, as_of, p) is None:
+    if df.empty or shared(lines, products, as_of, p) is None:
         return df
     parts = []
     for k, g in df.groupby("origin", sort=False):
-        parts.append(ppi.join(g, frame(lines, products, origin_date(as_of, r, k), p)))
+        parts.append(ppi.join(g, shared(lines, products, origin_date(as_of, r, k), p)))
     return pd.concat(parts)
 
 
 def enrich_dates(df: pd.DataFrame, col: str, lines: pd.DataFrame, products, p: dict | None) -> pd.DataFrame:
-    if df.empty or col not in df or frame(lines, products, df[col].iloc[0], p) is None:
+    if df.empty or col not in df or shared(lines, products, df[col].iloc[0], p) is None:
         return df.drop(columns=[col], errors="ignore")
-    parts = [ppi.join(g, frame(lines, products, d, p)) for d, g in df.groupby(col, sort=False)]
+    parts = [ppi.join(g, shared(lines, products, d, p)) for d, g in df.groupby(col, sort=False)]
     return pd.concat(parts).drop(columns=[col])
 
 
 def ppi_cols(df: pd.DataFrame) -> list[str]:
     return [c for c in ppi.BASE + [ppi.PACK] if c in df.columns]
+
+
+def sow_cols(df: pd.DataFrame) -> list[str]:
+    return [c for c in sow.COLS if c in df.columns]
+
+
+GROUPS = (("ppi", ppi_cols), ("sow", sow_cols))
+ALL = ppi.BASE + [ppi.PACK] + sow.COLS
 
 
 def compare(df: pd.DataFrame, base: list[str], extra: list[str], fit, n_boot: int = 200) -> dict:
@@ -86,17 +105,20 @@ def compare(df: pd.DataFrame, base: list[str], extra: list[str], fit, n_boot: in
 def fit_best(df: pd.DataFrame, base: list[str], fit, validate, r: dict) -> tuple:
     p = r.get("ppi") or {}
     val = validate(df, base)
-    extra = ppi_cols(df)
-    chosen, cols, info = val, list(base), {"used": False, "available": bool(extra)}
-    if extra and val.get("ok"):
-        c = compare(df, base, extra, fit)
-        use = bool(c["gain"] >= float(p.get("min_auc_gain", 0.005)) and c["ci"][0] > 0
-                   and c["brier_with"] <= c["brier_without"])
-        info.update(auc_without=val["auc"], auc_with=val["auc"] + c["gain"], gain=c["gain"], gain_ci=c["ci"],
-                    used=use, features=extra)
-        if use:
-            chosen, cols = validate(df, base + extra), base + extra
-    chosen = {**chosen, "ppi": info}
+    chosen, cols, infos = val, list(base), {}
+    for name, pick in GROUPS:
+        extra = pick(df)
+        info = {"used": False, "available": bool(extra)}
+        if extra and chosen.get("ok"):
+            c = compare(df, cols, extra, fit)
+            use = bool(c["gain"] >= float(p.get("min_auc_gain", 0.005)) and c["ci"][0] > 0
+                       and c["brier_with"] <= c["brier_without"])
+            info.update(auc_without=chosen["auc"], auc_with=chosen["auc"] + c["gain"], gain=c["gain"], gain_ci=c["ci"],
+                        used=use, features=extra)
+            if use:
+                chosen, cols = validate(df, cols + extra), cols + extra
+        infos[name] = info
+    chosen = {**chosen, **infos}
     chosen["usable"] = bool(chosen.get("ok") and chosen["auc"] >= float(r["min_auc"]))
     if chosen.get("ok") and not chosen["usable"]:
         chosen["reason"] = f"AUC {chosen['auc']:.3f} di bawah batas {float(r['min_auc']):.2f}"
@@ -109,37 +131,44 @@ def fit_best(df: pd.DataFrame, base: list[str], fit, validate, r: dict) -> tuple
 
 def uplift_best(df: pd.DataFrame, base: list[str], fold, min_per_arm: int, um) -> tuple[list[str], dict]:
     v = um.validate(df, fold, min_per_arm, base)
-    extra = ppi_cols(df)
-    if not extra or not v.get("ok"):
-        return base, {**v, "ppi": {"used": False, "available": bool(extra)}}
-    vp = um.validate(df, fold, min_per_arm, base + extra)
     gap = lambda x: float(x.get("top_half_effect", 0.0)) - float(x.get("bottom_half_effect", 0.0))
-    use = bool(vp.get("ok") and gap(vp) > gap(v))
-    info = {"used": use, "available": True, "gap_without": gap(v), "gap_with": gap(vp) if vp.get("ok") else None}
-    return (base + extra, {**vp, "ppi": info}) if use else (base, {**v, "ppi": info})
+    cols, infos = list(base), {}
+    for name, pick in GROUPS:
+        extra = pick(df)
+        if not extra or not v.get("ok"):
+            infos[name] = {"used": False, "available": bool(extra)}
+            continue
+        vp = um.validate(df, fold, min_per_arm, cols + extra)
+        use = bool(vp.get("ok") and gap(vp) > gap(v))
+        infos[name] = {"used": use, "available": True, "gap_without": gap(v), "gap_with": gap(vp) if vp.get("ok") else None}
+        if use:
+            v, cols = vp, cols + extra
+    return cols, {**v, **infos}
 
 
 def uses(model) -> bool:
     if model is None:
         return False
     cols = model.get("cols") if isinstance(model, dict) else getattr(model, "hp_cols", None)
-    return bool(cols) and any(c in ppi.BASE + [ppi.PACK] for c in cols)
+    return bool(cols) and any(c in ALL for c in cols)
 
 
 def for_models(models, lines: pd.DataFrame, products, as_of, p: dict | None) -> pd.DataFrame | None:
-    return frame(lines, products, as_of, p) if any(uses(m) for m in models) else None
+    return shared(lines, products, as_of, p) if any(uses(m) for m in models) else None
 
 
-def summary(val: dict | None) -> str | None:
-    i = (val or {}).get("ppi") or {}
+GROUP_LABEL = {"ppi": "fitur preferensi (PPI)", "sow": "fitur celah belanja (SOW)"}
+
+
+def summary(val: dict | None, group: str = "ppi") -> str | None:
+    i = (val or {}).get(group) or {}
     if not i.get("available"):
         return None
+    state = "dipakai" if i.get("used") else "tidak dipakai"
     if i.get("auc_with") is not None:
-        state = "dipakai" if i["used"] else "tidak dipakai"
-        return (f"fitur preferensi (PPI) {state}: AUC {i['auc_without']:.3f} tanpa vs {i['auc_with']:.3f} dengan PPI")
+        return f"{GROUP_LABEL[group]} {state}: AUC {i['auc_without']:.3f} tanpa vs {i['auc_with']:.3f} dengan"
     if i.get("gap_with") is not None:
-        state = "dipakai" if i["used"] else "tidak dipakai"
-        return f"fitur preferensi (PPI) di uplift {state}"
+        return f"{GROUP_LABEL[group]} di uplift {state}"
     return None
 
 

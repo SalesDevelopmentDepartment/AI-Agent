@@ -332,7 +332,7 @@ Voucher 1 SKU dari kategori yang belum pernah dibeli member. Lapis 1 pelengkap: 
 | Ukuran keberhasilan | Incremental net contribution per member target |
 | Kanal atau pemakai | In-app offer |
 | Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen, CPL Contact Policy & Slot Eksperimen |
-| Dipakai oleh | NBA Next Best Action |
+| Dipakai oleh | SOW Celah Belanja, NBA Next Best Action |
 
 **Pertanyaan bisnis:** Produk baru apa yang kemungkinan disukai member tetapi belum pernah dibelinya?
 

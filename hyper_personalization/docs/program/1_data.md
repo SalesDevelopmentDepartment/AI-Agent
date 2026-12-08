@@ -4,7 +4,7 @@
 
 Memahami pelanggan dan produk. Model di lapisan ini menghasilkan skor, bukan keputusan.
 
-Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 9.
+Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 10.
 
 [Kembali ke ringkasan program](README.md)
 
@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 9.
 | Ukuran keberhasilan | Coverage identitas atas penjualan |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
+| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, SOW Celah Belanja, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
 
 **Pertanyaan bisnis:** Siapa pelanggan ini, di semua kartu dan nomor yang ia pakai, dan apa yang boleh kita lakukan dengan datanya?
 
@@ -159,7 +159,7 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 | Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | C36 Customer 360 & Identitas |
-| Dipakai oleh | PPI Preferensi Personal, PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
+| Dipakai oleh | PPI Preferensi Personal, SOW Celah Belanja, PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
 
 **Pertanyaan bisnis:** Produk apa yang disukai tiap pelanggan, dan produk apa yang saling melengkapi atau saling menggantikan?
 
@@ -253,6 +253,56 @@ Fitur preferensi bersama untuk semua mesin. Tiap bagian aktif sendiri hanya bila
 **Dasar kesepakatan**
 
 - Blueprint Master Architecture: PPI Personal Preference Intelligence
+
+### SOW · Celah Belanja
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/sow-wallet` |
+| Ukuran keberhasilan | Kenaikan AUC model & hit rate pilihan kategori |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | AFF Afinitas & Asosiasi Produk, C36 Customer 360 & Identitas, DSC Product Discovery |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Kategori apa yang dibeli member serupa tetapi belum atau jarang dibeli pelanggan ini?
+
+Perkiraan potensi belanja tiap member dari member serupa. Tiap bagian aktif sendiri hanya bila terbukti; selain itu tidur.
+
+**Alur kerja**
+
+1. **Serupa**: 50 member terdekat menurut campuran kategori dan besar belanja.
+2. **Celah**: Belanja member serupa dikurangi belanja aktual per kategori.
+3. **Model**: Dipakai di model ML tiap mesin bila AUC naik signifikan.
+4. **Kategori**: Uji balik, lalu penantang 20%, lalu penuh bila lebih baik.
+
+**Data yang dibutuhkan**
+
+- Belanja per kategori 365 hari
+- Frekuensi kunjungan
+
+**Keluaran**
+
+- Celah belanja per member dan kategori
+- Fitur celah belanja per member
+- Pilihan kategori penemuan
+- Urutan kategori dengan celah terbesar
+
+**Sudah dibangun**
+
+- Member serupa: k tetangga terdekat pada campuran kategori (SVD Hellinger) plus besar belanja dan jumlah hari belanja; perkiraan = rata-rata belanja tetangga per kategori (dipotong persentil 99)
+- Fitur per member: porsi dompet tergarap, log celah belanja, jumlah kategori bercelah
+- Gate fitur di model peluang, risiko, dan uplift PRM, WBK, LOY, BND, SUP, sama dengan PPI
+- Pilihan kategori DSC: tidur -> uji balik out-of-time sow.category_choice.horizon_days -> penantang sow.category_choice.challenger_share -> aktif penuh bila batas bawah CI lengan SOW melebihi estimasi lengan aturan
+- Urutan kategori dengan celah terbesar di laporan evaluasi dan kartu UI (agregat, tanpa total rupiah karena separuh member selalu di bawah rata-rata kelompoknya)
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Blueprint Master Architecture: SOW Share of Wallet Expansion
 
 ### TIM · Interval & Waktu Pembelian
 
