@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.wallet import sow
+
 INTERNAL_SUPPLIER = "999999"
 BASE = ["brand_loyalty", "price_index", "import_rel", "own_brand_rel", "promo_rel", "online_share"]
 PACK = "pack_index"
@@ -100,7 +102,8 @@ def join(x: pd.DataFrame, pp: pd.DataFrame | None) -> pd.DataFrame:
         return x
     cols = [c for c in pp.columns if c not in x.columns]
     out = x.join(pp[cols], how="left")
-    return out.fillna({c: NEUTRAL[c] for c in cols})
+    fill = {**NEUTRAL, **sow.NEUTRAL}
+    return out.fillna({c: fill.get(c, 0.0) for c in cols})
 
 
 def stability(a: pd.DataFrame, b: pd.DataFrame) -> dict:

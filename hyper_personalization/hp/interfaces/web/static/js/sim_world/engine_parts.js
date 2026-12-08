@@ -50,26 +50,54 @@ function phaseCard(name, state, tone, stats) {
 
 const PPI_STAGE = { sleep: ["Tidur", "idle"], challenger: ["Penantang", "info"], adopted: ["Aktif", "pos"] };
 
-function ppiCard(d, latest) {
-  const rows = [["propensity", "Model peluang"], ["risk", "Model risiko"], ["uplift_validation", "Model uplift"]]
-    .map(([k, name]) => [name, latest[k]?.ppi]).filter(([, i]) => i?.available)
+const MODELS = [["propensity", "Model peluang"], ["risk", "Model risiko"], ["uplift_validation", "Model uplift"]];
+
+function modelRows(latest, group) {
+  return MODELS.map(([k, name]) => [name, latest[k]?.[group]]).filter(([, i]) => i?.available)
     .map(([name, i]) => [name, i.auc_with != null ? `${i.used ? "Dipakai" : "Tidak dipakai"} · AUC ${num(i.auc_without, 3)} → ${num(i.auc_with, 3)}`
       : (i.used ? "Dipakai" : "Tidak dipakai")]);
+}
+
+const isOn = (rows) => rows.some(([, v]) => String(v).startsWith("Dipakai") || v === "Aktif" || v === "Penantang");
+
+function ppiCard(d, latest) {
+  const rows = modelRows(latest, "ppi");
   const sc = d.ppi?.sku_choice;
   if (sc && d.program === "complement") rows.push(["Pilihan SKU", (PPI_STAGE[sc.stage] || [sc.stage])[0]]);
   const pk = d.ppi?.pack;
   if (pk) rows.push(["Ukuran kemasan", `${pk.awake ? "Aktif" : "Tidur"} · data ${pct(pk.coverage, 0)} (syarat ${pct(pk.min, 0)})`]);
   if (!rows.length) return "";
-  const on = rows.some(([, v]) => String(v).startsWith("Dipakai") || v === "Aktif" || v === "Penantang");
-  return `<div class="row cols-3" style="margin-top:12px">${phaseCard("Preferensi (PPI)", on ? "Dipakai" : "Tidur", on ? "pos" : "idle", rows)}</div>`;
+  const on = isOn(rows);
+  return phaseCard("Preferensi (PPI)", on ? "Dipakai" : "Tidur", on ? "pos" : "idle", rows);
+}
+
+function sowCard(d, latest) {
+  const f = d.sow?.features;
+  const rows = [];
+  if (f) rows.push(["Celah belanja", f.awake ? `${num(f.members)} member terukur` : "Tidur · riwayat belum cukup"]);
+  if (f?.top?.length) rows.push(["Urutan celah", f.top.slice(0, 3).map((t) => t.category).join(" · ")]);
+  rows.push(...modelRows(latest, "sow"));
+  const cc = d.sow?.category_choice;
+  if (cc && d.program === "complement") rows.push(["Pilihan kategori", (PPI_STAGE[cc.stage] || [cc.stage])[0]]);
+  if (!rows.length) return "";
+  const on = isOn(rows);
+  return phaseCard("Celah belanja (SOW)", on ? "Dipakai" : f?.awake ? "Terukur" : "Tidur", on ? "pos" : f?.awake ? "info" : "idle", rows);
+}
+
+function sharedRow(d, latest) {
+  const cards = [ppiCard(d, latest), sowCard(d, latest)].filter(Boolean);
+  return cards.length ? `<div class="row cols-3" style="margin-top:12px">${cards.join("")}</div>` : "";
 }
 
 export function mlPanel(d) {
   const a = d.active?.ml;
   const done = (d.experiments || []).filter((e) => e.ml_phase);
   const champ = (d.production || []).find((p) => p.role === "juara");
-  if (!a && !done.length && !champ) return "";
   const latest = a || [...done].reverse().find((e) => e.evaluation?.ml)?.evaluation?.ml || {};
+  if (!a && !done.length && !champ) {
+    const shared = sharedRow(d, latest);
+    return shared ? card("Model", shared) : "";
+  }
   const cur = a ? a.phase : null;
   const finished = new Set(done.filter((e) => e.decision).map((e) => e.ml_phase));
   const st = (n) => (champ && champ.ml_phase === n ? ["Juara", "pos"] : cur === n ? [a.challenger_of ? "Penantang" : "Diuji", "info"]
@@ -92,7 +120,7 @@ export function mlPanel(d) {
     ${d.program === "supplier" ? phaseCard("Bandit diskon", "Tidak dipakai", "idle", [["Diskon", "Ditetapkan supplier"],
       ["Juara", champ ? champ.experiment_id : "—"]]) : phaseCard("Bandit diskon", ...st(3), [["Porsi", Object.keys(sh).length ? Object.entries(sh).sort().map(([k, v]) => `${k.replace("diskon_", "")}% ${pct(v, 0)}`).join(" · ") : "—"],
       ["Margin per diskon", arms.length ? arms.map((r) => `${r.discount_pct}% ${rpm(r.est)}`).join(" · ") : "—"],
-      ["Juara", champ ? champ.experiment_id : "—"]])}</div>${ppiCard(d, latest)}`);
+      ["Juara", champ ? champ.experiment_id : "—"]])}</div>${sharedRow(d, latest)}`);
 }
 
 export function active(a) {

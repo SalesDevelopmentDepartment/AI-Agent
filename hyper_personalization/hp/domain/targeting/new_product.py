@@ -94,14 +94,18 @@ def complement_choice(reg: pd.DataFrame, bought: pd.DataFrame, pairs: pd.DataFra
     return p[cols].reset_index(drop=True)
 
 
-def discovery_choice(share: pd.DataFrame, sim: pd.DataFrame, ids, allowed: list[str] | None) -> pd.DataFrame:
+def discovery_choice(share: pd.DataFrame, sim: pd.DataFrame | None, ids, allowed: list[str] | None,
+                     scores: pd.DataFrame | None = None) -> pd.DataFrame:
     cols = ["account_id", "sku_category", "anchor_category", "strength"]
     share = share.set_axis(share.index.astype(str), axis=0)
     keep = share.index.intersection(pd.Index(list(ids), dtype=str))
     if not len(keep) or share.shape[1] == 0:
         return pd.DataFrame(columns=cols)
     x = share.loc[keep]
-    raw = x.to_numpy(np.float32) @ sim.loc[x.columns, x.columns].to_numpy(np.float32)
+    if scores is not None:
+        raw = scores.reindex(index=x.index, columns=x.columns).fillna(0.0).to_numpy(np.float32).copy()
+    else:
+        raw = x.to_numpy(np.float32) @ sim.loc[x.columns, x.columns].to_numpy(np.float32)
     raw[x.to_numpy() > 0] = 0.0
     if allowed is not None:
         raw[:, ~x.columns.isin(allowed)] = 0.0
@@ -144,7 +148,7 @@ def sku_options(w: pd.DataFrame, choice: pd.DataFrame, n: int) -> pd.DataFrame:
 
 
 def options(lines: pd.DataFrame, as_of, r: dict, categories: list[str] | None = None, share: pd.DataFrame | None = None,
-            sim: pd.DataFrame | None = None) -> pd.DataFrame:
+            sim: pd.DataFrame | None = None, scores: pd.DataFrame | None = None) -> pd.DataFrame:
     w = _window(lines, as_of, int(r["lookback_days"]))
     if w.empty:
         return pd.DataFrame(columns=OPTION_COLUMNS)
@@ -155,9 +159,9 @@ def options(lines: pd.DataFrame, as_of, r: dict, categories: list[str] | None = 
     cmp = complement_choice(reg, bought, pairs).assign(source=COMPLEMENT)
     cmp["affinity"] = 0.5 + 0.5 * cmp["strength"].astype(float)
     parts = [cmp]
-    if share is not None and sim is not None:
+    if share is not None and (sim is not None or scores is not None):
         rest = set(reg["account_id"]) - set(cmp["account_id"])
-        dsc = discovery_choice(share, sim, rest, categories).assign(source=DISCOVERY)
+        dsc = discovery_choice(share, sim, rest, categories, scores).assign(source=DISCOVERY)
         dsc["affinity"] = 0.5 * dsc["strength"].astype(float)
         parts.append(dsc)
     choice = pd.concat([p for p in parts if len(p)], ignore_index=True) if any(len(p) for p in parts) else cmp
@@ -204,7 +208,7 @@ def eligibility(accounts: pd.DataFrame, acct_feats: pd.DataFrame, store_sku: pd.
 
 def score_frame(chosen: pd.DataFrame, intervals: pd.Series, full_gain_ratio: float) -> pd.DataFrame:
     keep = ["account_id", "sku", "sku_category", "source", "anchor_category", "segment", "affinity"]
-    df = chosen[keep + [c for c in ("sku_choice",) if c in chosen]].copy()
+    df = chosen[keep + [c for c in ("sku_choice", "category_choice") if c in chosen]].copy()
     df["interval_shrunk"] = df["account_id"].map(intervals.set_axis(intervals.index.astype(str))).to_numpy(float)
     df["overdue_ratio"] = float(full_gain_ratio)
     return df

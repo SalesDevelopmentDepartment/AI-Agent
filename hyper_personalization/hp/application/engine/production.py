@@ -8,7 +8,7 @@ from hp.application import action_pack_service as packs
 from hp.application import economics_service, holdout_service
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import (bnd_ml, contact_policy, fairness_check, loy_ml, model_registry, ppi_choice, prm_ml,
-                                   sup_ml, wbk_ml)
+                                   sow_choice, sup_ml, wbk_ml)
 from hp.application.engine.context import MAPPING_FILE, EngineContext
 from hp.application.engine.production_guardrail import HOLDOUT_LOG, stop
 from hp.domain.experiment.holdout import global_holdout_mask
@@ -34,6 +34,7 @@ def rollouts(ctx: EngineContext, ds, lines, as_of) -> None:
         allowed = bnd_ml.attach(ctx, allowed, lines, as_of, "production", p.get("ml_phase"))
         allowed = sup_ml.attach(ctx, allowed, lines, as_of, "production", p.get("ml_phase"))
         allowed = ppi_choice.attach(ctx, allowed, lines, as_of, "production")
+        allowed = sow_choice.attach(ctx, allowed, lines, as_of, "production")
         scored, meta = build_targeting(allowed, lines, cfg, as_of, ctx.secret)
         e = scored[scored["eligible"] & (scored["s_flag"] == 1)].copy()
         ids = e["account_id"].astype(str).to_numpy()

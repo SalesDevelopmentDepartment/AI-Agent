@@ -89,6 +89,33 @@ MODULES = [
         deps=["affinity", "c360"],
     ),
     module(
+        "wallet", "SOW", "Celah Belanja", L, 4, "partial",
+        question="Kategori apa yang dibeli member serupa tetapi belum atau jarang dibeli pelanggan ini?",
+        summary="Perkiraan potensi belanja tiap member dari member serupa. Tiap bagian aktif sendiri hanya bila "
+                "terbukti; selain itu tidur.",
+        metric="Kenaikan AUC model & hit rate pilihan kategori", channel="Data internal",
+        inputs=["Belanja per kategori 365 hari", "Frekuensi kunjungan"],
+        outputs=["Celah belanja per member dan kategori", "Fitur celah belanja per member",
+                 "Pilihan kategori penemuan", "Urutan kategori dengan celah terbesar"],
+        flow=[("Serupa", "50 member terdekat menurut campuran kategori dan besar belanja."),
+              ("Celah", "Belanja member serupa dikurangi belanja aktual per kategori."),
+              ("Model", "Dipakai di model ML tiap mesin bila AUC naik signifikan."),
+              ("Kategori", "Uji balik, lalu penantang 20%, lalu penuh bila lebih baik.")],
+        built=["Member serupa: k tetangga terdekat pada campuran kategori (SVD Hellinger) plus besar belanja dan "
+               "jumlah hari belanja; perkiraan = rata-rata belanja tetangga per kategori (dipotong persentil 99)",
+               "Fitur per member: porsi dompet tergarap, log celah belanja, jumlah kategori bercelah",
+               "Gate fitur di model peluang, risiko, dan uplift PRM, WBK, LOY, BND, SUP, sama dengan PPI",
+               "Pilihan kategori DSC: tidur -> uji balik out-of-time sow.category_choice.horizon_days -> penantang "
+               "sow.category_choice.challenger_share -> aktif penuh bila batas bawah CI lengan SOW melebihi estimasi "
+               "lengan aturan",
+               "Urutan kategori dengan celah terbesar di laporan evaluasi dan kartu UI (agregat, tanpa total rupiah "
+               "karena separuh member selalu di bawah rata-rata kelompoknya)"],
+        source=["Blueprint Master Architecture: SOW Share of Wallet Expansion"],
+        pending=[],
+        blocked=[],
+        deps=["affinity", "c360", "discovery"],
+    ),
+    module(
         "timing", "TIM", "Interval & Waktu Pembelian", L, 2, "partial",
         question="Kapan pelanggan biasanya membeli ulang suatu kategori, dan apakah ia sudah lewat jadwalnya?",
         summary="Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Prediksi ini tidak diklaim sebagai pengetahuan tentang stok di rumah pelanggan.",
