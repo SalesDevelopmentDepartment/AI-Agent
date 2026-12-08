@@ -84,8 +84,28 @@ function sowCard(d, latest) {
   return phaseCard("Celah belanja (SOW)", on ? "Dipakai" : f?.awake ? "Terukur" : "Tidur", on ? "pos" : f?.awake ? "info" : "idle", rows);
 }
 
+const LC_ORDER = ["baru", "tumbuh", "matang", "menurun", "hilang"];
+
+function lcoCard(d, latest) {
+  const sm = d.lco?.summary;
+  const rows = [];
+  if (sm?.available) {
+    const dist = sm.distribution || {};
+    const total = LC_ORDER.reduce((a, k) => a + (dist[k] || 0), 0) || 1;
+    rows.push(["Sebaran", LC_ORDER.map((k) => `${k} ${pct((dist[k] || 0) / total, 0)}`).join(" · ")]);
+    const rr = sm.validity?.return_rate;
+    if (rr) rows.push(["Belanja lagi 91 hari", LC_ORDER.filter((k) => rr[k] != null).map((k) => `${k} ${pct(rr[k], 0)}`).join(" · ")]);
+  }
+  rows.push(...modelRows(latest, "lco"));
+  const eff = Object.values(d.lco?.effects || {}).pop();
+  if (eff) rows.push(["Efek per tahap", eff.filter((x) => x.available).map((x) => `${x.stage} ${rpShort(x.est)}`).join(" · ") || "Belum cukup"]);
+  if (!rows.length) return "";
+  const on = isOn(rows);
+  return phaseCard("Tahap pelanggan (LCO)", on ? "Dipakai" : sm?.available ? "Terukur" : "Tidur", on ? "pos" : sm?.available ? "info" : "idle", rows);
+}
+
 function sharedRow(d, latest) {
-  const cards = [ppiCard(d, latest), sowCard(d, latest)].filter(Boolean);
+  const cards = [ppiCard(d, latest), sowCard(d, latest), lcoCard(d, latest)].filter(Boolean);
   return cards.length ? `<div class="row cols-3" style="margin-top:12px">${cards.join("")}</div>` : "";
 }
 

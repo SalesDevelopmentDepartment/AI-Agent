@@ -116,6 +116,34 @@ MODULES = [
         deps=["affinity", "c360", "discovery"],
     ),
     module(
+        "lifecycle", "LCO", "Tahap Pelanggan", L, 4, "partial",
+        question="Pelanggan ini sedang di tahap mana: baru, tumbuh, matang, menurun, atau hilang?",
+        summary="Tahap pelanggan dari riwayat kunjungan dan tren belanja. Dipakai sebagai fitur model dan pengarah "
+                "mesin per tahap hanya bila terbukti; selain itu tidur.",
+        metric="Kenaikan AUC model & nilai per member kebijakan per tahap (IPS)", channel="Data internal",
+        inputs=["Hari belanja 2 tahun", "Hasil eksperimen semua mesin"],
+        outputs=["Tahap per member", "Fitur tahap per member", "Efek tiap mesin per tahap",
+                 "Bobot NBA per tahap", "Sebaran dan perpindahan tahap"],
+        flow=[("Tahap", "Masa member, jeda kunjungan vs kebiasaan, tren belanja 90 hari."),
+              ("Model", "Dipakai di model ML tiap mesin bila AUC naik signifikan."),
+              ("Efek", "Margin bersih vs kontrol per tahap di tiap eksperimen."),
+              ("Arah", "Bobot mesin per tahap aktif bila nilai IPS melebihi undian sekarang.")],
+        built=["Tahap: hilang bila jeda >= lco.lapsed_overdue x interval pribadi dan >= lco.lapsed_min_days hari; "
+               "baru bila masa member < lco.new_days; menurun bila jeda >= lco.declining_overdue x interval atau "
+               "belanja 90 hari < lco.decline_ratio x 90 hari sebelumnya; tumbuh bila >= lco.grow_ratio dan >= 2 "
+               "kunjungan; selain itu matang",
+               "Fitur per member: log masa member, tren belanja, tren kunjungan, rasio jeda, kode tahap; gate sama "
+               "dengan PPI dan SOW",
+               "Tahap dicatat di mapping tiap eksperimen; laporan evaluasi memuat margin bersih vs kontrol per tahap",
+               "Pembelajaran kebijakan NBA membandingkan segmen tahap dengan segmen RFM: bobot per tahap dipakai bila "
+               "batas bawah nilai IPS melebihi nilai undian sekarang dan melebihi kebijakan RFM",
+               "Sebaran tahap, perpindahan 91 hari, dan uji tahap (porsi yang belanja lagi) di ringkasan eksekutif"],
+        source=["Blueprint Master Architecture: LCO Lifecycle & Customer Value"],
+        pending=[],
+        blocked=[],
+        deps=["c360", "segmentation", "churn", "nba"],
+    ),
+    module(
         "timing", "TIM", "Interval & Waktu Pembelian", L, 2, "partial",
         question="Kapan pelanggan biasanya membeli ulang suatu kategori, dan apakah ia sudah lewat jadwalnya?",
         summary="Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Prediksi ini tidak diklaim sebagai pengetahuan tentang stok di rumah pelanggan.",

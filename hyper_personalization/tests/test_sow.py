@@ -58,7 +58,7 @@ def test_shared_frame_joins_ppi_and_sow_with_neutral_fill(world):
     j = ppi.join(x, f)
     assert j.loc["nobody", "wallet_share"] == sow.NEUTRAL["wallet_share"]
     only = ppi_service.shared(lines, ds["products"], T0, {**p, "enabled": False})
-    assert list(only.columns) == sow.COLS
+    assert not set(ppi.BASE) & set(only.columns) and set(sow.COLS) <= set(only.columns)
 
 
 def _toy(n=3000, seed=2):

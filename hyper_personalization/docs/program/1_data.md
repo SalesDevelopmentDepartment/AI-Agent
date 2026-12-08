@@ -4,7 +4,7 @@
 
 Memahami pelanggan dan produk. Model di lapisan ini menghasilkan skor, bukan keputusan.
 
-Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 10.
+Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 11.
 
 [Kembali ke ringkasan program](README.md)
 
@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 10.
 | Ukuran keberhasilan | Coverage identitas atas penjualan |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, SOW Celah Belanja, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
+| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, SOW Celah Belanja, LCO Tahap Pelanggan, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
 
 **Pertanyaan bisnis:** Siapa pelanggan ini, di semua kartu dan nomor yang ia pakai, dan apa yang boleh kita lakukan dengan datanya?
 
@@ -114,7 +114,7 @@ Gate otomatis yang menghentikan mesin sebelum bertindak jika kualitas data di ba
 | Ukuran keberhasilan | Stabilitas dan daya pembeda segmen |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | CLV Risiko Tidak Aktif & CLV, MIN Merchandising Insight |
+| Dipakai oleh | LCO Tahap Pelanggan, CLV Risiko Tidak Aktif & CLV, MIN Merchandising Insight |
 
 **Pertanyaan bisnis:** Kelompok pelanggan apa saja yang kita miliki dan bagaimana perilakunya berubah?
 
@@ -304,6 +304,57 @@ Perkiraan potensi belanja tiap member dari member serupa. Tiap bagian aktif send
 
 - Blueprint Master Architecture: SOW Share of Wallet Expansion
 
+### LCO · Tahap Pelanggan
+
+| | |
+|---|---|
+| Tahap | 4 · Multi-aksi |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/lco-lifecycle` |
+| Ukuran keberhasilan | Kenaikan AUC model & nilai per member kebijakan per tahap (IPS) |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | C36 Customer 360 & Identitas, SEG Segmentasi Pelanggan, CLV Risiko Tidak Aktif & CLV, NBA Next Best Action |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Pelanggan ini sedang di tahap mana: baru, tumbuh, matang, menurun, atau hilang?
+
+Tahap pelanggan dari riwayat kunjungan dan tren belanja. Dipakai sebagai fitur model dan pengarah mesin per tahap hanya bila terbukti; selain itu tidur.
+
+**Alur kerja**
+
+1. **Tahap**: Masa member, jeda kunjungan vs kebiasaan, tren belanja 90 hari.
+2. **Model**: Dipakai di model ML tiap mesin bila AUC naik signifikan.
+3. **Efek**: Margin bersih vs kontrol per tahap di tiap eksperimen.
+4. **Arah**: Bobot mesin per tahap aktif bila nilai IPS melebihi undian sekarang.
+
+**Data yang dibutuhkan**
+
+- Hari belanja 2 tahun
+- Hasil eksperimen semua mesin
+
+**Keluaran**
+
+- Tahap per member
+- Fitur tahap per member
+- Efek tiap mesin per tahap
+- Bobot NBA per tahap
+- Sebaran dan perpindahan tahap
+
+**Sudah dibangun**
+
+- Tahap: hilang bila jeda >= lco.lapsed_overdue x interval pribadi dan >= lco.lapsed_min_days hari; baru bila masa member < lco.new_days; menurun bila jeda >= lco.declining_overdue x interval atau belanja 90 hari < lco.decline_ratio x 90 hari sebelumnya; tumbuh bila >= lco.grow_ratio dan >= 2 kunjungan; selain itu matang
+- Fitur per member: log masa member, tren belanja, tren kunjungan, rasio jeda, kode tahap; gate sama dengan PPI dan SOW
+- Tahap dicatat di mapping tiap eksperimen; laporan evaluasi memuat margin bersih vs kontrol per tahap
+- Pembelajaran kebijakan NBA membandingkan segmen tahap dengan segmen RFM: bobot per tahap dipakai bila batas bawah nilai IPS melebihi nilai undian sekarang dan melebihi kebijakan RFM
+- Sebaran tahap, perpindahan 91 hari, dan uji tahap (porsi yang belanja lagi) di ringkasan eksekutif
+
+**Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
+
+**Dasar kesepakatan**
+
+- Blueprint Master Architecture: LCO Lifecycle & Customer Value
+
 ### TIM · Interval & Waktu Pembelian
 
 | | |
@@ -360,7 +411,7 @@ Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Predi
 | Ukuran keberhasilan | Presisi deteksi & kalibrasi CLV |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | SEG Segmentasi Pelanggan |
-| Dipakai oleh | WBK Win-back, EXE Customer Economics untuk Manajemen |
+| Dipakai oleh | LCO Tahap Pelanggan, WBK Win-back, EXE Customer Economics untuk Manajemen |
 
 **Pertanyaan bisnis:** Pelanggan mana yang mulai menjauh dan berapa nilai ekonominya ke depan?
 

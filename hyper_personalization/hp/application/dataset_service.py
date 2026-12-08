@@ -5,7 +5,7 @@ import math
 
 import pandas as pd
 
-from hp.application import ppi_service, sow_service
+from hp.application import lco_service, ppi_service, sow_service
 from hp.domain.bundle import policy as bundle
 from hp.domain.complement import policy as complement
 from hp.domain.contact import arbitration, nba
@@ -333,8 +333,10 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
         segs = None
         if ds["nba"].get("segment_weights"):
             seg = rfm_segments(acct)
-            segs = elig["account_id"].astype(str).map(seg.set_index(seg["account_id"].astype(str))["segment"]
-                                                       .astype(str)).fillna("unknown")
+            seg = (lco_service.stages(lines, as_of, ds["nba"].get("lco") or lco_service.rules({}))
+                   if ds["nba"].get("segmentation") == "lifecycle"
+                   else seg.set_index(seg["account_id"].astype(str))["segment"].astype(str))
+            segs = elig["account_id"].astype(str).map(seg).fillna("unknown")
         elig = nba.apply(elig, cfg.get("program") or "promotion", secret, as_of, ds["nba"], ds["nba"]["programs"],
                          segs)
     _contact_exclusions(elig, ds.get("contact_policy"), as_of)

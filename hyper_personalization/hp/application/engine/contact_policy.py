@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from hp.application import lco_service
 from hp.application.engine.context import MAPPING_FILE, EngineContext
 from hp.domain.contact import arbitration, nba
 from hp.domain.contact.policy import OTHER_SLOT, active_locks, blocked, cap_breaches, free_slot, offer_counts, slot_of
@@ -104,6 +105,8 @@ def nba_plan(ctx: EngineContext) -> dict | None:
         if r["mode"] == "adaptive" and learned.get("nba_weights"):
             plan["weights"] = {k: float(v) for k, v in learned["nba_weights"].items() if float(v) > 0}
         plan["segment_weights"] = learned.get("segment_weights") or {}
+        plan["segmentation"] = learned.get("segmentation") or "rfm"
+        plan["lco"] = lco_service.rules(ctx.gov)
         plan["policy_as_of"] = learned.get("as_of")
     shares = nba.shares(r["weights"], plan["programs"])
     return plan if len(shares) > 1 and ctx.program in shares else None

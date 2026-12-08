@@ -7,8 +7,8 @@ from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, model_registry, payload_hints,
-                                   bnd_ml, loy_ml, ppi_choice, ppi_status, prm_ml, production, sow_choice, sup_ml,
-                                   wbk_ml)
+                                   bnd_ml, loy_ml, lco_status, ppi_choice, ppi_status, prm_ml, production, sow_choice,
+                                   sup_ml, wbk_ml)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
 from hp.domain.offer import arms
@@ -36,6 +36,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     ds = ppi_choice.attach(ctx, ds, lines, as_of)
     ds = sow_choice.attach(ctx, ds, lines, as_of)
     ppi_status.record(ctx, ds, lines, as_of)
+    lco_status.record(ctx, lines, as_of)
     ex = prm_ml.excluded(ctx, ds.get("prm_ml"))
     ex = loy_ml.excluded(ctx, ds.get("loy_ml"), wbk_ml.excluded(ctx, ds.get("wbk_ml"), ex))
     ex = sup_ml.excluded(ctx, ds.get("sup_ml"), bnd_ml.excluded(ctx, ds.get("bnd_ml"), ex))
@@ -70,6 +71,9 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     for c in ("sku", "sku_category", "segment", "source", "sku_choice", "category_choice"):
         if c in e:
             mapping[c] = e[c].astype(str).to_numpy()
+    lc = lco_status.stage_column(ctx, e["account_id"], lines, as_of)
+    if lc is not None:
+        mapping["lc_stage"] = lc.to_numpy()
     for m in (prm_ml, wbk_ml, loy_ml, bnd_ml, sup_ml):
         mapping = m.on_launch(ctx, ds, mapping, plan, exp_id)
     if "allowance_rp" in e:
@@ -84,7 +88,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
             "period": nba.period(as_of, r["period_days"]), "shares": nba.shares(r["weights"], r["programs"]),
             "propensity": nba.shares(r["weights"], r["programs"]).get(ctx.program),
             "weights": r["weights"], "segment_weights": r.get("segment_weights") or {},
-            "mode": r.get("mode"), "queue_fraction": cfg["eligibility"].get("queue_fraction")}})
+            "segmentation": r.get("segmentation") or "rfm", "mode": r.get("mode"), "queue_fraction": cfg["eligibility"].get("queue_fraction")}})
     post = meta["derived_post_days"]
     c1_end = as_of + pd.Timedelta(days=cfg["windows"]["treatment_days"] + post)
     ctx.state["active"] = {"experiment_id": exp_id, "category": plan["category"], "cfg": cfg,

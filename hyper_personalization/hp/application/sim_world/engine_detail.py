@@ -83,5 +83,6 @@ def build(roots: dict[str, str], states: dict[str, dict]) -> dict:
             "experiments": _experiments(st), "production": _production(st), "candidates": candidates(root),
             "ppi": st.get("ppi") or {},
             "sow": st.get("sow") or {},
+            "lco": st.get("lco") or {},
             "excluded": st.get("excluded") or {}}
     return out
