@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.insight import merch_store
+
 PROGRAM = "availability"
 CATEGORY = "pemulihan_stok"
 UNIT = "sku"
@@ -16,7 +18,7 @@ OPTION_COLUMNS = ["account_id", "source", "anchor_category", "sku_category", "ra
                   "anchor_sku"]
 DEFAULTS = {"favorites": 3, "min_fav_days": 3, "favourite_days": 180, "k": 5, "lookback_days": 365, "max_skus": 200,
             "min_both": 5, "same_brand_boost": 0.5, "min_due_ratio": 0.5, "max_due_ratio": 1.5, "max_stock_age_days": 2,
-            "min_at_risk": 50}
+            "min_at_risk": 50, "max_store_out_share": 0.5}
 
 
 def is_avr(cfg: dict) -> bool:
@@ -42,6 +44,12 @@ def at_risk(fav: pd.DataFrame, accounts: pd.DataFrame, stockout: pd.DataFrame, m
     out = pd.MultiIndex.from_arrays([stockout["store_id"].astype(str), stockout["sku"].astype(str)])
     hit = pd.MultiIndex.from_arrays([f["home"].astype(str), f["sku"]]).isin(out)
     return f.loc[hit & f["home"].notna(), cols].reset_index(drop=True)
+
+
+def odd_stores(store_sku: pd.DataFrame, stockout: pd.DataFrame | None, max_share: float) -> list[str]:
+    if stockout is None or stockout.empty:
+        return []
+    return sorted(merch_store.odd_store_shares(store_sku, stockout, max_share).index)
 
 
 def options(risk: pd.DataFrame, pairs: pd.DataFrame, k: int, brands: pd.Series | None = None) -> pd.DataFrame:

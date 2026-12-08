@@ -25,6 +25,7 @@ def cmd_substitutes(a):
     bt = substitute_service.backtest(lines, a.as_of, r, products=ds.get("products"), ppi=p) if p["enabled"] else {}
     use = bool((bt.get("ppi") or {}).get("passes"))
     alts = substitute_service.recommend(lines, a.as_of, r, _inventory(a), ds.get("products"), {**p, "use": use})
+    alts = substitute_service.with_names(alts, ds.get("products"))
     out = Path(a.out) / substitute_service.ALT_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     alts.to_csv(out, index=False)

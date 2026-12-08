@@ -142,12 +142,47 @@ def run_merch(lines: pd.DataFrame, as_of, products: pd.DataFrame | None = None) 
     return files, {"alerts": int(len(alerts)), "top": top, "report": "\n".join(md) + "\n"}
 
 
-def run_store(lines: pd.DataFrame, accounts: pd.DataFrame, as_of) -> tuple[dict, dict]:
+def _rp(v: float) -> str:
+    return f"Rp{v:,.0f}".replace(",", ".")
+
+
+def _out(r, stock: bool) -> str:
+    if not stock:
+        return ""
+    return f" {r.out_share:.0%} |" if r.out_share == r.out_share else " — |"
+
+
+def run_store(lines: pd.DataFrame, accounts: pd.DataFrame, as_of, ds: dict | None = None) -> tuple[dict, dict]:
     opp, mix = merch_store.store_patterns(lines, accounts, as_of)
+    so = (ds or {}).get("stockout")
+    if so is not None and (ds or {}).get("store_sku") is not None:
+        cat = lines.dropna(subset=["sku", "category"]).drop_duplicates("sku")
+        cat = cat.set_index(cat["sku"].astype(str))["category"]
+        opp = opp.merge(merch_store.category_out_share(ds["store_sku"], so, cat), on=["store_id", "category"], how="left")
+    stock = "out_share" in opp
     md = ["# Pola pelanggan per toko (STO)", "",
           f"{mix.shape[0]} toko dengan minimal 50 member aktif. Peluang lokal = kategori yang penetrasinya di toko jauh di "
-          "bawah rata-rata jaringan.", "", "| Toko | Kategori | Penetrasi toko | Jaringan | Indeks |", "|---|---|---|---|---|"]
+          "bawah rata-rata jaringan.", "",
+          "| Toko | Kategori | Penetrasi toko | Jaringan | Indeks |" + (" SKU kosong |" if stock else ""),
+          "|---|---|---|---|---|" + ("---|" if stock else "")]
     md += [f"| {r.store_id} | {r.category} | {r.store_penetration:.1%} | {r.chain_penetration:.1%} | {r.index:.2f} |"
-           for r in opp.head(20).itertuples()]
-    return {"store_ops__local_opportunities.csv": opp, "store_ops__segment_mix.csv": mix}, \
-        {"stores": int(mix.shape[0]), "report": "\n".join(md) + "\n"}
+           + _out(r, stock) for r in opp.head(20).itertuples()]
+    files = {"store_ops__local_opportunities.csv": opp, "store_ops__segment_mix.csv": mix}
+    meta = {"stores": int(mix.shape[0])}
+    if so is not None:
+        av = merch_store.store_availability(lines, accounts, so, as_of)
+        files["store_ops__favorite_availability.csv"] = av
+        day = (ds or {}).get("stock_date")
+        when = f" (stok awal {pd.Timestamp(day).date()})" if day is not None else ""
+        md += ["", f"## Favorit member yang kosong per toko{when}", "",
+               "| Toko | Member | Favorit kosong | Member terdampak | Belanja favorit terganggu per hari |",
+               "|---|---|---|---|---|"]
+        md += [f"| {r.store_id} | {int(r.members):,} | {r.share_out:.1%} | {int(r.members_hit):,} | "
+               f"{_rp(r.value_out_per_day_rp)} |".replace(",", ".") for r in av.head(15).itertuples()]
+        odd = merch_store.odd_store_shares(ds["store_sku"], so)
+        if len(odd):
+            md += ["", "Toko dengan lebih dari 50% SKU tercatat kosong (kemungkinan toko tidak aktif atau data stok tidak "
+                   "wajar; dikecualikan dari AVR): " + ", ".join(f"{k} ({v:.0%})" for k, v in odd.items()) + "."]
+            meta["odd_stores"] = sorted(odd.index)
+        meta["favorite_share_out"] = float(av["pairs_out"].sum() / av["favorite_pairs"].sum()) if len(av) else 0.0
+    return files, {**meta, "report": "\n".join(md) + "\n"}

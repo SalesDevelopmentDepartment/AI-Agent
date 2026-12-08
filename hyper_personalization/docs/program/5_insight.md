@@ -92,10 +92,9 @@ Rencana stok per toko untuk SKU yang diuji, pola pelanggan per toko, dan peluang
 
 - Rencana stok per toko di paket tindakan promosi
 - Pola pelanggan per toko: komposisi segmen dan kategori dengan penetrasi di bawah jaringan (hp store-insight)
-
-**Menunggu pihak luar**
-
-- Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan
+- Peluang lokal digabung dengan ketersediaan: porsi SKU kosong di kategori peluang per toko
+- Favorit member yang kosong per toko: porsi favorit kosong, member terdampak, dan belanja favorit terganggu per hari (store_ops__favorite_availability.csv)
+- Toko dengan lebih dari 50% SKU tercatat kosong ditandai sebagai data stok tidak wajar
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 
@@ -143,6 +142,7 @@ Agregat dari perilaku pelanggan dan rencana aksi mesin untuk forecasting. Foreca
 - Forecast 4 minggu untuk Purchasing (hp demand-forecast)
 - Efek libur (Ramadan, menjelang Lebaran, minggu Lebaran, akhir tahun) dan forecast 50 SKU terlaris (purchasing__sku_demand_forecast.csv)
 - Gradient boosting gabungan semua deret dibandingkan pada backtest yang sama; metode terbaik dipilih otomatis
+- Permintaan tertahan karena stok kosong: SKU kosong di awal hari yang terjual dalam 28 hari terakhir, unit dan nilai per hari per toko x kategori (purchasing__lost_demand_stockout.csv)
 
 **Menunggu pihak luar**
 

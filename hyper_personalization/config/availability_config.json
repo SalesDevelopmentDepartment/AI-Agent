@@ -101,6 +101,7 @@
     "min_due_ratio": 0.5,
     "max_due_ratio": 1.5,
     "max_stock_age_days": 2,
-    "min_at_risk": 50
+    "min_at_risk": 50,
+    "max_store_out_share": 0.5
   }
 }

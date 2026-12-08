@@ -32,7 +32,9 @@ def stock_status(ds: dict, as_of, r: dict) -> dict:
     if age > int(r["max_stock_age_days"]):
         return {"available": False, "reason": f"data stok terakhir {age} hari lalu (batas {int(r['max_stock_age_days'])})",
                 "date": str(pd.Timestamp(day).date())}
-    return {"available": True, "date": str(pd.Timestamp(day).date()), "age_days": age, "pairs_out": int(len(so))}
+    odd = recovery.odd_stores(ds.get("store_sku", pd.DataFrame(columns=["store_id"])), so, float(r["max_store_out_share"]))
+    return {"available": True, "date": str(pd.Timestamp(day).date()), "age_days": age, "pairs_out": int(len(so)),
+            "odd_stores": odd}
 
 
 def _brands(products: pd.DataFrame | None) -> pd.Series | None:
@@ -45,7 +47,11 @@ def candidates(ds: dict, lines: pd.DataFrame, as_of, r: dict,
                strict: bool = False) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, bool]:
     fav = sbs.favourite_skus(lines, as_of, int(r["favourite_days"]), int(r["favorites"]))
     ok = stock_status(ds, as_of, r)["available"] if strict else ds.get("stockout") is not None
-    risk = recovery.at_risk(fav, ds["accounts"], ds.get("stockout") if ok else None, int(r["min_fav_days"]))
+    so = ds.get("stockout") if ok else None
+    if so is not None:
+        odd = recovery.odd_stores(ds["store_sku"], so, float(r["max_store_out_share"]))
+        so = so[~so["store_id"].astype(str).isin(odd)]
+    risk = recovery.at_risk(fav, ds["accounts"], so, int(r["min_fav_days"]))
     opts = recovery.options(risk, pairs(lines, as_of, r, ds.get("products")), int(r["k"]), _brands(ds.get("products")))
     return fav, risk, opts, ok
 

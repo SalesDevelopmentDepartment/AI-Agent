@@ -84,3 +84,48 @@ def store_patterns(lines: pd.DataFrame, accounts: pd.DataFrame, as_of, lookback_
     mix = (seg.dropna(subset=["store_id"]).groupby(["store_id", "segment"]).size().unstack(fill_value=0))
     mix = mix.div(mix.sum(axis=1), axis=0).loc[mix.index.intersection(stores)].reset_index()
     return opp, mix
+
+
+def _pairs(df: pd.DataFrame) -> pd.MultiIndex:
+    return pd.MultiIndex.from_arrays([df["store_id"].astype(str), df["sku"].astype(str)])
+
+
+def category_out_share(store_sku: pd.DataFrame, stockout: pd.DataFrame, category_of: pd.Series) -> pd.DataFrame:
+    a = store_sku[["store_id", "sku"]].assign(out=False)
+    b = stockout[["store_id", "sku"]].assign(out=True)
+    d = pd.concat([a, b]).astype({"store_id": str, "sku": str}).drop_duplicates(["store_id", "sku"], keep="last")
+    d["category"] = d["sku"].map(category_of)
+    g = d.dropna(subset=["category"]).groupby(["store_id", "category"])["out"]
+    return g.mean().rename("out_share").reset_index().merge(g.size().rename("ranged_skus").reset_index())
+
+
+def odd_store_shares(store_sku: pd.DataFrame, stockout: pd.DataFrame, max_share: float = 0.5) -> pd.Series:
+    have = store_sku["store_id"].astype(str).value_counts()
+    out = stockout["store_id"].astype(str).value_counts()
+    share = out / (out + have.reindex(out.index).fillna(0))
+    return share[share > float(max_share)].sort_values(ascending=False)
+
+
+def store_availability(lines: pd.DataFrame, accounts: pd.DataFrame, stockout: pd.DataFrame, as_of,
+                       lookback_days: int = 180, min_days: int = 3) -> pd.DataFrame:
+    cols = ["store_id", "members", "favorite_pairs", "pairs_out", "share_out", "members_hit", "value_per_day_rp",
+            "value_out_per_day_rp"]
+    as_of = pd.Timestamp(as_of)
+    home = accounts.assign(account_id=accounts["account_id"].astype(str)).set_index("account_id")["home_store_id"].astype(str)
+    w = lines[(lines["ts"] >= as_of - pd.Timedelta(days=lookback_days)) & (lines["ts"] < as_of)
+              & lines["account_id"].notna() & (lines["qty"] > 0)]
+    w = w.assign(account_id=w["account_id"].astype(str), sku=w["sku"].astype(str))
+    w = w.assign(store_id=w["account_id"].map(home)).dropna(subset=["store_id"])
+    f = w.groupby(["account_id", "store_id", "sku"]).agg(days=("date", "nunique"), value=("net_sales", "sum")).reset_index()
+    f = f[f["days"] >= int(min_days)]
+    if f.empty:
+        return pd.DataFrame(columns=cols)
+    f["out"] = _pairs(f).isin(_pairs(stockout))
+    f["per_day"] = f["value"] / float(lookback_days)
+    g = f.groupby("store_id")
+    out = pd.DataFrame({"members": g["account_id"].nunique(), "favorite_pairs": g.size(), "pairs_out": g["out"].sum(),
+                        "members_hit": f[f["out"]].groupby("store_id")["account_id"].nunique(),
+                        "value_per_day_rp": g["per_day"].sum(),
+                        "value_out_per_day_rp": f[f["out"]].groupby("store_id")["per_day"].sum()}).fillna(0)
+    out["share_out"] = out["pairs_out"] / out["favorite_pairs"]
+    return out.reset_index()[cols].sort_values("value_out_per_day_rp", ascending=False).reset_index(drop=True)

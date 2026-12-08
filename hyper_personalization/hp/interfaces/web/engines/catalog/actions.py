@@ -200,12 +200,12 @@ MODULES = [
                "asumsi porsi terdorong (governance discovery)",
                "Langkah discovery di run harian, termasuk mode simulasi (outputs/simulation_discovery)",
                "Saran merek per member di payload (brand_hint): merek yang sudah dibeli member dan tersedia di kategori baru, atau merek terpopuler",
-               "Bagian DSC di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)"],
+               "Bagian DSC di laporan sim-proof dan halaman UI (ringkasan, audiens, evaluasi kandidat, riwayat)",
+               "Nama produk dari core.dim_item.item_name tersedia di data master"],
         source=["Dokumen §2.1, §5.2 collaborative & content-based", "Kesepakatan: Tahap 4, mengatasi masalah rekomendasi yang sudah jelas"],
         pending=[],
         blocked=[
-                 "Integrasi App oleh vendor (spesifikasi docs/12)",
-                 "Nama produk dari core.dim_item (product_name_column)"],
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["affinity", "experiment", "contact"],
     ),
     module(
@@ -252,14 +252,16 @@ MODULES = [
                "Pasangan SKU pengganti per kategori: sering dibeli bergantian oleh member yang sama, jarang dalam satu keranjang",
                "Tiga alternatif untuk SKU favorit setiap member; SKU yang stoknya habis dibuang bila data stok tersedia (hp substitutes)",
                "Backtest: ketepatan alternatif saat member pindah SKU vs SKU terpopuler di kategori (hp backtest-substitute)",
-               "Preferensi merek yang sama untuk pasangan pengganti (same_brand_boost) dengan pembanding di backtest"],
+               "Preferensi merek yang sama untuk pasangan pengganti (same_brand_boost) dengan pembanding di backtest",
+               "Data stok harian per toko-SKU tervalidasi 8 Des 2026: lengkap 55 toko, akurat bila stok bertanggal X dibaca "
+               "sebagai stok awal hari X (78,5% penjualan cocok dengan perubahan stok)",
+               "Nama SKU dan nama pengganti (sku_name, substitute_name) di daftar pengganti untuk App",
+               "Penawaran pengganti saat favorit kosong dijalankan sebagai mesin AVR (pemulihan stok)"],
         source=["Dokumen §5.2 substitution, §8.1 recommend a substitute, §8.3 stok rendah"],
-        trigger="Data stok store-SKU harian andal dan pasangan substitusi tervalidasi.",
+        trigger="Integrasi App untuk menampilkan alternatif saat SKU tidak tersedia.",
         pending=[],
         blocked=[
-                 "Data stok store-SKU harian yang andal",
-                 "Integrasi App oleh vendor (spesifikasi docs/12)",
-                 "Nama produk dari core.dim_item (product_name_column)"],
+                 "Integrasi App oleh vendor (spesifikasi docs/12)"],
         deps=["affinity", "experiment"],
     ),
     module(
@@ -347,7 +349,9 @@ MODULES = [
                "setelah diskon; satu voucher per member",
                "Tidur bila data stok lebih tua dari availability.max_stock_age_days hari atau member dengan pengganti "
                "kurang dari availability.min_at_risk",
-               "Kolom anchor_sku (favorit yang kosong) di mapping dan payload; masuk antrean NBA dan buku besar nilai"],
+               "Kolom anchor_sku (favorit yang kosong) di mapping dan payload; masuk antrean NBA dan buku besar nilai",
+               "Toko dengan lebih dari availability.max_store_out_share SKU kosong dianggap data tidak wajar (mis. toko "
+               "tidak aktif) dan dikecualikan"],
         source=["Blueprint Master Architecture: AVR Availability & Demand Recovery",
                 "Pemeriksaan data stok 8 Des 2026: 34% pasangan member-favorit kosong minimal 1 hari dalam 28 hari"],
         pending=[],

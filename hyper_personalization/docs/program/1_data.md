@@ -48,6 +48,7 @@ Profil pelanggan terpadu yang menjadi kunci bagi semua mesin. Tanpa identitas ya
 - dim_member dan sinkronisasi harian dari DBWH
 - Identity map kartu ke HP ternormalisasi (62…)
 - Pseudonimisasi HMAC untuk semua keluaran
+- Toko langganan member di toko tidak aktif (dim_store.is_active) dipindah ke toko aktif yang paling sering dikunjungi 90 hari terakhir
 
 **Kriteria selesai Tahap 2:** Gate lolos, baseline mengalahkan pembandingnya, shadow berjalan beberapa minggu tanpa error atau pelanggaran governance, integrasi App teruji.
 
@@ -187,10 +188,7 @@ Afinitas kategori per member dan asosiasi antarproduk sebagai bahan rekomendasi 
 - Hubungan antar kategori: pelengkap (lift keranjang) vs substitusi (dibeli member yang sama, jarang bersamaan) (hp affinity)
 - Asosiasi untuk CMP/BND dan pasangan SKU pengganti untuk SBS
 - SKU pelengkap per pasangan kategori pelengkap (data_science__sku_complements.csv)
-
-**Menunggu pihak luar**
-
-- Nama produk dari core.dim_item (product_name_column)
+- Nama produk dari core.dim_item.item_name di data master
 
 **Kriteria selesai Tahap 4:** Setiap aksi baru punya minimal satu eksperimen selesai dengan keputusan valid, dan contact policy tidak menaikkan opt-out.
 

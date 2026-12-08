@@ -99,7 +99,6 @@ MODULES = [
         trigger="Produk, harga, stok, API izin, dan pengalaman digital stabil, serta kapasitas komputasi internal tersedia.",
         pending=[],
         blocked=[
-                 "Nama produk dari core.dim_item (product_name_column)",
                  "Stok real-time dan API izin",
                  "Antarmuka percakapan di App"],
         deps=["journey", "privacy"],

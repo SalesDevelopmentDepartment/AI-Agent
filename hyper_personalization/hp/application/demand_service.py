@@ -8,6 +8,7 @@ RESULT_FILE = "demand_backtest.json"
 REPORT_FILE = "management__demand_forecast.md"
 FORECAST_FILE = "purchasing__demand_forecast.csv"
 SKU_FORECAST_FILE = "purchasing__sku_demand_forecast.csv"
+LOST_FILE = "purchasing__lost_demand_stockout.csv"
 LABELS = {"seasonal_naive": "Minggu yang sama tahun lalu", "moving_average": "Rata-rata 4 minggu",
           "ridge_lag": "Regresi lag (1, 2, 4, 52 minggu)",
           "ridge_holiday": "Regresi lag + efek libur (Ramadan, Lebaran, akhir tahun)",
@@ -35,6 +36,39 @@ def run(lines: pd.DataFrame, as_of, horizon_weeks: int = 4, backtest_weeks: int 
         res["sku"] = sres
         res["sku_forecast"] = fc.forecast(sdf, sres["best"], keys=("sku",), horizon=horizon_weeks)
     return res, out
+
+
+def lost_demand(lines: pd.DataFrame, stockout: pd.DataFrame | None, as_of, days: int = 28) -> pd.DataFrame:
+    cols = ["store_id", "category", "skus_out", "units_per_day", "value_per_day_rp"]
+    if stockout is None or stockout.empty:
+        return pd.DataFrame(columns=cols)
+    as_of = pd.Timestamp(as_of)
+    w = lines[(lines["ts"] < as_of) & (lines["ts"] >= as_of - pd.Timedelta(days=days)) & (lines["qty"] > 0)]
+    rate = w.assign(store_id=w["store_id"].astype(str), sku=w["sku"].astype(str)).groupby(
+        ["store_id", "sku", "category"]).agg(units=("qty", "sum"), value=("net_sales", "sum")).reset_index()
+    out = stockout.assign(store_id=stockout["store_id"].astype(str), sku=stockout["sku"].astype(str))
+    m = rate.merge(out[["store_id", "sku"]], on=["store_id", "sku"])
+    if m.empty:
+        return pd.DataFrame(columns=cols)
+    g = m.groupby(["store_id", "category"]).agg(skus_out=("sku", "nunique"), units=("units", "sum"),
+                                                 value=("value", "sum")).reset_index()
+    g["units_per_day"] = g["units"] / float(days)
+    g["value_per_day_rp"] = g["value"] / float(days)
+    return g.sort_values("value_per_day_rp", ascending=False)[cols].reset_index(drop=True)
+
+
+def lost_lines(lost: pd.DataFrame, top: int = 10) -> list[str]:
+    if lost.empty:
+        return []
+    rp = lambda v: f"Rp{v:,.0f}".replace(",", ".")
+    out = ["", "## Permintaan tertahan karena stok kosong", "",
+           f"SKU yang kosong di awal hari tetapi terjual dalam 28 hari terakhir: "
+           f"{int(lost['skus_out'].sum()):,}".replace(",", ".") + f" pasangan toko-SKU, sekitar "
+           f"{rp(lost['value_per_day_rp'].sum())} per hari (dari transaksi yang tercatat; `{LOST_FILE}`).", "",
+           "| Toko | Kategori | SKU kosong | Unit per hari | Nilai per hari |", "|---|---|---|---|---|"]
+    out += [f"| {r.store_id} | {r.category} | {int(r.skus_out)} | {r.units_per_day:.1f} | {rp(r.value_per_day_rp)} |"
+            for r in lost.head(top).itertuples()]
+    return out
 
 
 def _sku_section(res: dict) -> list[str]:

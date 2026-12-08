@@ -5,6 +5,7 @@ import io
 import numpy as np
 import pandas as pd
 
+from hp.domain.customer import home_store
 from hp.domain.sales.transactions import prepare_lines
 
 ACCOUNTS_SQL = """
@@ -48,7 +49,7 @@ WHERE f.date_key BETWEEN %(k_train_from)s AND %(k_to)s
 
 PRODUCTS_SQL = """
 SELECT item_code AS sku, coalesce(nullif(department_name, ''), dept_code, 'UNKNOWN') AS category,
-       brand_name AS brand, division, supplier_code AS supplier, source_type, weight
+       brand_name AS brand, division, supplier_code AS supplier, source_type, weight, item_name AS name
 FROM core.dim_item
 """
 
@@ -133,20 +134,22 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
         accounts[c] = accounts[c].astype(bool)
     accounts["account_id"] = accounts["account_id"].astype("string")
     accounts["household_id"] = accounts["household_id"].astype("string")
-    stores = _query_frame(con, "SELECT store_id, store_code, region, store_type FROM core.dim_store", {})
+    stores = _query_frame(con, "SELECT store_id, store_code, region, store_type, is_active FROM core.dim_store", {})
     store_map = dict(zip(stores["store_id"].astype(str), stores["store_code"].astype(str)))
     products = _query_frame(con, PRODUCTS_SQL, {})
     store_sku = _copy_frame(con, STORE_SKU_SQL, params)
     out = _copy_frame(con, STOCKOUT_SQL, params)
     stock_date = pd.to_datetime(out["date_key"].iloc[0], format="%Y%m%d") if len(out) else None
     lines = _lines(_copy_frame(con, LINES_SQL, params), store_map)
+    closed = stores.loc[stores["is_active"].eq(False), "store_code"].astype(str)
+    accounts, moved = home_store.reassign(accounts, lines, closed, as_of)
     with con.cursor() as cur:
         cur.execute(QUALITY_SQL, params)
         cogs_missing, ident, n_total = cur.fetchone()
     prepared, info = prepare_lines(lines, products)
     info.update({"share_sales_cogs_imputed": float(cogs_missing or 0.0), "identity_share_sales": float(ident or 0.0),
                  "n_lines_all_customers_365d": int(n_total), "population": "app_members",
-                 "assume_app_consent": bool(assume_app_consent)})
+                 "assume_app_consent": bool(assume_app_consent), "home_store_reassigned": moved})
     ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines,
           "stockout": out[["store_id", "sku"]], "stock_date": stock_date,
           "stores": pd.DataFrame({"store_id": stores["store_code"].astype(str), "region": stores["region"],
