@@ -4,7 +4,7 @@
 
 Setiap mesin memutuskan satu jenis tindakan dan wajib membuktikan nilainya lewat eksperimen sebelum masuk produksi.
 
-Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 11.
+Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 12.
 
 [Kembali ke ringkasan program](README.md)
 
@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §2, §8.1. Jumlah modul: 11.
 | Ukuran keberhasilan | Incremental net contribution per member target |
 | Kanal atau pemakai | In-app offer |
 | Bergantung pada | C36 Customer 360 & Identitas, RDY Data Readiness Gate, AFF Afinitas & Asosiasi Produk, TIM Interval & Waktu Pembelian, EXP Mesin Eksperimen |
-| Dipakai oleh | LOY Benefit Non-Harga (Poin Loyalty), SUP Promo Dibiayai Supplier, NBA Next Best Action, APP Aktivasi In-App, STO Insight Toko untuk Store Ops, FAI Fairness Monitor |
+| Dipakai oleh | LOY Benefit Non-Harga (Poin Loyalty), SUP Promo Dibiayai Supplier, AVR Pemulihan Stok, NBA Next Best Action, APP Aktivasi In-App, STO Insight Toko untuk Store Ops, FAI Fairness Monitor |
 
 **Pertanyaan bisnis:** SKU apa yang layak didorong untuk tiap member, kapan, dengan diskon berapa, dan apakah hasilnya terbukti menambah keuntungan?
 
@@ -447,7 +447,7 @@ Poin untuk SKU favorit member yang hampir pasti membeli tetapi mulai goyah, seba
 | Ukuran keberhasilan | Penyelamatan penjualan saat stockout |
 | Kanal atau pemakai | In-app recommendation |
 | Bergantung pada | AFF Afinitas & Asosiasi Produk, EXP Mesin Eksperimen |
-| Dipakai oleh | tidak ada |
+| Dipakai oleh | AVR Pemulihan Stok |
 
 **Pertanyaan bisnis:** Saat produk pilihan pelanggan habis atau kurang sesuai, alternatif apa yang paling tepat?
 
@@ -606,6 +606,60 @@ Promo supplier per SKU: tiap member mendapat 1 SKU promo yang relevan, hanya bil
 **Dasar kesepakatan**
 
 - Kesepakatan: relevance gate untuk promo supplier, mencegah konflik kepentingan
+
+### AVR · Pemulihan Stok
+
+| | |
+|---|---|
+| Tahap | 6 · Perluasan |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/avr-availability` |
+| Ukuran keberhasilan | Margin bersih yang terselamatkan vs kontrol |
+| Kanal atau pemakai | In-app offer |
+| Bergantung pada | SBS Rekomendasi Substitusi, PRM Personalized Promotion, EXP Mesin Eksperimen |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Saat SKU favorit pelanggan kosong di toko langganannya, apa yang menyelamatkan belanjanya?
+
+Member yang SKU favoritnya sedang kosong ditawari 1 SKU pengganti yang tersedia dan aman marginnya, sebagai eksperimen terkontrol. Tidur bila data stok basi atau member berisiko terlalu sedikit.
+
+**Alur kerja**
+
+1. **Kosong**: SKU favorit kosong di awal hari di toko langganan.
+2. **Pengganti**: Pengganti dari SBS yang tersedia di toko itu dan aman marginnya.
+3. **Uji**: Diskon terkecil yang lolos uji detektabilitas; kontrol terkontrol.
+
+**Data yang dibutuhkan**
+
+- Stok harian per toko-SKU (core.fact_inventory_daily)
+- SKU favorit member
+- Pasangan pengganti (SBS)
+- Margin per SKU
+
+**Keluaran**
+
+- Voucher pengganti per member
+- Ringkasan favorit kosong dan pengganti
+
+**Sudah dibangun**
+
+- Stok bertanggal X dibaca sebagai stok awal hari X (tutup hari X-1), sesuai pemeriksaan data: 78,5% penjualan cocok dengan perubahan stok bila digeser satu hari
+- Favorit: 3 SKU teratas per member yang dibeli minimal availability.min_fav_days hari dalam 180 hari
+- Pengganti: pasangan SBS dengan bonus merek sama, harus tersedia di toko langganan dan lolos margin floor setelah diskon; satu voucher per member
+- Tidur bila data stok lebih tua dari availability.max_stock_age_days hari atau member dengan pengganti kurang dari availability.min_at_risk
+- Kolom anchor_sku (favorit yang kosong) di mapping dan payload; masuk antrean NBA dan buku besar nilai
+
+**Menunggu pihak luar**
+
+- Pemberitahuan saat stok kembali dan arahan ke toko lain butuh kanal pesan ke member
+
+**Kriteria selesai Tahap 6:** Setiap tambahan mengalahkan baseline yang lebih sederhana dan dapat dioperasikan tim internal.
+
+**Dasar kesepakatan**
+
+- Blueprint Master Architecture: AVR Availability & Demand Recovery
+- Pemeriksaan data stok 8 Des 2026: 34% pasangan member-favorit kosong minimal 1 hari dalam 28 hari
 
 ### TCH · Optimasi Waktu & Kanal
 

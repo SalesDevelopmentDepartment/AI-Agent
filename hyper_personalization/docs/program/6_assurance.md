@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §9–10. Jumlah modul: 9.
 | Ukuran keberhasilan | Validitas keputusan statistik |
 | Kanal atau pemakai | Mesin internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | UPL Efek per Pelanggan (Uplift), PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty), SBS Rekomendasi Substitusi, BND Bundle Personal, SUP Promo Dibiayai Supplier, HLD Global Holdout, GRD Guardrail |
+| Dipakai oleh | UPL Efek per Pelanggan (Uplift), PRM Personalized Promotion, RPL Replenishment Reminder, WBK Win-back, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, LOY Benefit Non-Harga (Poin Loyalty), SBS Rekomendasi Substitusi, BND Bundle Personal, SUP Promo Dibiayai Supplier, AVR Pemulihan Stok, HLD Global Holdout, GRD Guardrail |
 
 **Pertanyaan bisnis:** Apakah sebuah tindakan benar-benar menambah keuntungan, dan seberapa yakin kita?
 

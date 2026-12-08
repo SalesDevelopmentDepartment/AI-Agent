@@ -5,7 +5,8 @@ import math
 
 import pandas as pd
 
-from hp.application import lco_service, ppi_service, sow_service
+from hp.application import availability_service, lco_service, ppi_service, sow_service
+from hp.domain.availability import recovery
 from hp.domain.bundle import policy as bundle
 from hp.domain.complement import policy as complement
 from hp.domain.contact import arbitration, nba
@@ -215,6 +216,7 @@ def _arbitrate(elig: pd.DataFrame, ds: dict, lines: pd.DataFrame, acct: pd.DataF
 def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: bytes) -> tuple[pd.DataFrame, dict]:
     acct = _account_features_cached(lines, as_of)
     t = cfg["targeting"]
+    avr = None
     if winback.is_winback(cfg):
         visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
         catf = winback.lapse_frame(visits, acct)
@@ -244,6 +246,9 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
                                        cfg["eligibility"], r)
         catf = new_product.score_frame(chosen, v["interval_shrunk"], t["overdue_gain"]["full_from"])
         catf = catf.assign(account_id=catf["account_id"].astype(elig["account_id"].dtype))
+    elif recovery.is_avr(cfg):
+        visits, prior = visit_features(lines, as_of, t["interval_shrinkage_k"], t["affinity_lookback_days"])
+        elig, catf, avr = availability_service.target(ds, lines, cfg, as_of, acct, visits, t["overdue_gain"]["full_from"])
     elif complement.is_complement(cfg):
         comp, prior = features.category_features(lines, as_of, cfg["offer"]["category"], t["interval_shrinkage_k"],
                                                  t["affinity_lookback_days"])
@@ -366,6 +371,8 @@ def build_targeting(ds: dict, lines: pd.DataFrame, cfg: dict, as_of, secret: byt
             "category_prior_interval_days": prior, "n_eligible": int(scored["eligible"].sum()),
             "n_selected_s1": scored.attrs["n_selected"], "n_target_s1": scored.attrs["n_target"],
             "derived_post_days": post}
+    if avr:
+        meta["availability"] = avr
     return scored, meta
 
 
@@ -415,7 +422,8 @@ def historical_frame_full(ds: dict, lines: pd.DataFrame, cfg: dict, t0, secret: 
                        cfg["offer"].get("discount_pct") if cfg["offer"].get("unit") == sku_personal.UNIT else None,
                        cfg["offer"].get("redemption_share"),
                        cfg.get("new_product"), (ds.get("prm_ml") or {}).get("key"),
-                       cfg.get("complement"), cfg.get("bundle"), (cfg.get("supplier") or {}).get("promo")],
+                       cfg.get("complement"), cfg.get("bundle"), (cfg.get("supplier") or {}).get("promo"),
+                       cfg.get("availability"), str(ds.get("stock_date")), id(ds.get("stockout"))],
                       sort_keys=True))
     if key in _HIST_CACHE:
         _HIST_CACHE[key] = _HIST_CACHE.pop(key)

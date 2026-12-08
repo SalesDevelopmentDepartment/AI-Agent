@@ -4,7 +4,7 @@
 
 Dokumen ini adalah ruang lingkup yang disepakati: semua modul yang akan dibangun, urutan pembangunannya, kriteria selesai setiap tahap, dan pembagian kerja tim. Sumbernya adalah dokumen strategi `Hyper_Personalization_Retail_Strategy_ML_AI_PEPITO_Internal_Development.docx` dan kesepakatan diskusi yang tercatat di [decision log](../00_decision_log.md).
 
-Total 45 modul dalam 6 lapisan.
+Total 46 modul dalam 6 lapisan.
 
 ## Prinsip yang disepakati
 
@@ -21,7 +21,7 @@ Total 45 modul dalam 6 lapisan.
 | Lapisan | Modul | Rincian |
 |---|---|---|
 | 1. Fondasi Data & Intelligence | C36, RDY, SEG, AFF, PPI, SOW, LCO, MOM, TIM, CLV, PRP, UPL | [1_data.md](1_data.md) |
-| 2. Mesin Aksi | PRM, BIA, RPL, WBK, CMP, DSC, LOY, SBS, BND, SUP, TCH | [2_action.md](2_action.md) |
+| 2. Mesin Aksi | PRM, BIA, RPL, WBK, CMP, DSC, LOY, SBS, BND, SUP, AVR, TCH | [2_action.md](2_action.md) |
 | 3. Orkestrasi Keputusan | CPL, NBA, BDT, OPT | [3_orchestration.md](3_orchestration.md) |
 | 4. Pengalaman Pelanggan | APP, JRN, STR, SRV, AST | [4_experience.md](4_experience.md) |
 | 5. Insight Fungsi Bisnis | MIN, STO, PUR, EXE | [5_insight.md](5_insight.md) |
@@ -32,7 +32,7 @@ Total 45 modul dalam 6 lapisan.
 | Status | Jumlah |
 |---|---|
 | Aktif · shadow | 1 |
-| Sudah dibangun | 44 |
+| Sudah dibangun | 45 |
 | Sebagian dibangun | 0 |
 | Direncanakan | 0 |
 | Ditunda sampai ada pemicu | 0 |
@@ -131,6 +131,7 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 | SBS Rekomendasi Substitusi | Sudah dibangun | Tristan Ramdhani |
 | BND Bundle Personal | Sudah dibangun | Tristan Ramdhani |
 | SUP Promo Dibiayai Supplier | Sudah dibangun | Tristan Ramdhani |
+| AVR Pemulihan Stok | Sudah dibangun | Tristan Ramdhani |
 | TCH Optimasi Waktu & Kanal | Sudah dibangun | Tristan Ramdhani |
 | BDT Eksplorasi Adaptif (Contextual Bandit) | Sudah dibangun | Tristan Ramdhani |
 | OPT Optimasi Offer (MILP) | Sudah dibangun | Tristan Ramdhani |
@@ -142,7 +143,7 @@ Fokus: Bundle, waktu & kanal, promo supplier, journey, toko, model kompleks. LLM
 
 ## Pembagian kerja
 
-### Tristan Ramdhani · 41 modul
+### Tristan Ramdhani · 42 modul
 
 Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 
@@ -178,6 +179,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 5 | NBA Next Best Action | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 5 | UPL Efek per Pelanggan (Uplift) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 6 | AST Asisten Belanja (LLM) | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
+| 6 | AVR Pemulihan Stok | Sudah dibangun | Menunggu: Pemberitahuan saat stok kembali dan arahan ke toko lain butuh kanal pesan ke member |
 | 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 6 | BND Bundle Personal | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 6 | JRN Shopping Journey Personal | Sudah dibangun | Menunggu: Event sesi App (view, search, add-to-cart) |

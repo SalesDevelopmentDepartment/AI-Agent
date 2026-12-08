@@ -27,6 +27,8 @@ def offer_payload(recipients: pd.DataFrame, offer: dict, exp_id: str, valid_from
         out["category"] = recipients["sku_category"].astype(str).to_numpy()
         if "source" in recipients:
             out["source"] = recipients["source"].astype(str).to_numpy()
+        if "anchor_sku" in recipients:
+            out["anchor_sku"] = recipients["anchor_sku"].astype(str).to_numpy()
     if offer.get("max_discount_rp"):
         out["max_discount_rp"] = float(offer["max_discount_rp"])
     if offer.get("bundle_with"):

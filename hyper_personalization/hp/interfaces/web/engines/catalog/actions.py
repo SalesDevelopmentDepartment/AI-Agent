@@ -329,6 +329,32 @@ MODULES = [
         deps=["promotion", "experiment"],
     ),
     module(
+        "availability", "AVR", "Pemulihan Stok", L, 6, "partial",
+        question="Saat SKU favorit pelanggan kosong di toko langganannya, apa yang menyelamatkan belanjanya?",
+        summary="Member yang SKU favoritnya sedang kosong ditawari 1 SKU pengganti yang tersedia dan aman marginnya, "
+                "sebagai eksperimen terkontrol. Tidur bila data stok basi atau member berisiko terlalu sedikit.",
+        metric="Margin bersih yang terselamatkan vs kontrol", channel="In-app offer",
+        inputs=["Stok harian per toko-SKU (core.fact_inventory_daily)", "SKU favorit member",
+                "Pasangan pengganti (SBS)", "Margin per SKU"],
+        outputs=["Voucher pengganti per member", "Ringkasan favorit kosong dan pengganti"],
+        flow=[("Kosong", "SKU favorit kosong di awal hari di toko langganan."),
+              ("Pengganti", "Pengganti dari SBS yang tersedia di toko itu dan aman marginnya."),
+              ("Uji", "Diskon terkecil yang lolos uji detektabilitas; kontrol terkontrol.")],
+        built=["Stok bertanggal X dibaca sebagai stok awal hari X (tutup hari X-1), sesuai pemeriksaan data: 78,5% "
+               "penjualan cocok dengan perubahan stok bila digeser satu hari",
+               "Favorit: 3 SKU teratas per member yang dibeli minimal availability.min_fav_days hari dalam 180 hari",
+               "Pengganti: pasangan SBS dengan bonus merek sama, harus tersedia di toko langganan dan lolos margin floor "
+               "setelah diskon; satu voucher per member",
+               "Tidur bila data stok lebih tua dari availability.max_stock_age_days hari atau member dengan pengganti "
+               "kurang dari availability.min_at_risk",
+               "Kolom anchor_sku (favorit yang kosong) di mapping dan payload; masuk antrean NBA dan buku besar nilai"],
+        source=["Blueprint Master Architecture: AVR Availability & Demand Recovery",
+                "Pemeriksaan data stok 8 Des 2026: 34% pasangan member-favorit kosong minimal 1 hari dalam 28 hari"],
+        pending=[],
+        blocked=["Pemberitahuan saat stok kembali dan arahan ke toko lain butuh kanal pesan ke member"],
+        deps=["substitute", "promotion", "experiment"],
+    ),
+    module(
         "timing_channel", "TCH", "Optimasi Waktu & Kanal", L, 6, "partial",
         question="Kapan dan melalui kanal apa sebuah pesan paling mungkin berguna tanpa membuat pelanggan jenuh?",
         summary="Memilih waktu dan kanal berdasarkan respons, izin, dan frequency cap.",

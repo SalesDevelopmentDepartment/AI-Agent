@@ -118,7 +118,8 @@
       "loyalty": 0.1,
       "complement": 0.15,
       "bundle": 0.15,
-      "supplier": 0.1
+      "supplier": 0.1,
+      "availability": 0.1
     },
     "mode": "queue",
     "queue_margin": 1.2,
@@ -128,7 +129,8 @@
       "complement",
       "bundle",
       "loyalty",
-      "supplier"
+      "supplier",
+      "availability"
     ],
     "policy_file": "outputs/policy/nba_policy.json"
   },

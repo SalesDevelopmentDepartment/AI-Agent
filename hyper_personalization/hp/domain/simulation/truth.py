@@ -5,7 +5,8 @@ import pandas as pd
 
 TRUTH_FILE = "simulation__truth_RESTRICTED.csv"
 PROGRAMS = {"promotion": "PRM", "winback": "WBK", "complement": "CMP", "discovery": "DSC", "bundle": "BND",
-            "replenishment": "RPL", "loyalty": "LOY", "supplier": "SUP"}
+            "replenishment": "RPL", "loyalty": "LOY", "supplier": "SUP",
+            "availability": "AVR"}
 COLUMNS = ["program", "code", "experiment_id", "cohort", "voucher_id", "account_id", "category", "arm", "benefit",
            "channel", "discount_pct", "valid_from", "valid_to", "contacts_window", "delivered", "viewed", "view_ts",
            "redeemed", "incremental", "subsidized", "event_ts", "opted_out", "complaint", "optout_ts",
