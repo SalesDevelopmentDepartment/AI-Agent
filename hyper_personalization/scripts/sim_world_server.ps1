@@ -1,13 +1,26 @@
 param(
+    [ValidateSet("proyeksi", "suite", "semua")]
+    [string]$Mode = "proyeksi",
     [string[]]$Scenario = @(),
-    [string]$Start = "2026-12-02",
-    [string]$Until = "2027-06-30",
+    [string]$Start = "",
+    [string]$Until = "",
     [int]$Parallel = 3,
     [switch]$NoPull,
     [switch]$NoPush
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
+if ($Mode -eq "semua") {
+    $code = 0
+    foreach ($m in "suite", "proyeksi") {
+        $args2 = @{ Mode = $m; Parallel = $Parallel; NoPull = ($NoPull -or $m -eq "proyeksi"); NoPush = $NoPush }
+        if ($Scenario.Count) { $args2.Scenario = $Scenario }
+        Write-Host "=== Mode $m ===" -ForegroundColor Cyan
+        & $PSCommandPath @args2
+        if ($LASTEXITCODE -ne 0) { $code = 1; Write-Host "Mode $m selesai dengan skenario gagal" -ForegroundColor Red }
+    }
+    exit $code
+}
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv belum terpasang. Jalankan: winget install astral-sh.uv" }
 foreach ($name in "HP_PG_HOST", "HP_PG_DB", "HP_PG_USER", "HP_PG_PASS") {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name))) { throw "Environment variable $name belum di-set." }
@@ -26,19 +39,36 @@ if ($LASTEXITCODE -ne 0) { throw "uv sync gagal" }
 Remove-Item Env:HP_HMAC_SECRET -ErrorAction SilentlyContinue
 $env:UV_LINK_MODE = "copy"
 
+$Scenario = @($Scenario | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$cfg = Get-Content "config\simulation.json" -Raw | ConvertFrom-Json
+if ($Mode -eq "suite") {
+    $suite = $cfg.suite
+    if (-not $Start) { $Start = $suite.start }
+    if (-not $Until) { $Until = $suite.end }
+    $names = @($suite.scenarios)
+    $folders = @("--state-root", $suite.state_root, "--out", $suite.out)
+    $common = @("run", "--no-sync", "hp", "sim-world-replay", "--source", "pg", "--assume-app-consent",
+                "--start", $Start, "--end", $Until, "--every-days", "$($suite.every_days)",
+                "--data-cache", $suite.data_cache) + $folders
+    $doPush = $false
+} else {
+    if (-not $Start) { $Start = "2026-12-02" }
+    if (-not $Until) { $Until = "2027-06-30" }
+    $names = if ($cfg.projection_scenarios) { @($cfg.projection_scenarios) } else { @($cfg.scenarios.PSObject.Properties.Name) }
+    $common = @("run", "--no-sync", "hp", "sim-world-replay", "--source", "pg", "--assume-app-consent",
+                "--start", $Start, "--end", $Until, "--project-until", $Until, "--every-days", "7")
+    $doPush = -not $NoPush
+}
 if (-not $Scenario.Count) {
-    $all = (Get-Content "config\simulation.json" -Raw | ConvertFrom-Json).scenarios.PSObject.Properties
     $i = 0
-    $Scenario = @($all | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Weight = [double]$_.Value.adoption_factor; Index = $i++ } } |
+    $Scenario = @($names | ForEach-Object { [pscustomobject]@{ Name = $_; Weight = [double]$cfg.scenarios.$_.adoption_factor; Index = $i++ } } |
         Sort-Object @{ Expression = "Weight"; Descending = $true }, @{ Expression = "Index"; Descending = $false } |
         ForEach-Object { $_.Name })
 }
-$logs = "outputs\ops\sim_world_$(Get-Date -Format yyyyMMdd_HHmm)"
+$logs = "outputs\ops\sim_world_$($Mode)_$(Get-Date -Format yyyyMMdd_HHmm)"
 New-Item -ItemType Directory -Force $logs | Out-Null
-$common = @("run", "--no-sync", "hp", "sim-world-replay", "--source", "pg", "--assume-app-consent",
-            "--start", $Start, "--end", $Until, "--project-until", $Until, "--every-days", "7")
 
-Write-Host "Menyiapkan data dari PostgreSQL..." -ForegroundColor Cyan
+Write-Host "Mode $Mode, $($Scenario.Count) skenario, $Start s.d. $Until. Menyiapkan data dari PostgreSQL..." -ForegroundColor Cyan
 & uv @common --prepare-only *> "$logs\00_data.log"
 if ($LASTEXITCODE -ne 0) { throw "Persiapan data gagal, lihat $logs\00_data.log" }
 
@@ -66,7 +96,16 @@ while ($waiting.Count -or $running.Count) {
     }
 }
 
-if ($ok.Count -and -not $NoPush) {
+if ($Mode -eq "suite") {
+    $report = @("run", "--no-sync", "hp", "sim-suite-report", "--start", $Start, "--end", $Until,
+                "--every-days", "$($suite.every_days)", "--suite-out", $suite.report) + $folders
+    foreach ($n in $Scenario) { $report += @("--scenario", $n) }
+    foreach ($n in $failed) { $report += @("--failed", $n) }
+    & uv @report *> "$logs\99_laporan.log"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Laporan verifikasi gagal disusun, lihat $logs\99_laporan.log" -ForegroundColor Red }
+    else { Write-Host "Laporan verifikasi: $($suite.report)\management__sim_suite.md" -ForegroundColor Green }
+}
+if ($ok.Count -and $doPush) {
     $push = @("run", "--no-sync", "hp", "sim-world-push")
     foreach ($n in $ok) { $push += @("--scenario", $n) }
     & uv @push

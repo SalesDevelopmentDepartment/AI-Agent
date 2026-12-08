@@ -389,6 +389,18 @@
       "gagal_kirim": [
         "engines_ran"
       ]
-    }
-  }
+    },
+    "state_root": "outputs/sim_suite_state",
+    "out": "outputs/sim_suite_world",
+    "data_cache": "outputs/sim_suite_state/dataset_RESTRICTED.pkl",
+    "report": "outputs/sim_suite"
+  },
+  "projection_scenarios": [
+    "nol",
+    "pesimis",
+    "dasar",
+    "optimis",
+    "ekspansi",
+    "ekspansi_antrean"
+  ]
 }

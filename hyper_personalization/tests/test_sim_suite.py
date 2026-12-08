@@ -74,3 +74,15 @@ def test_suite_config_covers_all_scenarios_with_expectations():
     spec = SIM["suite"]
     assert set(spec["scenarios"]) == set(SIM["scenarios"]) and set(spec["expect"]) <= set(spec["scenarios"])
     assert all(k in suite.LABELS for v in spec["expect"].values() for k in v)
+
+
+def test_suite_uses_its_own_folders_and_projection_keeps_management_scenarios():
+    import argparse
+    from hp.interfaces.cli import sim_suite_commands as cmd
+    a = argparse.Namespace(sim_config=str(ROOT / "config/simulation.json"), scenario=None, start=None, end=None,
+                           every_days=None, state_root=None, out=None, data_cache=None, suite_out=None)
+    cfg, names = cmd.settle(a)
+    assert names == SIM["suite"]["scenarios"] and a.state_root == "outputs/sim_suite_state"
+    assert a.out == "outputs/sim_suite_world" and a.suite_out == "outputs/sim_suite" and a.every_days == 7
+    assert "sim_world_state" not in a.data_cache
+    assert SIM["projection_scenarios"] == ["nol", "pesimis", "dasar", "optimis", "ekspansi", "ekspansi_antrean"]

@@ -31,48 +31,56 @@ menjalankan 11 skenario berurutan dan menulis laporan verifikasi otomatis.
 
 Harapan per skenario diatur di `config/simulation.json` bagian `suite.expect`.
 
+## Dua mode simulasi di server
+
+Skrip `scripts/sim_world_server.ps1` (lihat panduan server untuk Adi) punya dua mode. Keduanya memakai folder terpisah,
+jadi tidak saling menimpa.
+
+| Mode | Tujuan | Skenario | Periode | Hasil |
+|---|---|---|---|---|
+| `proyeksi` (bawaan) | Dunia proyeksi untuk manajemen di UI | 6 skenario di `projection_scenarios` | 2 Des 2026 s.d. 30 Jun 2027, data diproyeksikan | Dikirim ke PostgreSQL dan tampil di UI |
+| `suite` | Verifikasi semua mesin dan kondisi | 11 skenario di `suite.scenarios` | 5 Jan s.d. 7 Des 2026, data nyata | Laporan verifikasi; tidak dikirim ke UI |
+
+Mode `semua` menjalankan suite lalu proyeksi dalam satu perintah:
+`powershell -ExecutionPolicy Bypass -File .\scripts\sim_world_server.ps1 -Mode semua`.
+
+Mode suite tidak dikirim ke UI karena nama skenarionya sama dengan dunia proyeksi (mis. `dasar`) dan akan menimpanya.
+Di mode proyeksi, AVR selalu tidur karena data stok masa depan tidak ada.
+
 ## Langkah di server
 
-Jalankan dari folder `hyper_personalization`, dengan variabel lingkungan PostgreSQL sudah terisi.
+Jalankan dari folder `hyper_personalization` dengan variabel lingkungan PostgreSQL sudah terisi. Pilih waktu di luar
+jam kerja.
 
-1. Ambil versi terbaru:
-
-   ```
-   git pull
-   uv sync
-   ```
-
-2. Siapkan data sekali (transaksi, member, dan riwayat stok per tanggal disimpan ke cache):
+1. Jalankan suite (mengambil kode terbaru, menyiapkan data dan riwayat stok, menjalankan 3 skenario sekaligus, lalu
+   menyusun laporan):
 
    ```
-   uv run hp sim-suite --assume-app-consent --prepare-only
+   powershell -ExecutionPolicy Bypass -File .\scripts\sim_world_server.ps1 -Mode suite
    ```
 
-3. Jalankan semua skenario dengan memakai cache:
+2. Bila RAM mendekati habis, hentikan lalu jalankan ulang dengan 2 skenario paralel (`-Parallel 2`).
+
+3. Untuk mengulang sebagian skenario saja, tambahkan `-Scenario`, misalnya `-Scenario heterogen,jenuh`. Laporan
+   disusun ulang dari semua skenario yang diminta.
+
+4. Dunia proyeksi untuk UI tetap dijalankan seperti biasa:
 
    ```
-   uv run hp sim-suite --assume-app-consent --reuse-data
+   powershell -ExecutionPolicy Bypass -File .\scripts\sim_world_server.ps1
    ```
 
-   Untuk sebagian skenario saja, tambahkan `--scenario` (boleh berulang), misalnya
-   `--scenario heterogen --scenario jenuh`. Periode bawaan 5 Jan s.d. 7 Des 2026 dengan langkah 7 hari, bisa diubah
-   lewat `--start`, `--end`, dan `--every-days`.
-
-4. Kirim hasil ke PostgreSQL agar tampil di UI (menu Ringkasan dan Mesin, mode Simulasi):
-
-   ```
-   uv run hp sim-world-push
-   ```
+Tanpa skrip (berurutan, satu proses), suite juga bisa dijalankan langsung:
+`uv run hp sim-suite --assume-app-consent --prepare-only` lalu `uv run hp sim-suite --assume-app-consent --reuse-data`.
 
 Jangan menjalankan tes otomatis di mesin yang sama selama suite berjalan.
 
 ## Hasil
 
-- `outputs/sim_suite/management__sim_suite.md`: laporan verifikasi. Laporan ini diperbarui setelah setiap skenario
-  selesai, jadi bisa dibaca selama suite masih berjalan.
+- `outputs/sim_suite/management__sim_suite.md`: laporan verifikasi.
 - `outputs/sim_suite/sim_suite.json`: data lengkap yang sama, untuk analisis lanjutan.
-- `outputs/sim_world/<skenario>/`: read model untuk UI.
-- `outputs/sim_world_state/<skenario>/`: state setiap mesin per skenario.
+- `outputs/ops/sim_world_suite_<tanggal_jam>/`: log per skenario (`<skenario>.log` dan `<skenario>.err.log`).
+- `outputs/sim_suite_state/<skenario>/`: state setiap mesin per skenario.
 
 Setiap skenario di laporan memuat:
 
