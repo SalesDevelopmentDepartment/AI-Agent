@@ -14,7 +14,7 @@ from hp.domain.sales.transactions import prepare_lines
 from hp.infrastructure.config.governance_store import GovernanceStore
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.security.secrets import get_secret
-from hp.interfaces.web import assurance_view, proof_view, runs
+from hp.interfaces.web import assurance_view, ledger_view, proof_view, runs
 
 
 SIM_EXTRA = {"CMP": "outputs/simulation_complement", "DSC": "outputs/simulation_discovery",
@@ -109,6 +109,10 @@ class PromotionEngineApp:
                 self.baseline = self._overview = None
         return result
 
+    def ledger(self) -> dict:
+        self._require_data()
+        return ledger_view.view(self.state_dir, self.lines, self.as_of, self.secret, self.governance())
+
     def summary(self) -> dict:
         out = {"state": self.status["state"], "message": self.status["message"], "source": self.source,
                "as_of": str(self.as_of.date()), "assume_app_consent": self.assume_app_consent}
@@ -134,6 +138,7 @@ class PromotionEngineApp:
                 "engine": lambda: runs.engine_overview(self.state_dir),
                 "assurance": lambda: assurance_view.assurance(self.state_dir),
                 "bia_backtest": lambda: assurance_view.bia_backtest(self.state_dir),
+                "ledger": self.ledger,
                 "proof": lambda: proof_view.view(self.proof_dir, self.sim_state, self.sim_winback_state, SIM_EXTRA),
                 "run": lambda: runs.run_detail(self.state_dir, (query.get("name") or [""])[0]),
             }

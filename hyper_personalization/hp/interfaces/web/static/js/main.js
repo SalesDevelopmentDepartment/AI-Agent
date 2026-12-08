@@ -77,7 +77,7 @@ async function route() {
     renderSide(side, shell.platform, shell.route, shell.owner, () => null);
   });
   content.innerHTML = loader("Memuat");
-  window.scrollTo(0, 0);
+  document.querySelector(".main")?.scrollTo(0, 0);
   const base = { platform: shell.platform, parts, setCrumbs, setEnv, go, switchSource };
   try {
     if (parts[0] === "ringkasan" || parts[0] === "mesin") {
@@ -106,6 +106,12 @@ async function route() {
 }
 
 try { const t = localStorage.getItem("pdi-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.themeError = "1"; }
+function setSide(off) {
+  document.body.classList.toggle("side-off", off);
+  try { localStorage.setItem("pdi-side", off ? "off" : "on"); } catch (e) { document.body.dataset.sideError = "1"; }
+}
+try { setSide(localStorage.getItem("pdi-side") === "off"); } catch (e) { document.body.dataset.sideError = "1"; }
+document.getElementById("side-tog")?.addEventListener("click", () => setSide(!document.body.classList.contains("side-off")));
 window.addEventListener("hashchange", route);
 document.addEventListener("pointermove", (e) => {
   const k = e.target.closest?.(".kpi");

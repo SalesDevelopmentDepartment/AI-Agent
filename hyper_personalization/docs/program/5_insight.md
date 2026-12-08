@@ -198,6 +198,9 @@ KPI bisnis incremental lintas mesin: kontribusi tambahan, biaya diskon, retensi,
 - Ekonomi pelanggan di ringkasan eksekutif: penjualan bersih, diskon tambahan, kontribusi bersih, retensi aktif 28 hari, kontribusi per Rp1 diskon, dan eksposur voucher maksimum
 - Nilai kumulatif semua kebijakan produksi lintas mesin aksi vs global holdout, dengan rincian per mesin (hp executive)
 - CLV 90 hari, nilai member yang menurun, dan CLV produksi vs holdout di ringkasan eksekutif
+- Buku besar nilai per mesin dengan tingkat bukti terpisah: proyeksi eksperimen yang diteruskan, terukur di produksi vs global holdout, run-rate tahunan, dan tervalidasi Finance (config/finance_validation.json)
+- Klaim total memakai global holdout gabungan tanpa hitung ganda; selisih jumlah per mesin dilaporkan sebagai tumpang tindih
+- Net Value Created = run-rate dikurangi biaya program (governance ledger.program_cost_rp_per_year)
 
 **Menunggu pihak luar**
 

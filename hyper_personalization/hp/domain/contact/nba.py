@@ -6,6 +6,8 @@ import pandas as pd
 from hp.domain.experiment.randomization import hmac_uniform
 
 OTHER_ACTION = "nba_other_action"
+NO_ACTION = "nbo_no_action"
+NONE = "tanpa_aksi"
 QUEUE = "queue"
 QUEUE_SPARE = "nba_queue_spare"
 QUEUE_MARGIN = 1.2
@@ -27,7 +29,7 @@ def period(as_of, days: int) -> int:
 
 
 def shares(weights: dict, programs) -> dict:
-    w = {p: weights[p] for p in programs if p in weights}
+    w = {p: weights[p] for p in [*programs, NONE] if p in weights}
     total = sum(w.values())
     return {p: v / total for p, v in w.items()} if total > 0 else {}
 
@@ -90,4 +92,5 @@ def apply(elig: pd.DataFrame, own: str, secret: bytes, as_of, r: dict, programs,
     out = elig.copy()
     out.loc[hit, "eligible"] = False
     out.loc[hit, "ineligible_reason"] = OTHER_ACTION
+    out.loc[hit & (a["program"].to_numpy(object) == NONE), "ineligible_reason"] = NO_ACTION
     return out

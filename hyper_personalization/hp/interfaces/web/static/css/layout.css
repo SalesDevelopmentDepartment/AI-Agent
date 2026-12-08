@@ -60,3 +60,20 @@ button { font: inherit; }
 .src-tog button { border: 0; background: transparent; font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 8px; color: var(--ink-3); cursor: pointer; }
 .src-tog button.on { background: var(--surface); color: var(--ink); box-shadow: var(--raise); }
 .top-sel { font: inherit; font-size: 12.5px; padding: 6px 9px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.app { height: 100vh; height: 100dvh; min-height: 0; transition: grid-template-columns .25s ease; }
+.side { height: 100vh; height: 100dvh; overflow: hidden; }
+.side nav { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.main { height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.side-tog { flex-shrink: 0; width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+.side-tog:hover { background: var(--canvas-2); color: var(--ink); }
+.side-tog svg { width: 19px; height: 19px; }
+body.side-off .app { grid-template-columns: 0 minmax(0, 1fr); }
+body.side-off .side { visibility: hidden; border-right: 0; }
+@media (max-width: 860px) {
+  .app { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  .side { height: auto; }
+  .main { height: auto; min-height: 0; }
+  body.side-off .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 0 minmax(0, 1fr); }
+  body.side-off .side { display: none; }
+}
