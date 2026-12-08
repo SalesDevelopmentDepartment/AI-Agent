@@ -3,7 +3,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from hp.application import lco_service, learning_service, portfolio_service, ppi_service, supplier_report
+from hp.application import (lco_service, learning_service, ledger_service, nbo_service, portfolio_service, ppi_service,
+                            supplier_report)
 from hp.domain.contact import nba
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -53,12 +54,16 @@ def cmd_executive(a):
     gov = load_config(getattr(a, "governance", None) or "config/governance.json")
     benefit = ppi_service.benefit_preference(st, lines, ds.get("products"), gov)
     stages = lco_service.summary(lines, a.as_of, lco_service.rules(gov))
+    book = ledger_service.build(st, res, gov)
+    choice = nbo_service.decide(st, lines, a.as_of, gov)
     md = (portfolio_service.report(res, clv_res, opt)
-          + "\n".join(ppi_service.benefit_lines(benefit) + lco_service.summary_lines(stages)) + "\n")
+          + "\n".join(ledger_service.lines(book) + nbo_service.summary_lines(choice)
+                      + ppi_service.benefit_lines(benefit) + lco_service.summary_lines(stages)) + "\n")
     out = Path(a.out)
     write_text(out / portfolio_service.REPORT_FILE, md)
     write_text(out / portfolio_service.RESULT_FILE, to_json({"cross_engine": res, "clv": clv_res, "optout": opt,
-                                                             "benefit_preference": benefit, "lifecycle": stages}))
+                                                             "benefit_preference": benefit, "lifecycle": stages,
+                                                             "ledger": book, "nbo": choice}))
     print(md)
     print(f"Selesai ({time.time() - t:.0f} detik) -> {out}")
 

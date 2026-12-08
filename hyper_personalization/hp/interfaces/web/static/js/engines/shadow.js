@@ -7,6 +7,7 @@ const PROMO = {
     audiens: () => import("./promotion/audience.js"), riwayat: () => import("./promotion/history.js"),
     eksekusi: () => import("./promotion/decision.js"), data: () => import("./promotion/data.js"),
     governance: () => import("./promotion/simulation.js"), pemantauan: () => import("./promotion/assurance.js"),
+    nilai: () => import("./promotion/ledger.js"),
     bukti: () => import("./promotion/proof.js") },
 };
 const WINBACK = {

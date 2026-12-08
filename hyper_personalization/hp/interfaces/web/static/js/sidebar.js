@@ -2,7 +2,7 @@ import { esc } from "./core/dom.js";
 import { icon } from "./core/icons.js";
 
 export const SUMMARY = [["uang", "Uang"], ["timeline", "Timeline"], ["akurasi", "Akurasi"], ["skenario", "Skenario"], ["integrasi", "Integrasi"]];
-export const PLATFORM = [["data", "Data & kualitas"], ["governance", "Governance"], ["pemantauan", "Pemantauan"], ["bukti", "Bukti"]];
+export const PLATFORM = [["data", "Data & kualitas"], ["governance", "Governance"], ["pemantauan", "Pemantauan"], ["nilai", "Buku besar nilai"], ["bukti", "Bukti"]];
 const BASE = [["ringkasan", "Ringkasan"], ["model", "Model"], ["kandidat", "Kandidat"], ["audiens", "Audiens"], ["member", "Member"], ["riwayat", "Riwayat"]];
 const EXTRA = { winback: [["segmen", "Segmen"]], complement: [["segmen", "Sumber & segmen"]], promotion: [["eksekusi", "Eksekusi"]] };
 

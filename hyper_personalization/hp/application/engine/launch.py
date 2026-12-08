@@ -7,7 +7,7 @@ from hp.application import action_pack_service as packs
 from hp.application.planners import planner_for
 from hp.application.dataset_service import build_targeting
 from hp.application.engine import (bia_tuning, contact_policy, fairness_check, ladder, model_registry, payload_hints,
-                                   bnd_ml, loy_ml, lco_status, ppi_choice, ppi_status, prm_ml, production, sow_choice,
+                                   bnd_ml, loy_ml, lco_status, nbo_gate, ppi_choice, ppi_status, prm_ml, production, sow_choice,
                                    sup_ml, wbk_ml)
 from hp.application.engine.context import ASSIGNMENT_FILE, MAPPING_FILE, EngineContext
 from hp.domain.contact import nba
@@ -30,6 +30,7 @@ def _identity_share(lines: pd.DataFrame, prep_info: dict) -> float:
 def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     fails = data_gates(prep_info, _identity_share(lines, prep_info), ctx.gov)
     slot = contact_policy.allocate_slot(ctx)
+    nbo_gate.check(ctx, lines, as_of)
     ds = prm_ml.attach(ctx, contact_policy.apply(ctx, ds, as_of, slot), lines, as_of)
     ds = loy_ml.attach(ctx, wbk_ml.attach(ctx, ds, lines, as_of), lines, as_of)
     ds = sup_ml.attach(ctx, bnd_ml.attach(ctx, ds, lines, as_of), lines, as_of)

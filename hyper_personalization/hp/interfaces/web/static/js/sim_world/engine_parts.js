@@ -104,8 +104,20 @@ function lcoCard(d, latest) {
   return phaseCard("Tahap pelanggan (LCO)", on ? "Dipakai" : sm?.available ? "Terukur" : "Tidur", on ? "pos" : sm?.available ? "info" : "idle", rows);
 }
 
+function nboCard(d) {
+  const n = d.nbo;
+  if (!n || !n.checked) return "";
+  const v = n.value;
+  const rows = [["Status", n.active ? "Aktif" : "Tidur"], ["Alasan", n.reason || "—"]];
+  if (n.experiments != null) rows.push(["Eksperimen selesai", num(n.experiments)]);
+  if (v) rows.push(["Nilai per member", `${rpShort(v.value_policy)} vs ${rpShort(v.value_logged)} sekarang`]);
+  if (n.segmentation) rows.push(["Segmen", n.segmentation === "lifecycle" ? "Tahap pelanggan" : "RFM"]);
+  if (n.active) rows.push(["Eksplorasi", pct(n.explore_share, 0)]);
+  return phaseCard("Aksi terbaik (NBO)", n.active ? "Aktif" : "Tidur", n.active ? "pos" : "idle", rows);
+}
+
 function sharedRow(d, latest) {
-  const cards = [ppiCard(d, latest), sowCard(d, latest), lcoCard(d, latest)].filter(Boolean);
+  const cards = [ppiCard(d, latest), sowCard(d, latest), lcoCard(d, latest), nboCard(d)].filter(Boolean);
   return cards.length ? `<div class="row cols-3" style="margin-top:12px">${cards.join("")}</div>` : "";
 }
 

@@ -46,7 +46,11 @@ MODULES = [
                "Pemilihan berbasis nilai per segmen dari tabel efek (governance nba.mode = value), tetap dengan eksplorasi dan propensitas tercatat per member",
                "Evaluasi off-policy (IPS) kebijakan berbasis nilai vs kebijakan saat ini dari propensitas tercatat",
                "Antrean sesuai daya uji (governance nba.mode = queue, default): mesin mengambil member secukupnya agar "
-               "ujinya dapat dibuktikan dengan margin, sisanya untuk mesin berikutnya sesuai urutan nba.queue"],
+               "ujinya dapat dibuktikan dengan margin, sisanya untuk mesin berikutnya sesuai urutan nba.queue",
+               "NBO v2: tiap siklus mesin menyusun kebijakan per segmen (RFM atau tahap pelanggan) dari tabel efek "
+               "eksperimen selesai semua mesin; aksi dengan nilai bersih tertinggi, atau tanpa aksi bila semua <= 0",
+               "NBO tidur sampai >= nbo.min_programs mesin punya bukti per segmen dan batas bawah selisih nilai per "
+               "member vs alokasi sekarang > 0; saat aktif menggantikan antrean, nbo.explore_share tetap diacak"],
         pending=[],
         blocked=[
                  "Hasil eksperimen nyata setelah pilot live"],

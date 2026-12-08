@@ -317,5 +317,17 @@
       "enabled": true,
       "z": 1.96
     }
+  },
+  "nbo": {
+    "enabled": true,
+    "explore_share": 0.2,
+    "min_programs": 2,
+    "min_arm": 30,
+    "z": 1.96,
+    "allow_no_action": true
+  },
+  "ledger": {
+    "finance_file": "config/finance_validation.json",
+    "program_cost_rp_per_year": {}
   }
 }
