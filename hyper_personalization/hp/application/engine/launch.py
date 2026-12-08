@@ -71,7 +71,7 @@ def plan_and_launch(ctx: EngineContext, ds, lines, prep_info, as_of) -> dict:
     u = hmac_uniform(e[unit].astype(str).to_numpy(), ctx.secret, f"{exp_id}|cohort")
     asg["cohort"] = np.where(u < 0.5, 1, 2)
     mapping = pd.DataFrame({"account_id": e["account_id"], "account_pid": asg["account_pid"]})
-    for c in ("sku", "sku_category", "segment", "source", "sku_choice", "category_choice"):
+    for c in ("sku", "sku_category", "segment", "source", "sku_choice", "category_choice", "anchor_sku"):
         if c in e:
             mapping[c] = e[c].astype(str).to_numpy()
     lc = lco_status.stage_column(ctx, e["account_id"], lines, as_of)

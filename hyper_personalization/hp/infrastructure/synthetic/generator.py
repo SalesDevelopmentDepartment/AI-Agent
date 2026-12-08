@@ -133,7 +133,11 @@ def generate(n_accounts: int = 4000, n_stores: int = 8, start: str = "2024-11-01
     store_attrs = pd.DataFrame({"store_id": stores,
                                 "region": np.where(np.arange(n_stores) % 4 == 3, "LOMBOK", "BALI"),
                                 "store_type": np.array(["MARKET", "EXPRESS", "GOURMET", "MARKET"])[np.arange(n_stores) % 4]})
-    return {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines, "stores": store_attrs}
+    out_rng = np.random.default_rng(seed + 101)
+    stockout = store_sku[out_rng.random(len(store_sku)) < 0.1].reset_index(drop=True)
+    stock_date = pd.Timestamp(lines["ts"].max()).normalize() + pd.Timedelta(days=1)
+    return {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines, "stores": store_attrs,
+            "stockout": stockout, "stock_date": stock_date}
 
 
 def inject_effect(y: np.ndarray, z: np.ndarray, s: np.ndarray, tau_h: float, tau_l: float,

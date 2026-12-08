@@ -58,8 +58,18 @@ FROM core.fact_inventory_daily f
 JOIN core.dim_store s ON s.store_id = f.store_id
 JOIN core.dim_item i ON i.item_id = f.item_id
 WHERE f.date_key = (SELECT max(date_key) FROM core.fact_inventory_daily
-                    WHERE date_key BETWEEN %(k_inv_from)s AND %(k_to)s)
+                    WHERE date_key BETWEEN %(k_inv_from)s AND %(k_inv_to)s)
   AND f.soh > 0
+"""
+
+STOCKOUT_SQL = """
+SELECT s.store_code AS store_id, i.item_code AS sku, f.date_key
+FROM core.fact_inventory_daily f
+JOIN core.dim_store s ON s.store_id = f.store_id
+JOIN core.dim_item i ON i.item_id = f.item_id
+WHERE f.date_key = (SELECT max(date_key) FROM core.fact_inventory_daily
+                    WHERE date_key BETWEEN %(k_inv_from)s AND %(k_inv_to)s)
+  AND f.soh <= 0
 """
 
 QUALITY_SQL = """
@@ -116,7 +126,7 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
                         train_permille: int = 0) -> tuple[dict, pd.DataFrame, dict]:
     as_of = pd.Timestamp(as_of).normalize()
     params = {"k_from": _key(as_of - pd.Timedelta(days=lookback_days)), "k_to": _key(as_of - pd.Timedelta(days=1)),
-              "k_inv_from": _key(as_of - pd.Timedelta(days=14)), "k_q_from": _key(as_of - pd.Timedelta(days=365)),
+              "k_inv_from": _key(as_of - pd.Timedelta(days=14)), "k_inv_to": _key(as_of), "k_q_from": _key(as_of - pd.Timedelta(days=365)),
               "assume": bool(assume_app_consent)}
     accounts = _query_frame(con, ACCOUNTS_SQL, params)
     for c in ("app_active", "push_opt_in", "valid_device_token", "marketing_consent"):
@@ -127,6 +137,8 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
     store_map = dict(zip(stores["store_id"].astype(str), stores["store_code"].astype(str)))
     products = _query_frame(con, PRODUCTS_SQL, {})
     store_sku = _copy_frame(con, STORE_SKU_SQL, params)
+    out = _copy_frame(con, STOCKOUT_SQL, params)
+    stock_date = pd.to_datetime(out["date_key"].iloc[0], format="%Y%m%d") if len(out) else None
     lines = _lines(_copy_frame(con, LINES_SQL, params), store_map)
     with con.cursor() as cur:
         cur.execute(QUALITY_SQL, params)
@@ -136,6 +148,7 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
                  "n_lines_all_customers_365d": int(n_total), "population": "app_members",
                  "assume_app_consent": bool(assume_app_consent)})
     ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines,
+          "stockout": out[["store_id", "sku"]], "stock_date": stock_date,
           "stores": pd.DataFrame({"store_id": stores["store_code"].astype(str), "region": stores["region"],
                                   "store_type": stores["store_type"]})}
     if int(train_permille) > 0:

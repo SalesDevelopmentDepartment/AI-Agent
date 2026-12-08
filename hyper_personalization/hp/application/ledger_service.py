@@ -7,7 +7,7 @@ from hp.domain.ledger import value
 
 DEFAULTS = {"finance_file": "config/finance_validation.json", "program_cost_rp_per_year": {}}
 NAMES = {"promotion": "PRM", "winback": "WBK", "loyalty": "LOY", "complement": "CMP", "discovery": "DSC",
-         "bundle": "BND", "supplier": "SUP", "replenishment": "PUR"}
+         "bundle": "BND", "supplier": "SUP", "replenishment": "PUR", "availability": "AVR"}
 
 
 def rules(gov: dict) -> dict:

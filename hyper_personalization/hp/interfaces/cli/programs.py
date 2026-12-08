@@ -11,6 +11,7 @@ EXTRA = {
     "replenishment": {"label": "pengingat beli ulang (RPL)", "config": "config/replenishment_config.json"},
     "loyalty": {"label": "poin loyalty (LOY)", "config": "config/loyalty_config.json"},
     "supplier": {"label": "promo supplier (SUP)", "config": "config/supplier_config.json"},
+    "availability": {"label": "pemulihan stok (AVR)", "config": "config/availability_config.json"},
 }
 MIRRORS = [m for name in EXTRA for m in (name, f"simulation_{name}")]
 

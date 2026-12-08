@@ -6,7 +6,7 @@ export const PLATFORM = [["data", "Data & kualitas"], ["governance", "Governance
 const BASE = [["ringkasan", "Ringkasan"], ["model", "Model"], ["kandidat", "Kandidat"], ["audiens", "Audiens"], ["member", "Member"], ["riwayat", "Riwayat"]];
 const EXTRA = { winback: [["segmen", "Segmen"]], complement: [["segmen", "Sumber & segmen"]], promotion: [["eksekusi", "Eksekusi"]] };
 
-const ACTIONS = ["promotion", "winback", "complement", "bundle", "loyalty", "supplier"];
+const ACTIONS = ["promotion", "winback", "complement", "bundle", "loyalty", "supplier", "availability"];
 const RETIRED = ["discovery", "replenishment"];
 const actions = (p) => (p.actions?.length ? p.actions : ACTIONS.filter((id) => !(p.retired || RETIRED).includes(id)));
 
