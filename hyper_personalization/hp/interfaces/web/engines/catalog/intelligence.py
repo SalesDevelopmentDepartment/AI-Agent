@@ -144,6 +144,28 @@ MODULES = [
         deps=["c360", "segmentation", "churn", "nba"],
     ),
     module(
+        "mission", "MOM", "Misi Belanja", L, 5, "partial",
+        question="Untuk misi apa pelanggan datang: isi ulang cepat, belanja besar, atau fokus kategori tertentu?",
+        summary="Tiap transaksi dikelompokkan ke satu misi belanja; campuran misi per member dipakai mesin hanya bila "
+                "terbukti; selain itu tidur.",
+        metric="Kenaikan AUC model & kejelasan klaster (silhouette)", channel="Data internal",
+        inputs=["Transaksi member 180 hari: isi keranjang, besar belanja, jam, hari"],
+        outputs=["Misi per transaksi", "Campuran misi per member", "Profil misi: porsi, belanja, jam ramai"],
+        flow=[("Keranjang", "Komposisi kategori, besar belanja, jumlah item, jam, akhir pekan."),
+              ("Misi", "Dikelompokkan otomatis; jumlah misi dipilih dari kejelasan klaster."),
+              ("Model", "Dipakai di model ML tiap mesin bila AUC naik signifikan.")],
+        built=["Misi per transaksi: KMeans pada komposisi kategori (SVD) plus besar belanja, jumlah item, jam, dan "
+               "akhir pekan; jumlah misi mom.k_min s.d. mom.k_max dipilih dari silhouette; nama misi otomatis",
+               "Fitur per member: porsi isi ulang cepat, porsi belanja besar, keragaman misi, log belanja median, "
+               "porsi akhir pekan; gate sama dengan PPI, SOW, dan LCO",
+               "Profil misi di laporan evaluasi, ringkasan eksekutif, dan kartu UI (agregat)",
+               "Tidur bila transaksi member kurang dari mom.min_trips"],
+        source=["Blueprint Master Architecture: MOM Mission & Occasion"],
+        pending=[],
+        blocked=[],
+        deps=["c360", "affinity"],
+    ),
+    module(
         "timing", "TIM", "Interval & Waktu Pembelian", L, 2, "partial",
         question="Kapan pelanggan biasanya membeli ulang suatu kategori, dan apakah ia sudah lewat jadwalnya?",
         summary="Estimasi interval beli per member dan kategori dengan shrinkage hierarkis. Prediksi ini tidak diklaim sebagai pengetahuan tentang stok di rumah pelanggan.",

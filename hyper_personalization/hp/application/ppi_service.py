@@ -4,10 +4,11 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
-from hp.application import lco_service, sow_service
+from hp.application import lco_service, mom_service, sow_service
 from hp.application.engine.context import MAPPING_FILE, OUTCOME_FILE
 from hp.domain.preference import ppi
 from hp.domain.lifecycle import stage
+from hp.domain.mission import basket
 from hp.domain.wallet import sow
 
 DEFAULTS = {"enabled": True, "min_auc_gain": 0.005, "lookback_days": 365, "pack_min_coverage": ppi.PACK_MIN_COVERAGE,
@@ -19,7 +20,7 @@ _COVER: dict = {}
 def rules(gov: dict) -> dict:
     g = gov.get("ppi") or {}
     return {**DEFAULTS, **g, "sku_choice": {**DEFAULTS["sku_choice"], **(g.get("sku_choice") or {})},
-            "sow": sow_service.rules(gov), "lco": lco_service.rules(gov)}
+            "sow": sow_service.rules(gov), "lco": lco_service.rules(gov), "mom": mom_service.rules(gov)}
 
 
 def pack_on(lines: pd.DataFrame, products: pd.DataFrame, as_of, r: dict) -> tuple[bool, float]:
@@ -46,7 +47,7 @@ def frame(lines: pd.DataFrame, products: pd.DataFrame | None, as_of, r: dict | N
 
 def shared(lines: pd.DataFrame, products, as_of, p: dict | None) -> pd.DataFrame | None:
     parts = [frame(lines, products, as_of, p), sow_service.frame(lines, as_of, (p or {}).get("sow")),
-             lco_service.frame(lines, as_of, (p or {}).get("lco"))]
+             lco_service.frame(lines, as_of, (p or {}).get("lco")), mom_service.frame(lines, as_of, (p or {}).get("mom"))]
     parts = [x for x in parts if x is not None]
     if not parts:
         return None
@@ -89,8 +90,12 @@ def lco_cols(df: pd.DataFrame) -> list[str]:
     return [c for c in stage.COLS if c in df.columns]
 
 
-GROUPS = (("ppi", ppi_cols), ("sow", sow_cols), ("lco", lco_cols))
-ALL = ppi.BASE + [ppi.PACK] + sow.COLS + stage.COLS
+def mom_cols(df: pd.DataFrame) -> list[str]:
+    return [c for c in basket.COLS if c in df.columns]
+
+
+GROUPS = (("ppi", ppi_cols), ("sow", sow_cols), ("lco", lco_cols), ("mom", mom_cols))
+ALL = ppi.BASE + [ppi.PACK] + sow.COLS + stage.COLS + basket.COLS
 
 
 def compare(df: pd.DataFrame, base: list[str], extra: list[str], fit, n_boot: int = 200) -> dict:
@@ -166,7 +171,8 @@ def for_models(models, lines: pd.DataFrame, products, as_of, p: dict | None) -> 
     return shared(lines, products, as_of, p) if any(uses(m) for m in models) else None
 
 
-GROUP_LABEL = {"ppi": "fitur preferensi (PPI)", "sow": "fitur celah belanja (SOW)", "lco": "fitur tahap pelanggan (LCO)"}
+GROUP_LABEL = {"ppi": "fitur preferensi (PPI)", "sow": "fitur celah belanja (SOW)", "lco": "fitur tahap pelanggan (LCO)",
+               "mom": "fitur misi belanja (MOM)"}
 
 
 def summary(val: dict | None, group: str = "ppi") -> str | None:

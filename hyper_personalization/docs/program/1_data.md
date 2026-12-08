@@ -4,7 +4,7 @@
 
 Memahami pelanggan dan produk. Model di lapisan ini menghasilkan skor, bukan keputusan.
 
-Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 11.
+Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 12.
 
 [Kembali ke ringkasan program](README.md)
 
@@ -19,7 +19,7 @@ Rujukan dokumen strategi: Dokumen §3–5. Jumlah modul: 11.
 | Ukuran keberhasilan | Coverage identitas atas penjualan |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | tidak ada |
-| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, SOW Celah Belanja, LCO Tahap Pelanggan, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
+| Dipakai oleh | AFF Afinitas & Asosiasi Produk, PPI Preferensi Personal, SOW Celah Belanja, LCO Tahap Pelanggan, MOM Misi Belanja, TIM Interval & Waktu Pembelian, PRM Personalized Promotion, CPL Contact Policy & Slot Eksperimen, SRV Customer-Aware Service, PRV Privasi & Consent |
 
 **Pertanyaan bisnis:** Siapa pelanggan ini, di semua kartu dan nomor yang ia pakai, dan apa yang boleh kita lakukan dengan datanya?
 
@@ -159,7 +159,7 @@ Segmentasi berbasis recency, frequency, dan monetary sebagai baseline, lalu clus
 | Ukuran keberhasilan | Lift asosiasi & akurasi backtest |
 | Kanal atau pemakai | Data internal |
 | Bergantung pada | C36 Customer 360 & Identitas |
-| Dipakai oleh | PPI Preferensi Personal, SOW Celah Belanja, PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
+| Dipakai oleh | PPI Preferensi Personal, SOW Celah Belanja, MOM Misi Belanja, PRP Purchase Propensity, PRM Personalized Promotion, CMP Produk Baru (Pelengkap + Penemuan), DSC Product Discovery, SBS Rekomendasi Substitusi, JRN Shopping Journey Personal, MIN Merchandising Insight |
 
 **Pertanyaan bisnis:** Produk apa yang disukai tiap pelanggan, dan produk apa yang saling melengkapi atau saling menggantikan?
 
@@ -354,6 +354,52 @@ Tahap pelanggan dari riwayat kunjungan dan tren belanja. Dipakai sebagai fitur m
 **Dasar kesepakatan**
 
 - Blueprint Master Architecture: LCO Lifecycle & Customer Value
+
+### MOM · Misi Belanja
+
+| | |
+|---|---|
+| Tahap | 5 · Next Best Action |
+| Status | Sudah dibangun |
+| Penanggung jawab | Tristan Ramdhani |
+| Branch | `modul/mom-mission` |
+| Ukuran keberhasilan | Kenaikan AUC model & kejelasan klaster (silhouette) |
+| Kanal atau pemakai | Data internal |
+| Bergantung pada | C36 Customer 360 & Identitas, AFF Afinitas & Asosiasi Produk |
+| Dipakai oleh | tidak ada |
+
+**Pertanyaan bisnis:** Untuk misi apa pelanggan datang: isi ulang cepat, belanja besar, atau fokus kategori tertentu?
+
+Tiap transaksi dikelompokkan ke satu misi belanja; campuran misi per member dipakai mesin hanya bila terbukti; selain itu tidur.
+
+**Alur kerja**
+
+1. **Keranjang**: Komposisi kategori, besar belanja, jumlah item, jam, akhir pekan.
+2. **Misi**: Dikelompokkan otomatis; jumlah misi dipilih dari kejelasan klaster.
+3. **Model**: Dipakai di model ML tiap mesin bila AUC naik signifikan.
+
+**Data yang dibutuhkan**
+
+- Transaksi member 180 hari: isi keranjang, besar belanja, jam, hari
+
+**Keluaran**
+
+- Misi per transaksi
+- Campuran misi per member
+- Profil misi: porsi, belanja, jam ramai
+
+**Sudah dibangun**
+
+- Misi per transaksi: KMeans pada komposisi kategori (SVD) plus besar belanja, jumlah item, jam, dan akhir pekan; jumlah misi mom.k_min s.d. mom.k_max dipilih dari silhouette; nama misi otomatis
+- Fitur per member: porsi isi ulang cepat, porsi belanja besar, keragaman misi, log belanja median, porsi akhir pekan; gate sama dengan PPI, SOW, dan LCO
+- Profil misi di laporan evaluasi, ringkasan eksekutif, dan kartu UI (agregat)
+- Tidur bila transaksi member kurang dari mom.min_trips
+
+**Kriteria selesai Tahap 5:** Dalam eksperimen, kebijakan NBA mengalahkan kebijakan satu-aksi terbaik dari Tahap 4.
+
+**Dasar kesepakatan**
+
+- Blueprint Master Architecture: MOM Mission & Occasion
 
 ### TIM · Interval & Waktu Pembelian
 

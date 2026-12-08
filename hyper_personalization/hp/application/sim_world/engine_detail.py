@@ -84,6 +84,7 @@ def build(roots: dict[str, str], states: dict[str, dict]) -> dict:
             "ppi": st.get("ppi") or {},
             "sow": st.get("sow") or {},
             "lco": st.get("lco") or {},
+            "mom": st.get("mom") or {},
             "nbo": {k: v for k, v in (st.get("nbo") or {}).items() if k != "weights"},
             "excluded": st.get("excluded") or {}}
     return out

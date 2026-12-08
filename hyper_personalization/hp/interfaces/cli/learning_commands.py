@@ -3,8 +3,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from hp.application import (lco_service, learning_service, ledger_service, nbo_service, portfolio_service, ppi_service,
-                            supplier_report)
+from hp.application import (lco_service, learning_service, ledger_service, mom_service, nbo_service, portfolio_service,
+                            ppi_service, supplier_report)
 from hp.domain.contact import nba
 from hp.infrastructure.config.json_config import load_config
 from hp.infrastructure.persistence.file_engine_storage import FileEngineStorage
@@ -56,14 +56,16 @@ def cmd_executive(a):
     stages = lco_service.summary(lines, a.as_of, lco_service.rules(gov))
     book = ledger_service.build(st, res, gov)
     choice = nbo_service.decide(st, lines, a.as_of, gov)
+    missions = mom_service.summary(lines, a.as_of, mom_service.rules(gov))
     md = (portfolio_service.report(res, clv_res, opt)
           + "\n".join(ledger_service.lines(book) + nbo_service.summary_lines(choice)
-                      + ppi_service.benefit_lines(benefit) + lco_service.summary_lines(stages)) + "\n")
+                      + ppi_service.benefit_lines(benefit) + lco_service.summary_lines(stages)
+                      + mom_service.summary_lines(missions)) + "\n")
     out = Path(a.out)
     write_text(out / portfolio_service.REPORT_FILE, md)
     write_text(out / portfolio_service.RESULT_FILE, to_json({"cross_engine": res, "clv": clv_res, "optout": opt,
                                                              "benefit_preference": benefit, "lifecycle": stages,
-                                                             "ledger": book, "nbo": choice}))
+                                                             "ledger": book, "nbo": choice, "missions": missions}))
     print(md)
     print(f"Selesai ({time.time() - t:.0f} detik) -> {out}")
 
