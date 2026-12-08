@@ -21,6 +21,17 @@ def random_draws(n: int, rng: np.random.Generator) -> dict:
     return {s: rng.random(n) for s in SALTS}
 
 
+RARE_BUYER_P0 = 0.2
+
+
+def heterogeneity(p0: np.ndarray, scenario: dict) -> np.ndarray:
+    h = float(scenario.get("heterogeneity", 0.0) or 0.0)
+    if h <= 0:
+        return np.ones(len(p0), dtype=float)
+    p0 = np.asarray(p0, dtype=float)
+    return np.where(p0 < float(scenario.get("rare_buyer_p0", RARE_BUYER_P0)), 1.0 + h, max(1.0 - h / 2.0, 0.0))
+
+
 def odds_lift(slope: float, discount_pct: float, multiplier: float) -> float:
     return float(np.exp(max(slope, 0.0) * multiplier * discount_pct / 100.0))
 

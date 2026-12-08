@@ -1,0 +1,86 @@
+# Suite simulasi lengkap: panduan menjalankan di server
+
+Dokumen ini untuk menjalankan simulasi semua mesin dalam semua kondisi di server, lalu membaca hasilnya. Satu perintah
+menjalankan 11 skenario berurutan dan menulis laporan verifikasi otomatis.
+
+## Yang disimulasikan
+
+- **Transaksi dasar:** data nyata member App dari PostgreSQL (read-only).
+- **Respons member terhadap penawaran:** disimulasikan per skenario.
+- **Stok:** stok kosong per tanggal langkah simulasi diambil dari `core.fact_inventory_daily`. Stok bertanggal X dibaca
+  sebagai stok awal hari X, dan daftar SKU tersedia di toko juga mengikuti tanggal itu. Riwayat stok tersedia sejak
+  1 Jan 2026. Pada tanggal tanpa data stok, AVR tidur.
+- **Mesin:** semua mesin aksi aktif ikut berjalan: PRM, WBK, CMP, BND, LOY, SUP, AVR. Bersama mereka berjalan semua
+  bagian yang bisa aktif sendiri: NBO, value ledger, PPI, SOW, LCO, MOM, uplift, bandit, dan guardrail.
+
+## Skenario
+
+| Skenario | Kondisi yang diuji | Harapan |
+|---|---|---|
+| `nol` | Penawaran tidak berefek | Tidak ada kebijakan yang diteruskan |
+| `negatif` | Diskon hanya mensubsidi pembelian yang akan terjadi juga | Tidak ada kebijakan yang diteruskan; NBO tidak memilih aksi bernilai positif |
+| `pesimis` | Efek setengah, pengiriman lebih buruk | Mesin berjalan |
+| `dasar` | Efek sesuai kalibrasi data | Ada peluncuran |
+| `optimis` | Efek 1,5x | Ada peluncuran dan kebijakan diteruskan |
+| `batas_atas` | Konversi maksimum (uji tekanan) | Ada peluncuran |
+| `ekspansi` | Member App 3x dan 4 promo supplier | Ada kebijakan diteruskan; AVR memeriksa stok |
+| `ekspansi_antrean` | Seperti ekspansi, urutan antrean NBA berbeda | Ada peluncuran |
+| `heterogen` | Seperti ekspansi, member yang jarang membeli merespons 2x, yang hampir pasti membeli 0,5x | NBO bangun; AVR memeriksa stok |
+| `jenuh` | Opt-out dan keluhan tinggi | Guardrail atau batas kontak terpicu |
+| `gagal_kirim` | 40% gagal kirim, 20% dilihat | Mesin berjalan |
+
+Harapan per skenario diatur di `config/simulation.json` bagian `suite.expect`.
+
+## Langkah di server
+
+Jalankan dari folder `hyper_personalization`, dengan variabel lingkungan PostgreSQL sudah terisi.
+
+1. Ambil versi terbaru:
+
+   ```
+   git pull
+   uv sync
+   ```
+
+2. Siapkan data sekali (transaksi, member, dan riwayat stok per tanggal disimpan ke cache):
+
+   ```
+   uv run hp sim-suite --assume-app-consent --prepare-only
+   ```
+
+3. Jalankan semua skenario dengan memakai cache:
+
+   ```
+   uv run hp sim-suite --assume-app-consent --reuse-data
+   ```
+
+   Untuk sebagian skenario saja, tambahkan `--scenario` (boleh berulang), misalnya
+   `--scenario heterogen --scenario jenuh`. Periode bawaan 5 Jan s.d. 7 Des 2026 dengan langkah 7 hari, bisa diubah
+   lewat `--start`, `--end`, dan `--every-days`.
+
+4. Kirim hasil ke PostgreSQL agar tampil di UI (menu Ringkasan dan Mesin, mode Simulasi):
+
+   ```
+   uv run hp sim-world-push
+   ```
+
+Jangan menjalankan tes otomatis di mesin yang sama selama suite berjalan.
+
+## Hasil
+
+- `outputs/sim_suite/management__sim_suite.md`: laporan verifikasi. Laporan ini diperbarui setelah setiap skenario
+  selesai, jadi bisa dibaca selama suite masih berjalan.
+- `outputs/sim_suite/sim_suite.json`: data lengkap yang sama, untuk analisis lanjutan.
+- `outputs/sim_world/<skenario>/`: read model untuk UI.
+- `outputs/sim_world_state/<skenario>/`: state setiap mesin per skenario.
+
+Setiap skenario di laporan memuat:
+
+- cek harapan (✓ atau ✗) beserta angkanya;
+- jumlah peluncuran, kebijakan yang diteruskan, dan yang dihentikan guardrail;
+- ketepatan keputusan dan cakupan CI dibanding efek sebenarnya di dunia simulasi;
+- status bagian yang bangun sendiri (NBO, pilihan SKU PPI, pilihan kategori SOW, efek per tahap LCO, MOM, AVR);
+- tabel per mesin.
+
+Bila satu skenario gagal, suite tetap lanjut ke skenario berikutnya. Pesan galatnya tercatat di log dan di
+`sim_suite.json`. Kirim log dan `sim_suite.json` untuk penelusuran bila ada ✗ yang tidak terduga atau skenario yang gagal.

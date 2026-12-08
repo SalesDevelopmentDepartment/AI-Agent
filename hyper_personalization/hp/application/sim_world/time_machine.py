@@ -7,6 +7,7 @@ from collections import Counter
 import pandas as pd
 
 from hp.application import dataset_service
+from hp.application.sim_world import stock_days
 
 
 def days(start, end, every_days: int) -> pd.DatetimeIndex:
@@ -17,12 +18,13 @@ def run(world, engines: list[tuple[str, object]], ds: dict, lines: pd.DataFrame,
         every_days: int = 7, on_day=None) -> dict:
     actions: dict[str, Counter] = {name: Counter() for name, _ in engines}
     slowest = (None, 0.0)
+    pairs = stock_days.ranged(ds) if ds.get(stock_days.HISTORY) is not None else None
     for day in days(start, end, every_days):
         dataset_service.clear_caches()
         gc.collect()
         t = time.time()
         seen = world.augment(lines[lines["date"] < day], day)
-        today = world.apply_consent(ds, day)
+        today = world.apply_consent(stock_days.for_day(ds, day, pairs), day)
         out = {}
         for name, engine in engines:
             r = engine.step(today, seen, info, day)
