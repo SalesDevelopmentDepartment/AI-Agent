@@ -22,11 +22,12 @@ def lifts(v: pd.DataFrame, calibration: dict, scenario: dict, t: pd.DataFrame | 
         return np.full(len(v), MAX_LIFT)
     t = programs.terms(v, scenario) if t is None else t
     m = float(scenario["slope_multiplier"])
-    keys = pd.DataFrame({"c": v["category"].to_numpy(), "d": t["lift_pct"].to_numpy(float)}).drop_duplicates()
+    f = response.heterogeneity(v["p0"].to_numpy(float) if "p0" in v else np.ones(len(v)), scenario)
+    keys = pd.DataFrame({"c": v["category"].to_numpy(), "d": t["lift_pct"].to_numpy(float), "f": f}).drop_duplicates()
     aware = programs.awareness(scenario)
-    table = {(c, d): response.odds_lift(slope_for(calibration, c) / aware, d, m)
-             for c, d in keys.itertuples(index=False)}
-    out = np.array([table[(c, float(d))] for c, d in zip(v["category"], t["lift_pct"])], dtype=float)
+    table = {(c, d, k): response.odds_lift(slope_for(calibration, c) / aware, d, m * k)
+             for c, d, k in keys.itertuples(index=False)}
+    out = np.array([table[(c, float(d), float(k))] for c, d, k in zip(v["category"], t["lift_pct"], f)], dtype=float)
     return np.where(t["reminder"].to_numpy(bool), programs.reminder_lift(scenario), out)
 
 

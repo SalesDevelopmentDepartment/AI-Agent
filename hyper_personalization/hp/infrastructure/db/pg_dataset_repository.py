@@ -160,3 +160,21 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
         ds["train_lines"], _ = prepare_lines(_lines(extra, store_map), products)
         info["n_train_members_non_app"] = int(ds["train_lines"]["account_id"].nunique())
     return ds, prepared, info
+
+
+STOCKOUT_HISTORY_SQL = """
+SELECT s.store_code AS store_id, i.item_code AS sku, f.date_key
+FROM core.fact_inventory_daily f
+JOIN core.dim_store s ON s.store_id = f.store_id
+JOIN core.dim_item i ON i.item_id = f.item_id
+WHERE f.date_key = ANY(%(keys)s) AND f.soh <= 0
+"""
+
+
+def load_stockout_history(con, dates) -> pd.DataFrame:
+    keys = sorted({_key(pd.Timestamp(d)) for d in dates})
+    if not keys:
+        return pd.DataFrame(columns=["store_id", "sku", "date"])
+    raw = _copy_frame(con, STOCKOUT_HISTORY_SQL, {"keys": keys})
+    return pd.DataFrame({"store_id": raw["store_id"].astype("category"), "sku": raw["sku"].astype("category"),
+                         "date": pd.to_datetime(raw["date_key"], format="%Y%m%d")})

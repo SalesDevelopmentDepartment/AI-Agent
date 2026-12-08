@@ -113,6 +113,20 @@ def _replay_one(a, name: str, ds, lines, info, projection: dict | None = None) -
     return out
 
 
+def _stock_history(a) -> pd.DataFrame | None:
+    if a.source != "pg" or getattr(a, "no_stock_history", False):
+        return None
+    from hp.infrastructure.db.connections import pg_connect
+    from hp.infrastructure.db.pg_dataset_repository import load_stockout_history
+    con = pg_connect(readonly=True)
+    try:
+        hist = load_stockout_history(con, time_machine.days(a.start, a.end, a.every_days))
+    finally:
+        con.close()
+    print(f"Riwayat stok kosong: {hist['date'].nunique()} tanggal, {len(hist):,} pasangan toko-SKU", flush=True)
+    return hist
+
+
 def _cached_load(a, real_end: str):
     cache = Path(a.data_cache) if a.data_cache else None
     if cache is not None and cache.exists() and a.reuse_data:
@@ -120,6 +134,9 @@ def _cached_load(a, real_end: str):
         with cache.open("rb") as h:
             return pickle.load(h)
     data = _load(a, real_end, a.lookback_days)
+    hist = _stock_history(a)
+    if hist is not None:
+        data = ({**data[0], "stockout_history": hist}, *data[1:])
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
         with cache.open("wb") as h:
@@ -242,6 +259,8 @@ def register(sub) -> None:
                    help="simpan data yang dimuat agar run berikutnya tidak bergantung pada database")
     s.add_argument("--reuse-data", action="store_true", help="pakai data tersimpan di --data-cache")
     s.add_argument("--prepare-only", action="store_true", help="hanya muat dan simpan data ke --data-cache, lalu berhenti")
+    s.add_argument("--no-stock-history", action="store_true",
+                   help="jangan muat riwayat stok kosong per tanggal (AVR akan tidur di simulasi)")
     _out(s)
     s.set_defaults(f=cmd_sim_world_replay)
     s = sub.add_parser("sim-world-push", help="SIMULASI: kirim read model Simulasi ke PostgreSQL agar UI menariknya")

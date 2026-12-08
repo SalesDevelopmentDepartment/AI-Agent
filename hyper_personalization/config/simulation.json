@@ -205,6 +205,116 @@
           "funded_share": 0.5
         }
       ]
+    },
+    "negatif": {
+      "label": "Efek negatif (subsidi)",
+      "slope_multiplier": 0.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.9,
+      "new_trip_share": 0.0,
+      "pull_forward_share": 0.6,
+      "reminder_log_odds": 0.0,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02
+    },
+    "heterogen": {
+      "label": "Heterogen (respons berbeda per member)",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02,
+      "adoption_factor": 3,
+      "supplier_promos": [
+        {
+          "promo_id": "SIM-SUP-01",
+          "supplier": "Supplier rekaan A",
+          "category": "011-DAIRY PRODUCT",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-02",
+          "supplier": "Supplier rekaan B",
+          "category": "002-BISCUIT&SNACKS",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-03",
+          "supplier": "Supplier rekaan C",
+          "category": "009-ALCOHOL FREE",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        },
+        {
+          "promo_id": "SIM-SUP-04",
+          "supplier": "Supplier rekaan D",
+          "category": "004-BREAKFAST",
+          "discount_pct": 10,
+          "funded_share": 0.5
+        }
+      ],
+      "heterogeneity": 1.0,
+      "rare_buyer_p0": 0.2
+    },
+    "jenuh": {
+      "label": "Jenuh (opt-out & keluhan tinggi)",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.05,
+      "view_rate": 0.5,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.3,
+      "optout_base": 0.01,
+      "optout_per_contact": 0.03,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02,
+      "complaint_share": 0.3
+    },
+    "gagal_kirim": {
+      "label": "Gagal kirim (exposure rendah)",
+      "slope_multiplier": 1.0,
+      "delivery_failure_rate": 0.4,
+      "view_rate": 0.2,
+      "redeem_if_buying": 0.6,
+      "new_trip_share": 0.25,
+      "pull_forward_share": 0.15,
+      "reminder_log_odds": 0.15,
+      "points_perceived_value": 0.6,
+      "points_cost_ratio": 0.7,
+      "bundle_attach": 0.5,
+      "personal_timing_view_boost": 0.08,
+      "fatigue_view_decay": 0.08,
+      "optout_base": 0.002,
+      "optout_per_contact": 0.004,
+      "promo_awareness": 0.3,
+      "discovery_trial": 0.02
     }
   },
   "daily_scenario": "dasar",
@@ -213,5 +323,72 @@
     "horizon_days": 182,
     "start_every_days": 28,
     "max_starts": 6
+  },
+  "suite": {
+    "scenarios": [
+      "nol",
+      "negatif",
+      "pesimis",
+      "dasar",
+      "optimis",
+      "batas_atas",
+      "ekspansi",
+      "ekspansi_antrean",
+      "heterogen",
+      "jenuh",
+      "gagal_kirim"
+    ],
+    "start": "2026-01-05",
+    "end": "2026-12-07",
+    "every_days": 7,
+    "expect": {
+      "nol": [
+        "no_scale_up"
+      ],
+      "negatif": [
+        "no_scale_up",
+        "nbo_not_positive"
+      ],
+      "pesimis": [
+        "engines_ran"
+      ],
+      "dasar": [
+        "engines_ran",
+        "some_launch"
+      ],
+      "optimis": [
+        "engines_ran",
+        "some_launch",
+        "some_scale_up"
+      ],
+      "batas_atas": [
+        "engines_ran",
+        "some_launch"
+      ],
+      "ekspansi": [
+        "engines_ran",
+        "some_launch",
+        "some_scale_up",
+        "avr_checked"
+      ],
+      "ekspansi_antrean": [
+        "engines_ran",
+        "some_launch"
+      ],
+      "heterogen": [
+        "engines_ran",
+        "some_launch",
+        "some_scale_up",
+        "nbo_awake",
+        "avr_checked"
+      ],
+      "jenuh": [
+        "engines_ran",
+        "guardrail_hit"
+      ],
+      "gagal_kirim": [
+        "engines_ran"
+      ]
+    }
   }
 }
