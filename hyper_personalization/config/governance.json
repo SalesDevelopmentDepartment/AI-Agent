@@ -329,5 +329,14 @@
   "ledger": {
     "finance_file": "config/finance_validation.json",
     "program_cost_rp_per_year": {}
+  },
+  "mom": {
+    "enabled": true,
+    "lookback_days": 180,
+    "k_min": 3,
+    "k_max": 6,
+    "dims": 8,
+    "sample": 20000,
+    "min_trips": 2000
   }
 }

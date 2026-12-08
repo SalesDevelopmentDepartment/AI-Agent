@@ -9,7 +9,7 @@ from hp.application.dataset_service import build_outcomes
 from hp.application.engine import (bia_tuning, bnd_ml, contact_policy, fairness_check, ladder, launch,
                                    model_registry, loy_ml, new_product_eval, ppi_choice, prm_ml, sow_choice, sup_ml,
                                    supplier_eval, wbk_ml, winback_eval)
-from hp.application.engine import lco_status
+from hp.application.engine import lco_status, mom_status
 from hp.application.engine.ppi_status import report as ppi_report
 from hp.application.engine.context import OUTCOME_COLUMNS, OUTCOME_FILE, EngineContext
 from hp.application.engine.outcome_policy import apply_outcome
@@ -81,7 +81,7 @@ def maybe_evaluate(ctx: EngineContext, ds, lines, as_of, outcome_transform, fres
                         + bnd_ml.report(ctx, df, a, lines, stage) + sup_ml.report(ctx, ds, df, a, lines, stage)
                         + supplier_eval.report(ctx, lines, df, a) + ppi_choice.report(ctx, df, a, stage)
                         + sow_choice.report(ctx, df, a, stage) + ppi_report(ctx, a)
-                        + lco_status.report(ctx, df, a)) + "\n"
+                        + lco_status.report(ctx, df, a) + mom_status.report(ctx, a)) + "\n"
     if (a.get("ml") or {}).get("early_check"):
         ctx.log(as_of, "ML_EARLY_CHECK", experiment_id=a["experiment_id"],
                 **{k: v for k, v in a["ml"]["early_check"].items() if isinstance(v, (int, float, str, bool))})

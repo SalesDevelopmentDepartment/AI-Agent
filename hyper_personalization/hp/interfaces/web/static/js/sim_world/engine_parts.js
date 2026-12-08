@@ -116,8 +116,21 @@ function nboCard(d) {
   return phaseCard("Aksi terbaik (NBO)", n.active ? "Aktif" : "Tidur", n.active ? "pos" : "idle", rows);
 }
 
+function momCard(d, latest) {
+  const s = d.mom?.summary;
+  const rows = [];
+  if (s?.available) {
+    rows.push(["Misi", s.missions.slice(0, 4).map((m) => `${m.mission} ${pct(m.share, 0)}`).join(" · ")]);
+    rows.push(["Transaksi", num(s.trips)]);
+  } else if (s) rows.push(["Status", "Tidur · transaksi belum cukup"]);
+  rows.push(...modelRows(latest, "mom"));
+  if (!rows.length) return "";
+  const on = isOn(rows);
+  return phaseCard("Misi belanja (MOM)", on ? "Dipakai" : s?.available ? "Terukur" : "Tidur", on ? "pos" : s?.available ? "info" : "idle", rows);
+}
+
 function sharedRow(d, latest) {
-  const cards = [ppiCard(d, latest), sowCard(d, latest), lcoCard(d, latest), nboCard(d)].filter(Boolean);
+  const cards = [ppiCard(d, latest), sowCard(d, latest), lcoCard(d, latest), momCard(d, latest), nboCard(d)].filter(Boolean);
   return cards.length ? `<div class="row cols-3" style="margin-top:12px">${cards.join("")}</div>` : "";
 }
 
