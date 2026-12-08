@@ -32,11 +32,14 @@ MODULES = [
         flow=[("Proyeksi", "Penerima offer per toko."), ("Stok", "Kebutuhan tambahan per SKU."), ("Pola", "Perilaku pelanggan per toko.")],
         built=[
                "Rencana stok per toko di paket tindakan promosi",
-               "Pola pelanggan per toko: komposisi segmen dan kategori dengan penetrasi di bawah jaringan (hp store-insight)"],
+               "Pola pelanggan per toko: komposisi segmen dan kategori dengan penetrasi di bawah jaringan (hp store-insight)",
+               "Peluang lokal digabung dengan ketersediaan: porsi SKU kosong di kategori peluang per toko",
+               "Favorit member yang kosong per toko: porsi favorit kosong, member terdampak, dan belanja favorit "
+               "terganggu per hari (store_ops__favorite_availability.csv)",
+               "Toko dengan lebih dari 50% SKU tercatat kosong ditandai sebagai data stok tidak wajar"],
         source=["Dokumen §2.11 Store Operations", "Kesepakatan: stockout dicegah sejak awal, bukan dicluster belakangan"],
         pending=[],
-        blocked=[
-                 "Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan"],
+        blocked=[],
         deps=["promotion"],
     ),
     module(
@@ -52,7 +55,9 @@ MODULES = [
                "Tiga metode: minggu yang sama tahun lalu, rata-rata 4 minggu, regresi lag; dipilih otomatis lewat backtest WAPE 8 minggu",
                "Forecast 4 minggu untuk Purchasing (hp demand-forecast)",
                "Efek libur (Ramadan, menjelang Lebaran, minggu Lebaran, akhir tahun) dan forecast 50 SKU terlaris (purchasing__sku_demand_forecast.csv)",
-               "Gradient boosting gabungan semua deret dibandingkan pada backtest yang sama; metode terbaik dipilih otomatis"],
+               "Gradient boosting gabungan semua deret dibandingkan pada backtest yang sama; metode terbaik dipilih otomatis",
+               "Permintaan tertahan karena stok kosong: SKU kosong di awal hari yang terjual dalam 28 hari terakhir, unit "
+               "dan nilai per hari per toko x kategori (purchasing__lost_demand_stockout.csv)"],
         source=["Dokumen §2.11 Purchasing / Supply Chain, §5.4 time-series forecasting"],
         trigger="Tim Purchasing siap memakai sinyal dan memiliki pembanding forecast saat ini.",
         pending=[],

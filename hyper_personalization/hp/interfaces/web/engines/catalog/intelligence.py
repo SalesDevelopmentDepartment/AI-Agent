@@ -15,7 +15,9 @@ MODULES = [
         flow=[("Sinkron", "Member DBWH ke dim_member."), ("Resolusi", "Kartu dan nomor HP dinormalisasi ke satu kunci."),
               ("Profil", "Fitur per member untuk semua mesin.")],
         source=["Dokumen §3 tahap 2, §4.1–4.2", "Kesepakatan: coverage identitas menjadi metrik kunci dan gate data"],
-        built=["dim_member dan sinkronisasi harian dari DBWH", "Identity map kartu ke HP ternormalisasi (62…)", "Pseudonimisasi HMAC untuk semua keluaran"],
+        built=["dim_member dan sinkronisasi harian dari DBWH", "Identity map kartu ke HP ternormalisasi (62…)", "Pseudonimisasi HMAC untuk semua keluaran",
+               "Toko langganan member di toko tidak aktif (dim_store.is_active) dipindah ke toko aktif yang paling "
+               "sering dikunjungi 90 hari terakhir"],
     ),
     module(
         "readiness", "RDY", "Data Readiness Gate", L, 1, "built",
@@ -54,11 +56,11 @@ MODULES = [
                "Afinitas kategori per member yang dipakai targeting promosi",
                "Hubungan antar kategori: pelengkap (lift keranjang) vs substitusi (dibeli member yang sama, jarang bersamaan) (hp affinity)",
                "Asosiasi untuk CMP/BND dan pasangan SKU pengganti untuk SBS",
-               "SKU pelengkap per pasangan kategori pelengkap (data_science__sku_complements.csv)"],
+               "SKU pelengkap per pasangan kategori pelengkap (data_science__sku_complements.csv)",
+               "Nama produk dari core.dim_item.item_name di data master"],
         source=["Dokumen §5.2, §11.2 urutan 2"],
         pending=[],
-        blocked=[
-                 "Nama produk dari core.dim_item (product_name_column)"],
+        blocked=[],
         deps=["c360"],
     ),
     module(

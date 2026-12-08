@@ -3,5 +3,5 @@
   "chat_model": "qwen3:14b",
   "embed_model": "bge-m3",
   "timeout_seconds": 60,
-  "product_name_column": null
+  "product_name_column": "item_name"
 }

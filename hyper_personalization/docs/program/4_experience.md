@@ -259,7 +259,6 @@ LLM sebagai antarmuka percakapan dan penjelasan. Prediksi, harga, dan stok tetap
 
 **Menunggu pihak luar**
 
-- Nama produk dari core.dim_item (product_name_column)
 - Stok real-time dan API izin
 - Antarmuka percakapan di App
 

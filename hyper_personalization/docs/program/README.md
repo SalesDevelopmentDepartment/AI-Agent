@@ -161,7 +161,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 2 | TIM Interval & Waktu Pembelian | Sudah dibangun | Pemeliharaan |
 | 3 | BIA Buy It Again | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 3 | PRM Personalized Promotion | Aktif · shadow | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
-| 4 | AFF Afinitas & Asosiasi Produk | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
+| 4 | AFF Afinitas & Asosiasi Produk | Sudah dibangun | Pemeliharaan |
 | 4 | CLV Risiko Tidak Aktif & CLV | Sudah dibangun | Pemeliharaan |
 | 4 | CMP Produk Baru (Pelengkap + Penemuan) | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | CPL Contact Policy & Slot Eksperimen | Sudah dibangun | Menunggu: Event opt-out dari App |
@@ -172,13 +172,13 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 4 | PPI Preferensi Personal | Sudah dibangun | Menunggu: Data berat/isi SKU yang lengkap (saat ini sekitar 38% SKU) |
 | 4 | RPL Replenishment Reminder | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 4 | SOW Celah Belanja | Sudah dibangun | Pemeliharaan |
-| 4 | STO Insight Toko untuk Store Ops | Sudah dibangun | Menunggu: Data stok harian andal untuk menggabungkan peluang lokal dengan ketersediaan |
+| 4 | STO Insight Toko untuk Store Ops | Sudah dibangun | Pemeliharaan |
 | 4 | WBK Win-back | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 5 | EXE Customer Economics untuk Manajemen | Sudah dibangun | Menunggu: promo_id POS untuk diskon yang benar-benar ditukar |
 | 5 | MOM Misi Belanja | Sudah dibangun | Pemeliharaan |
 | 5 | NBA Next Best Action | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 5 | UPL Efek per Pelanggan (Uplift) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
-| 6 | AST Asisten Belanja (LLM) | Sudah dibangun | Menunggu: Nama produk dari core.dim_item (product_name_column) |
+| 6 | AST Asisten Belanja (LLM) | Sudah dibangun | Menunggu: Stok real-time dan API izin |
 | 6 | AVR Pemulihan Stok | Sudah dibangun | Menunggu: Pemberitahuan saat stok kembali dan arahan ke toko lain butuh kanal pesan ke member |
 | 6 | BDT Eksplorasi Adaptif (Contextual Bandit) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 6 | BND Bundle Personal | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
@@ -186,7 +186,7 @@ Inti keputusan: eksperimen, assurance, mesin aksi utama, orkestrasi, kanal App
 | 6 | OPT Optimasi Offer (MILP) | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 6 | PRP Purchase Propensity | Sudah dibangun | Menunggu: Hasil eksperimen nyata setelah pilot live |
 | 6 | PUR Sinyal Permintaan untuk Purchasing | Sudah dibangun | Menunggu: Pembanding forecast yang dipakai Purchasing saat ini |
-| 6 | SBS Rekomendasi Substitusi | Sudah dibangun | Menunggu: Data stok store-SKU harian yang andal |
+| 6 | SBS Rekomendasi Substitusi | Sudah dibangun | Menunggu: Integrasi App oleh vendor (spesifikasi docs/12) |
 | 6 | SRV Customer-Aware Service | Sudah dibangun | Menunggu: Kanal layanan dan aturan akses data minimum |
 | 6 | STR Personalisasi di Toko & POS | Sudah dibangun | Menunggu: Integrasi POS untuk menampilkan dan mencatat penawaran di kasir |
 | 6 | SUP Promo Dibiayai Supplier | Sudah dibangun | Menunggu: Data pendanaan supplier per promo per SKU (saat ini belum tercatat di sistem; input lewat config) |

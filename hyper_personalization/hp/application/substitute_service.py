@@ -46,6 +46,13 @@ def recommend(lines: pd.DataFrame, as_of, r: dict, inventory=None, products=None
     return sku_choice.rerank_alternatives(wide, prof, int(r["k"]))
 
 
+def with_names(alts: pd.DataFrame, products: pd.DataFrame | None) -> pd.DataFrame:
+    if alts.empty or products is None or "name" not in products:
+        return alts
+    name = products.set_index(products["sku"].astype(str))["name"]
+    return alts.assign(sku_name=alts["sku"].astype(str).map(name), substitute_name=alts["substitute"].astype(str).map(name))
+
+
 def _hits(alts: pd.DataFrame, switch: pd.DataFrame) -> float:
     alt = alts.groupby(["account_id", "category"])["substitute"].agg(set)
     h = [s in alt.get((a, c), set()) for a, c, s in switch.itertuples(index=False)]

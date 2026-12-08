@@ -43,7 +43,7 @@ COMMANDS = {
     "merch-insight": ("MIN: perubahan kategori signifikan untuk Merchandising",
                       lambda ds, lines, d: fs.run_merch(lines, d, ds.get("products"))),
     "store-insight": ("STO: pola pelanggan dan peluang lokal per toko",
-                      lambda ds, lines, d: fs.run_store(lines, ds["accounts"], d)),
+                      lambda ds, lines, d: fs.run_store(lines, ds["accounts"], d, ds)),
 }
 
 
