@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from hp.domain.timing_channel.schedule import POS
+
 DEFAULTS = {"reminder_log_odds": 0.15, "points_perceived_value": 0.6, "points_cost_ratio": 0.7,
             "bundle_attach": 0.5, "personal_timing_view_boost": 0.08, "promo_awareness": 1.0, "discovery_trial": 0.0}
 TRIAL_FULL_PCT = 10.0
@@ -21,7 +23,9 @@ def terms(v: pd.DataFrame, scenario: dict) -> pd.DataFrame:
     lift_pct = np.where(points, pct * float(p["points_perceived_value"]), pct)
     cost_pct = np.where(points, pct * float(p["points_cost_ratio"]), pct)
     reminder = (pct.to_numpy() == 0)
-    view = float(scenario["view_rate"]) * np.where(personal, 1.0 + float(p["personal_timing_view_boost"]), 1.0)
+    pos = _col(v, "channel", None).astype(str).eq(POS).to_numpy()
+    sent = float(scenario["view_rate"]) * np.where(personal, 1.0 + float(p["personal_timing_view_boost"]), 1.0)
+    view = np.where(pos, float(scenario.get("pos_view_rate", scenario["view_rate"])), sent)
     discovery = (_col(v, "program", None).astype(str).eq("discovery")
                  | _col(v, "source", None).astype(str).eq("discovery")).to_numpy()
     trial = np.where(discovery, float(p["discovery_trial"]) * np.minimum(1.0, pct.to_numpy() / TRIAL_FULL_PCT), 0.0)

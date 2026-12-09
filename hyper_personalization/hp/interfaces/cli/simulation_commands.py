@@ -78,7 +78,8 @@ def _load(a, as_of, lookback_days: int):
     con = pg_connect(readonly=True)
     try:
         return load_engine_dataset(con, as_of, lookback_days=lookback_days, assume_app_consent=a.assume_app_consent,
-                                   train_permille=programs.train_permille(getattr(a, "governance", None)))
+                                   train_permille=programs.train_permille(getattr(a, "governance", None)),
+                                   non_app_permille=programs.non_app_permille(getattr(a, "governance", None)))
     finally:
         con.close()
 

@@ -14,7 +14,7 @@ DECISION_LABELS = {
     "UNDERPOWERED": "belum cukup bukti", "REDESIGN_BELOW_HURDLE": "redesign",
 }
 PARAM_LABELS = {
-    "slope_multiplier": "Pengali respons hasil kalibrasi", "view_rate": "Member yang melihat voucher",
+    "slope_multiplier": "Pengali respons hasil kalibrasi", "view_rate": "Member yang melihat voucher", "pos_view_rate": "Member tanpa app yang melihat voucher kasir",
     "delivery_failure_rate": "Voucher gagal terkirim", "redeem_if_buying": "Pembeli rutin yang memakai voucher",
     "new_trip_share": "Pembelian tambahan yang berupa kunjungan baru", "pull_forward_share": "Pembelian yang hanya dimajukan",
 }
@@ -214,6 +214,8 @@ def render(result: dict) -> str:
     out += ["", "## Asumsi per skenario", "", "| Asumsi | " + " | ".join(sc["label"] for sc in result["scenarios"].values())
             + " |", "|---|" + "---|" * len(result["scenarios"])]
     for k, label in PARAM_LABELS.items():
+        if any(k not in sc["params"] for sc in result["scenarios"].values()):
+            continue
         cells = []
         for sc in result["scenarios"].values():
             x = sc["params"][k]

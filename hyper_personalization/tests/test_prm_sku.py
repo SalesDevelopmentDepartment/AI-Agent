@@ -115,7 +115,7 @@ def test_reminder_first_then_sku_voucher_only_for_members_who_did_not_buy(world,
     assert eng.step(ds, lines, info, "2026-04-06")["action"] == "LAUNCH"
     a = eng.state["active"]
     first = pd.read_csv(Path(a["plan_dir"]) / "app_team__offer_payload_RESTRICTED.csv", dtype={"sku": str})
-    assert (first["discount_pct"] == 0).all() and set(first["channel"]) <= {"in_app_notification", "push"}
+    assert (first["discount_pct"] == 0).all() and set(first["channel"]) <= {"in_app_notification", "push", "pos_voucher"}
     assert first["sku"].notna().all()
     step = a["ladder"][0]
     assert step["due"] == "2026-04-13"

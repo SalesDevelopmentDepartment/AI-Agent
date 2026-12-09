@@ -10,6 +10,14 @@ from hp.application.dataset_service import build_targeting
 from hp.domain.planning.rules import data_gates, top_categories
 from hp.domain.targeting import new_product, sku_personal
 
+POPULATION_LABELS = {"app_members": "Member app aktif", "all_members": "Semua member aktif",
+                     "members_sample": "Member app aktif + sampel member tanpa app"}
+
+
+def population_label(info: dict) -> str:
+    return POPULATION_LABELS.get(info.get("population"), "Member dalam data")
+
+
 REASON_LABELS = {
     "no_marketing_consent": "Tidak ada consent penawaran",
     "app_not_active": "App tidak aktif",
@@ -70,7 +78,7 @@ def overview(ds: dict, lines: pd.DataFrame, info: dict, as_of, cfg: dict, gov: d
     ref = dict(cfg, offer=dict(cfg["offer"], category=first))
     scored, meta = build_targeting(ds, lines, ref, as_of, secret)
     reasons = scored.loc[~scored["eligible"], "ineligible_reason"].value_counts()
-    population = "Member app aktif (populasi kanal)" if info.get("population") == "app_members" else "Member dalam data"
+    population = population_label(info)
     funnel = [{"step": population, "count": int(len(ds["accounts"]))}]
     remaining = len(ds["accounts"])
     for code, label in REASON_LABELS.items():

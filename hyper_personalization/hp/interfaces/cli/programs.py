@@ -37,6 +37,11 @@ def train_permille(governance: str | None) -> int:
     return int((_gov(governance or "config/governance.json").get("prm_ml") or {}).get("train_non_app_permille") or 0)
 
 
+def non_app_permille(governance: str | None) -> int:
+    v = (_gov(governance or "config/governance.json").get("member_population") or {}).get("non_app_permille")
+    return 1000 if v is None else int(v)
+
+
 def _nba(governance: str | None) -> dict:
     return _gov(governance).get("nba") or {}
 

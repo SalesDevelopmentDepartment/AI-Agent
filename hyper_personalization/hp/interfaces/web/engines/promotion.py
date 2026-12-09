@@ -30,7 +30,7 @@ class PromotionEngineApp:
                  sim_winback_state: str = "outputs/simulation_winback"):
         self.source, self.as_of = source, pd.Timestamp(as_of)
         self.base_cfg = load_config(config)
-        self.gov_store = GovernanceStore(governance)
+        self.governance_path, self.gov_store = governance, GovernanceStore(governance)
         self.state_dir = Path(state_dir)
         self.sim_state, self.proof_dir = Path(sim_state), Path(proof_dir)
         self.sim_winback_state = Path(sim_winback_state)
@@ -52,8 +52,10 @@ class PromotionEngineApp:
                 from hp.infrastructure.db.pg_dataset_repository import load_engine_dataset
                 con = pg_connect(readonly=True)
                 try:
-                    self.ds, self.lines, self.info = load_engine_dataset(con, self.as_of,
-                                                                         assume_app_consent=self.assume_app_consent)
+                    from hp.interfaces.cli.programs import non_app_permille
+                    self.ds, self.lines, self.info = load_engine_dataset(
+                        con, self.as_of, assume_app_consent=self.assume_app_consent,
+                        non_app_permille=non_app_permille(self.governance_path))
                 finally:
                     con.close()
             else:

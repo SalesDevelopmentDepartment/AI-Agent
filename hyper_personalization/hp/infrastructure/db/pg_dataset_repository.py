@@ -8,43 +8,46 @@ import pandas as pd
 from hp.domain.customer import home_store
 from hp.domain.sales.transactions import prepare_lines
 
-ACCOUNTS_SQL = """
+IS_APP = "coalesce(m.mobile_app_activated, false)"
+BUCKET = "mod(abs(hashtext(m.member_id::text)), 1000)"
+SCOPE = f"m.is_active AND ({IS_APP} OR {BUCKET} < %(non_app)s)"
+
+ACCOUNTS_SQL = f"""
 SELECT m.member_id AS account_id,
        m.member_id AS household_id,
        coalesce(p.first_txn_date, m.source_created_at::date) AS join_date,
        s.store_code AS home_store_id,
-       coalesce(m.mobile_app_activated, false) AS app_active,
+       {IS_APP} AS app_active,
        false AS push_opt_in,
        false AS valid_device_token,
-       coalesce(m.marketing_consent,
-                CASE WHEN %(assume)s THEN coalesce(m.mobile_app_activated, false) ELSE false END) AS marketing_consent
+       coalesce(m.marketing_consent, %(assume)s) AS marketing_consent
 FROM public.dim_member m
 LEFT JOIN ml_stg.hp_member_profile p ON p.member_id = m.member_id
 LEFT JOIN core.dim_store s ON s.store_id = p.home_store_id
-WHERE m.is_active AND coalesce(m.mobile_app_activated, false)
+WHERE {SCOPE}
 """
 
-LINES_SQL = """
+LINES_SQL = f"""
 SELECT f.store_id, f.bill_no, f.date_key, f.bill_time, im.member_id, i.item_code,
        f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value,
        coalesce(f.sales_online, false) AS sales_online
 FROM core.fact_sales f
 JOIN ml_stg.hp_identity_map im ON im.source_card_no = trim(f.card_no) AND im.member_id IS NOT NULL
-JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND coalesce(m.mobile_app_activated, false)
+JOIN public.dim_member m ON m.member_id = im.member_id AND {SCOPE}
 JOIN core.dim_item i ON i.item_id = f.item_id
 WHERE f.date_key BETWEEN %(k_from)s AND %(k_to)s
 """
 
-TRAIN_LINES_SQL = """
+TRAIN_LINES_SQL = f"""
 SELECT f.store_id, f.bill_no, f.date_key, f.bill_time, im.member_id, i.item_code,
        f.qty_sold, f.net_value, coalesce(f.promo_disc_amount, 0) AS promo_disc, f.wac_value,
        coalesce(f.sales_online, false) AS sales_online
 FROM core.fact_sales f
 JOIN ml_stg.hp_identity_map im ON im.source_card_no = trim(f.card_no) AND im.member_id IS NOT NULL
-JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND NOT coalesce(m.mobile_app_activated, false)
+JOIN public.dim_member m ON m.member_id = im.member_id AND m.is_active AND NOT {IS_APP}
 JOIN core.dim_item i ON i.item_id = f.item_id
 WHERE f.date_key BETWEEN %(k_train_from)s AND %(k_to)s
-  AND mod(abs(hashtext(m.member_id::text)), 1000) < %(permille)s
+  AND {BUCKET} >= %(non_app)s AND {BUCKET} < %(permille)s
 """
 
 PRODUCTS_SQL = """
@@ -123,12 +126,17 @@ def _lines(raw: pd.DataFrame, store_map: dict) -> pd.DataFrame:
     return lines
 
 
+def population(non_app_permille: int) -> str:
+    return "app_members" if non_app_permille <= 0 else "all_members" if non_app_permille >= 1000 else "members_sample"
+
+
 def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent: bool = False,
-                        train_permille: int = 0) -> tuple[dict, pd.DataFrame, dict]:
+                        train_permille: int = 0, non_app_permille: int = 1000) -> tuple[dict, pd.DataFrame, dict]:
     as_of = pd.Timestamp(as_of).normalize()
+    non_app = max(0, min(1000, int(non_app_permille)))
     params = {"k_from": _key(as_of - pd.Timedelta(days=lookback_days)), "k_to": _key(as_of - pd.Timedelta(days=1)),
               "k_inv_from": _key(as_of - pd.Timedelta(days=14)), "k_inv_to": _key(as_of), "k_q_from": _key(as_of - pd.Timedelta(days=365)),
-              "assume": bool(assume_app_consent)}
+              "assume": bool(assume_app_consent), "non_app": non_app}
     accounts = _query_frame(con, ACCOUNTS_SQL, params)
     for c in ("app_active", "push_opt_in", "valid_device_token", "marketing_consent"):
         accounts[c] = accounts[c].astype(bool)
@@ -148,13 +156,15 @@ def load_engine_dataset(con, as_of, lookback_days: int = 540, assume_app_consent
         cogs_missing, ident, n_total = cur.fetchone()
     prepared, info = prepare_lines(lines, products)
     info.update({"share_sales_cogs_imputed": float(cogs_missing or 0.0), "identity_share_sales": float(ident or 0.0),
-                 "n_lines_all_customers_365d": int(n_total), "population": "app_members",
+                 "n_lines_all_customers_365d": int(n_total), "population": population(non_app),
+                 "non_app_permille": non_app, "n_members_app": int(accounts["app_active"].sum()),
+                 "n_members_non_app": int((~accounts["app_active"]).sum()),
                  "assume_app_consent": bool(assume_app_consent), "home_store_reassigned": moved})
     ds = {"accounts": accounts, "products": products, "store_sku": store_sku, "lines": lines,
           "stockout": out[["store_id", "sku"]], "stock_date": stock_date,
           "stores": pd.DataFrame({"store_id": stores["store_code"].astype(str), "region": stores["region"],
                                   "store_type": stores["store_type"]})}
-    if int(train_permille) > 0:
+    if int(train_permille) > non_app:
         extra = _copy_frame(con, TRAIN_LINES_SQL, {**params, "permille": int(train_permille),
                                                    "k_train_from": _key(as_of - pd.Timedelta(days=lookback_days))})
         ds["train_lines"], _ = prepare_lines(_lines(extra, store_map), products)

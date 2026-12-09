@@ -43,7 +43,8 @@ def load_source(a):
         con = pg_connect(readonly=True)
         try:
             return load_engine_dataset(con, a.as_of, assume_app_consent=a.assume_app_consent,
-                                       train_permille=programs.train_permille(getattr(a, "governance", None)))
+                                       train_permille=programs.train_permille(getattr(a, "governance", None)),
+                                       non_app_permille=programs.non_app_permille(getattr(a, "governance", None)))
         finally:
             con.close()
     return load_prepared(a.data)
@@ -112,7 +113,7 @@ def _common(s, default_state: str, as_of: bool = True) -> None:
     s.add_argument("--governance", default="config/governance.json")
     s.add_argument("--activation", default="config/activation.json", help="promo_id POS per eksperimen")
     s.add_argument("--assume-app-consent", action="store_true",
-                   help="anggap aktivasi app sebagai persetujuan penawaran in-app (menunggu konfirmasi legal)")
+                   help="anggap semua member aktif menyetujui penawaran selama consent di DB kosong (menunggu konfirmasi legal)")
 
 
 def register(sub) -> None:

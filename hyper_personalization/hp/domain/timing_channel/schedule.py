@@ -9,9 +9,11 @@ PERSONAL = "personal"
 FIXED = "fixed"
 PUSH = "push"
 IN_APP = "in_app_offer"
+POS = "pos_voucher"
 DEFAULTS = {"enabled": True, "personal_share": 0.5, "fixed_hour": 9, "lead_days": 1, "lookback_days": 180,
             "channels": {PUSH: {"cost_rp": 0.0, "max_per_window": 4, "window_days": 28},
-                         IN_APP: {"cost_rp": 0.0, "max_per_window": None, "window_days": 28}}}
+                         IN_APP: {"cost_rp": 0.0, "max_per_window": None, "window_days": 28},
+                         POS: {"cost_rp": 0.0, "max_per_window": None, "window_days": 28}}}
 
 
 def rules(gov: dict) -> dict:
@@ -54,8 +56,11 @@ def schedule(pay: pd.DataFrame, accounts: pd.DataFrame, lines: pd.DataFrame, as_
     out["send_hour"] = np.where(personal, hour, int(r["fixed_hour"]))
     acc = accounts.assign(account_id=accounts["account_id"].astype(str)).set_index("account_id")
     reach = (acc["push_opt_in"].astype(bool) & acc["valid_device_token"].astype(bool)).reindex(ids).fillna(False)
+    app = (acc["app_active"].astype(bool).reindex(ids).fillna(False) if "app_active" in acc
+           else pd.Series(True, index=ids))
     base = out["channel"] if "channel" in out else pd.Series(IN_APP, index=out.index)
-    out["channel"] = np.where(reach.to_numpy(bool), PUSH, base.fillna(IN_APP).to_numpy(object))
+    out["channel"] = np.where(reach.to_numpy(bool), PUSH,
+                              np.where(app.to_numpy(bool), base.fillna(IN_APP).to_numpy(object), POS))
     return out
 
 
@@ -86,10 +91,12 @@ def summary_line(pay: pd.DataFrame) -> str:
         return ""
     n_personal = int((pay["timing_arm"] == PERSONAL).sum())
     n_push = int((pay["channel"] == PUSH).sum())
+    n_pos = int((pay["channel"] == POS).sum())
     capped = int(pay["push_capped"].sum()) if "push_capped" in pay else 0
     extra = f" {capped:,} member dialihkan ke in-app karena sudah mencapai batas push per periode." if capped else ""
     return (f"- **Waktu & kanal (TCH)**: {n_personal:,} dari {len(pay):,} voucher dikirim pada jadwal personal "
-            f"(`send_date`, `send_hour`), sisanya pada jadwal tetap; {n_push:,} lewat push, sisanya in-app.{extra} "
+            f"(`send_date`, `send_hour`), sisanya pada jadwal tetap; {n_push:,} lewat push, {n_pos:,} sebagai voucher kasir "
+            f"untuk member tanpa app, sisanya in-app.{extra} "
             "App team mengirim sesuai kolom ini.\n")
 
 

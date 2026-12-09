@@ -13,6 +13,7 @@ const STRATEGIES = [
 const PARAMS = [
   ["slope_multiplier", "Pengali respons hasil kalibrasi", (x) => `${num(x, 1)}×`],
   ["view_rate", "Member yang melihat voucher", (x) => pct(x, 0)],
+  ["pos_view_rate", "Member tanpa app yang melihat voucher kasir", (x) => pct(x, 0)],
   ["redeem_if_buying", "Pembeli rutin yang memakai voucher", (x) => pct(x, 0)],
   ["new_trip_share", "Pembelian tambahan berupa kunjungan baru", (x) => pct(x, 0)],
   ["pull_forward_share", "Pembelian yang hanya dimajukan", (x) => pct(x, 0)],
@@ -96,7 +97,7 @@ function gateNote(r) {
 function assumptions(scenarios) {
   const list = Object.values(scenarios);
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Asumsi</th>${list.map((s) => `<th class="num">${esc(s.label)}</th>`).join("")}</tr></thead>
-    <tbody>${PARAMS.map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(k === "slope_multiplier" && s.params.max_conversion ? "semua terdorong" : f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    <tbody>${PARAMS.filter(([k]) => list.every((s) => s.params[k] !== undefined)).map(([k, label, f]) => `<tr><td>${esc(label)}</td>${list.map((s) => `<td class="num">${esc(k === "slope_multiplier" && s.params.max_conversion ? "semua terdorong" : f(s.params[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
 function upperBound(r) {

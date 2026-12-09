@@ -9,6 +9,7 @@ const PARAMS = {
   promo_awareness: ["Member yang tahu promo toko saat kalibrasi", pct],
   discovery_trial: ["Mencoba kategori baru dari voucher discovery 10%", pct],
   view_rate: ["Peluang penawaran dilihat", pct],
+  pos_view_rate: ["Peluang voucher kasir dilihat (member tanpa app)", pct],
   delivery_failure_rate: ["Gagal terkirim", pct],
   redeem_if_buying: ["Memakai voucher bila memang akan belanja", pct],
   new_trip_share: ["Belanja tambahan menjadi kunjungan baru", pct],

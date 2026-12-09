@@ -48,7 +48,7 @@ def test_launch_writes_reminder_payload(data, tmp_path):
     assert r["action"] == "LAUNCH", r
     run = Path(e.state["active"]["plan_dir"])
     pay = pd.read_csv(run / "app_team__offer_payload_RESTRICTED.csv")
-    assert (pay["discount_pct"] == 0).all() and set(pay["channel"]) <= {"in_app_notification", "push"}
+    assert (pay["discount_pct"] == 0).all() and set(pay["channel"]) <= {"in_app_notification", "push", "pos_voucher"}
     assert "Pengingat beli ulang" in (run / "management__summary.md").read_text(encoding="utf-8")
     fin = json.loads((run / "finance__exposure.json").read_text(encoding="utf-8"))
     assert fin["max_discount_liability_rp"] == 0
