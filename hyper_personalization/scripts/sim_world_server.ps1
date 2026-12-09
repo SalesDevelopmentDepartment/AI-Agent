@@ -4,7 +4,8 @@ param(
     [string[]]$Scenario = @(),
     [string]$Start = "",
     [string]$Until = "",
-    [int]$Parallel = 3,
+    [int]$Parallel = 0,
+    [int]$GbPerScenario = 16,
     [switch]$NoPull,
     [switch]$NoPush
 )
@@ -72,13 +73,17 @@ Write-Host "Mode $Mode, $($Scenario.Count) skenario, $Start s.d. $Until. Menyiap
 & uv @common --prepare-only *> "$logs\00_data.log"
 if ($LASTEXITCODE -ne 0) { throw "Persiapan data gagal, lihat $logs\00_data.log" }
 
+function Get-FreeGb { [math]::Floor((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB) }
+if ($Parallel -le 0) { $Parallel = [math]::Max(1, [math]::Min(3, [math]::Floor((Get-FreeGb) / $GbPerScenario))) }
+Write-Host "Paralel $Parallel skenario (RAM bebas $(Get-FreeGb) GB, anggaran $GbPerScenario GB per skenario)" -ForegroundColor Cyan
+
 $ok = @()
 $failed = @()
 $waiting = New-Object System.Collections.Queue
 foreach ($n in $Scenario) { $waiting.Enqueue($n) }
 $running = @{}
 while ($waiting.Count -or $running.Count) {
-    while ($waiting.Count -and $running.Count -lt $Parallel) {
+    while ($waiting.Count -and $running.Count -lt $Parallel -and ($running.Count -eq 0 -or (Get-FreeGb) -ge $GbPerScenario)) {
         $n = $waiting.Dequeue()
         Write-Host "Mulai skenario $n $(Get-Date -Format HH:mm)" -ForegroundColor Cyan
         $running[$n] = Start-Process uv -ArgumentList ($common + @("--scenario", $n, "--reuse-data")) -NoNewWindow -PassThru `
@@ -94,6 +99,15 @@ while ($waiting.Count -or $running.Count) {
         else { $failed += $n; Write-Host "Gagal $n (exit $($p.ExitCode)), lihat $logs\$n.err.log" -ForegroundColor Red }
         $running.Remove($n)
     }
+}
+
+$retry = @($failed | Where-Object { Select-String -Path "$logs\$_.err.log" -Pattern "MemoryError|Unable to allocate" -Quiet })
+foreach ($n in $retry) {
+    Write-Host "Ulang $n sendirian karena kehabisan RAM $(Get-Date -Format HH:mm)" -ForegroundColor Yellow
+    $p = Start-Process uv -ArgumentList ($common + @("--scenario", $n, "--reuse-data")) -NoNewWindow -PassThru -Wait `
+        -RedirectStandardOutput "$logs\$n.retry.log" -RedirectStandardError "$logs\$n.retry.err.log"
+    if ($p.ExitCode -eq 0) { $failed = @($failed | Where-Object { $_ -ne $n }); $ok += $n; Write-Host "Selesai $n (ulang) $(Get-Date -Format HH:mm)" -ForegroundColor Green }
+    else { Write-Host "Gagal lagi $n, lihat $logs\$n.retry.err.log" -ForegroundColor Red }
 }
 
 if ($Mode -eq "suite") {
