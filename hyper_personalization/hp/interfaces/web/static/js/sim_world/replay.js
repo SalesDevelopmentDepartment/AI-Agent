@@ -58,9 +58,10 @@ export async function render(root, ctx) {
     const vals = pipeValues(w, i);
     for (const [k, v] of Object.entries(vals)) {
       const nd = pipe.querySelector(`[data-k="${k}"]`), el = nd.querySelector(".n");
-      nd.classList.toggle("real", v.real);
+      const ilus = w.label === "ILUSTRASI";
+      nd.classList.toggle("real", v.real && !ilus);
       nd.querySelector(".d").textContent = v.d;
-      nd.querySelector(".src em").textContent = v.real ? "Nyata" : "Simulasi";
+      nd.querySelector(".src em").textContent = ilus ? "Ilustrasi" : v.real ? "Nyata" : "Simulasi";
       if (v.text !== undefined) { el.textContent = v.text; continue; }
       const before = shown[k];
       if (before !== undefined && before !== v.v && animate) bump(nd);

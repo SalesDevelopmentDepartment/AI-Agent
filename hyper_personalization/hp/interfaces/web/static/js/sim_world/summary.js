@@ -36,11 +36,11 @@ export async function render(root, ctx) {
   const series = w.projection?.adoption ? { main: bandFor(ctx.scenarios, ctx.scenario).main } : bandFor(ctx.scenarios, ctx.scenario);
   root.innerHTML = `
     <div class="rk-stats">
+      ${stat("Tambahan sales", esc(rpShort(t.inc_sales_rp)), "Belanja yang terjadi karena penawaran", "lead")}
       ${stat("Margin bersih", esc(rpShort(t.true_net_rp)), "Setelah diskon, poin, dan kanal", t.true_net_rp < 0 ? "neg" : "lead")}
       ${stat("Biaya", esc(rpShort(t.cost_rp)), "Dikurangi dana supplier")}
       ${stat("Return per Rp1 biaya", rpc === null ? "—" : "Rp" + num(rpc, 2))}
-      ${stat("Member", num(t.members), `${num(t.vouchers)} penawaran`)}
-      ${stat("Opt-out", num(t.opted_out), t.members ? `${pct(t.opted_out / t.members, 2)} dari member` : "")}
+      ${stat("Member", num(t.members), `${num(t.vouchers)} penawaran · ${num(t.opted_out)} opt-out`)}
     </div>
     <div class="rk-grid rk-main mt">
       ${card("Margin bersih kumulatif", cumulative(series, { mainLabel: "Mesin", bandLabel: "Pesimis – optimis", label: "Margin bersih kumulatif", split: w.projection?.data_end }), { sub: `s.d. ${esc(fmtDate(last.date))}` })}

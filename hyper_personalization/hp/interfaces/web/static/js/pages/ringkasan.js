@@ -18,15 +18,22 @@ function setPresent(on) {
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => null);
 }
 
+export const illustrative = (world) => world && world.label === "ILUSTRASI";
+const tabsFor = (world) => SUMMARY.filter(([k]) => !(illustrative(world) && k === "akurasi"));
+
 export function subtitle(world) {
   const pr = world.projection;
+  if (illustrative(world)) {
+    return [pr ? `Data member nyata s.d. ${esc(fmtDate(pr.data_end))}` : "", "respons member memakai asumsi terbuka", "bukan hasil run mesin"]
+      .filter(Boolean).join(" · ");
+  }
   return [`Transaksi nyata${pr ? ` s.d. ${esc(fmtDate(pr.data_end))}` : ""}`, pr ? `proyeksi s.d. ${esc(fmtDate(pr.until))}` : "",
     pr && pr.adoption ? `member App ${pr.adoption.factor}×` : "", "respons member disimulasikan"].filter(Boolean).join(" · ");
 }
 
 export async function render(root, ctx) {
   clearTimeout(timer);
-  const key = PAGES[ctx.parts[1]] ? ctx.parts[1] : "uang";
+  let key = PAGES[ctx.parts[1]] ? ctx.parts[1] : "uang";
   const label = (SUMMARY.find((s) => s[0] === key) || [key, key])[1];
   ctx.setCrumbs(["Member Hub", "Ringkasan", label]);
   document.body.classList.toggle("present", presenting());
@@ -42,8 +49,10 @@ export async function render(root, ctx) {
     root.innerHTML = `<div class="card" style="max-width:640px"><div class="card-h"><h3>Belum ada data simulasi</h3></div><pre class="small">uv run hp sim-world-build</pre></div>`;
     return;
   }
-  const tabs = SUMMARY.map(([k, l]) => `<a href="#/ringkasan/${k}" class="${k === key ? "on" : ""}" ${k === key ? 'aria-current="page"' : ""}>${esc(l)}</a>`).join("");
-  root.innerHTML = `<div class="rk"><header class="rk-head"><div><span class="rk-tag"><i></i>Simulasi · ${esc(sim.world.scenario_label || sim.scenario)}</span>
+  const shown = tabsFor(sim.world);
+  if (!shown.some(([k]) => k === key)) key = "uang";
+  const tabs = shown.map(([k, l]) => `<a href="#/ringkasan/${k}" class="${k === key ? "on" : ""}" ${k === key ? 'aria-current="page"' : ""}>${esc(l)}</a>`).join("");
+  root.innerHTML = `<div class="rk"><header class="rk-head"><div><span class="rk-tag ${illustrative(sim.world) ? "ilus" : ""}"><i></i>${illustrative(sim.world) ? "Ilustrasi" : "Simulasi"} · ${esc(sim.world.scenario_label || sim.scenario)}</span>
       <h1>Ringkasan simulasi</h1><p>${subtitle(sim.world)}</p></div>
       <button class="rk-present" id="present" type="button">${icon("screen")}${presenting() ? "Keluar presentasi" : "Mode presentasi"}</button></header>
     <nav class="rk-tabs" aria-label="Bagian ringkasan">${tabs}</nav>
@@ -59,7 +68,7 @@ export async function render(root, ctx) {
     page.innerHTML = errorBox(e);
   }
   if (presenting()) {
-    const keys = SUMMARY.map((s) => s[0]);
+    const keys = shown.map((s) => s[0]);
     const next = keys[(keys.indexOf(key) + 1) % keys.length];
     timer = setTimeout(() => { if (location.hash.startsWith("#/ringkasan")) ctx.go(`#/ringkasan/${next}`); }, PAGES[key][1] * 1000);
   }

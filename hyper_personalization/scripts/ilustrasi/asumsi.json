@@ -1,0 +1,49 @@
+{
+  "catatan": "Semua angka di file ini adalah ASUMSI ilustrasi. Data dasar nyata ada di baseline.json. Ubah angka di sini lalu jalankan ulang build.py.",
+  "mulai": "2026-12-02",
+  "minggu": 52,
+  "seed": 20261210,
+  "skenario": [
+    {"name": "s1_member_saat_ini", "label": "Member saat ini", "faktor_member": 1.0},
+    {"name": "s2_member_minimum", "label": "Member minimum untuk WBK", "buka_mesin": "WBK"},
+    {"name": "s3_member_lebih_banyak", "label": "Member lebih banyak", "buka_mesin": "AVR"}
+  ],
+  "pembulatan_member": 10000,
+  "batas_tambah_member": 10,
+  "umum": {
+    "gagal_terkirim": 0.05,
+    "dilihat_app": 0.52,
+    "dilihat_kasir": 0.25,
+    "pakai_bila_memang_belanja": 0.6,
+    "porsi_hanya_dimajukan": 0.15,
+    "opt_out_per_penawaran": 0.003,
+    "holdout_produksi": 0.1,
+    "porsi_uji_diberi_voucher": 0.5,
+    "minggu_ke_evaluasi_1": 10,
+    "minggu_ke_keputusan": 20,
+    "respons_konservatif": 0.5,
+    "respons_optimis": 2.0
+  },
+  "mesin": {
+    "PRM": {"nama": "Promosi personal", "kelompok": "active", "mulai_minggu": 0, "porsi_target": 0.2, "siklus_hari": 14,
+            "nilai_lingkup_rp": 60000, "peluang_memang_beli": 0.45, "tambahan_beli": 0.05, "porsi_kunjungan_baru": 0.25, "pengali_lanjutan": 1.0,
+            "kategori": ["011-DAIRY PRODUCT", "023-FRUIT", "005-STAPLE FOOD", "022-VEGETABLE", "002-BISCUIT&SNACKS"],
+            "cara": "Voucher 1 SKU favorit yang sudah waktunya dibeli lagi"},
+    "CMP": {"nama": "Produk baru", "kelompok": "active", "mulai_minggu": 1, "porsi_target": 0.3, "siklus_hari": 14,
+            "nilai_lingkup_rp": 45000, "peluang_memang_beli": 0.08, "tambahan_beli": 0.04, "porsi_kunjungan_baru": 0.25, "pengali_lanjutan": 1.3,
+            "kategori": ["080-BAKERS CORNER", "004-BREAKFAST", "009-ALCOHOL FREE", "021-SEAFOOD", "016-BEEF"],
+            "cara": "Voucher 1 SKU dari kategori yang belum pernah dibeli, pelengkap belanja rutin"},
+    "WBK": {"nama": "Win-back", "kelompok": "lapsed", "mulai_minggu": 2, "porsi_target": 0.3, "siklus_hari": 28,
+            "nilai_lingkup_rp": null, "peluang_memang_beli": 0.2, "tambahan_beli": 0.07, "porsi_kunjungan_baru": 0.0, "pengali_lanjutan": 2.0,
+            "kategori": ["semua kategori"],
+            "cara": "Voucher belanja untuk member yang mulai menjauh"},
+    "AVR": {"nama": "Pemulihan stok", "kelompok": "active", "mulai_minggu": 3, "porsi_target": 0.5, "siklus_hari": 14,
+            "nilai_lingkup_rp": 50000, "peluang_memang_beli": 0.3, "tambahan_beli": 0.06, "porsi_kunjungan_baru": 0.25, "pengali_lanjutan": 1.0,
+            "kategori": ["015-POULTRY", "011-DAIRY PRODUCT", "022-VEGETABLE"],
+            "cara": "Voucher pengganti saat SKU favorit sedang kosong"},
+    "BND": {"nama": "Bundle", "kelompok": "active", "catatan_tertahan": "Efek per member kecil; terbuka bila member cukup banyak"},
+    "LOY": {"nama": "Poin loyalty", "kelompok": "active", "catatan_tertahan": "Efek terlalu kecil dibanding variasi belanja; perlu rancangan uji baru, bukan tambah member"},
+    "SUP": {"nama": "Promo supplier", "kelompok": "active", "catatan_tertahan": "Menunggu data promo supplier dengan daftar SKU dan porsi pendanaan"}
+  },
+  "promo_massal": {"diskon_pct": 10, "peluang_memang_belanja": 0.6, "tambahan_beli": 0.02, "gelombang_per_tahun": 12}
+}
