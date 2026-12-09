@@ -13,14 +13,15 @@ export async function renderHome(root, ctx) {
     const live = p.engines.filter((e) => e.live && !(p.retired || ["discovery", "replenishment"]).includes(e.id));
     const prm = live.find((e) => e.id === "promotion")?.runtime;
     const now = p.phases.find((ph) => ph.state === "now");
-    root.innerHTML = `
+    root.innerHTML = `<div class="hm">
       ${homeTop(p)}
-      <div class="row cols-2 mt2 hm-pair">${coverage(p)}${activityCard(p)}</div>
+      <section class="hm-sec"><div class="hm-sh"><h2>Progres program</h2></div>
+        <div class="hm-pair">${coverage(p)}${activityCard(p)}</div></section>
       ${p.catalog_error ? `<div class="err mt2">Katalog gagal dimuat ulang: ${esc(p.catalog_error)}</div>` : ""}
-      <div class="card mt2"><div class="card-h"><h3>Roadmap</h3>
-        <span class="sub">Tahap ${now ? now.no : "—"} · ${now ? esc(now.name) : ""}</span></div>${roadmap(p, filter)}</div>
-      <div class="map-h mt2"><div><h3>Peta modul ${docButton("program", "Program Hyper-Personalization PEPITO", "Dokumentasi")}</h3></div>${filters(p, filter)}</div>
-      <div class="layers">${layerMap(p, filter)}</div>`;
+      <section class="hm-sec"><div class="hm-sh"><h2>Roadmap</h2>
+        <span class="hm-note">Tahap ${now ? now.no : "—"} · ${now ? esc(now.name) : ""}</span></div>${roadmap(p, filter)}</section>
+      <section class="hm-sec"><div class="hm-sh map-h"><h2>Peta modul ${docButton("program", "Program Hyper-Personalization PEPITO", "Dokumentasi")}</h2>${filters(p, filter)}</div>
+        <div class="layers">${layerMap(p, filter)}</div></section></div>`;
     root.querySelectorAll(".ecard, .mtile").forEach((c) => {
       c.addEventListener("click", () => ctx.go(`#/engine/${c.dataset.id}`));
       c.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ctx.go(`#/engine/${c.dataset.id}`); });

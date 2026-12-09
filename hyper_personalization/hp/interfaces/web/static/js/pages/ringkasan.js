@@ -2,6 +2,7 @@ import { esc, fmtDate } from "../core/dom.js";
 import { errorBox, loader } from "../core/ui.js";
 import { REAL } from "../core/source.js";
 import { SUMMARY } from "../sidebar.js";
+import { icon } from "../core/icons.js";
 
 const PAGES = { uang: [() => import("../sim_world/summary.js"), 30], timeline: [() => import("../sim_world/replay.js"), 60],
   akurasi: [() => import("../sim_world/proof.js"), 30], skenario: [() => import("../sim_world/scenarios.js"), 25],
@@ -41,9 +42,12 @@ export async function render(root, ctx) {
     root.innerHTML = `<div class="card" style="max-width:640px"><div class="card-h"><h3>Belum ada data simulasi</h3></div><pre class="small">uv run hp sim-world-build</pre></div>`;
     return;
   }
-  root.innerHTML = `<div class="engine-head"><div class="tile">SIM</div><div><h1>Ringkasan</h1><p>${subtitle(sim.world)}</p></div>
-      <div class="right"><button class="btn ghost" id="present">${presenting() ? "Keluar mode presentasi" : "Mode presentasi"}</button></div></div>
-    <div id="page"></div>`;
+  const tabs = SUMMARY.map(([k, l]) => `<a href="#/ringkasan/${k}" class="${k === key ? "on" : ""}" ${k === key ? 'aria-current="page"' : ""}>${esc(l)}</a>`).join("");
+  root.innerHTML = `<div class="rk"><header class="rk-head"><div><span class="rk-tag"><i></i>Simulasi · ${esc(sim.world.scenario_label || sim.scenario)}</span>
+      <h1>Ringkasan simulasi</h1><p>${subtitle(sim.world)}</p></div>
+      <button class="rk-present" id="present" type="button">${icon("screen")}${presenting() ? "Keluar presentasi" : "Mode presentasi"}</button></header>
+    <nav class="rk-tabs" aria-label="Bagian ringkasan">${tabs}</nav>
+    <div id="page" class="rk-page"></div></div>`;
   root.querySelector("#present").onclick = () => { setPresent(!presenting()); render(root, ctx); };
   const page = root.querySelector("#page");
   page.innerHTML = loader("Memuat");
