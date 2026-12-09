@@ -1,0 +1,128 @@
+import { IN } from "./common.js";
+
+const LOG = { icon: "history", name: "Log keputusan", note: "per siklus" };
+
+export const REST_D = {
+  experiment: {
+    decides: "Apakah sebuah program terbukti menambah nilai: diteruskan, dirancang ulang, atau dihentikan.",
+    cadence: "Setiap eksperimen", outcome: "Validitas keputusan statistik",
+    inputs: [{ icon: "users", name: "Member layak" }, { icon: "spark", name: "Kovariat pra-perlakuan" }, IN.sales],
+    steps: [
+      { kind: "rule", title: "Rancang", what: "Ukuran sampel dihitung dari efek minimum yang ingin dideteksi, sebelum hasil apa pun terlihat.", rules: ["Daya uji 80%, alpha 5%", "Jendela Ramadan dikecualikan"], example: "Butuh 1.400 member untuk efek 3%." },
+      { kind: "random", title: "Acak berstrata", what: "Member diundi per strata segmen dengan HMAC, sehingga kelompok seimbang dan bisa diaudit.", rules: ["Unit: rumah tangga"], example: "Strata Setia: 50% diberi, 50% pembanding." },
+      { kind: "model", title: "Estimasi CUPED", what: "Belanja sebelum eksperimen dipakai untuk mengurangi noise, sehingga efek terdeteksi lebih cepat.", rules: ["Per strata", "ITT: semua yang diundi dihitung"], example: "Varians turun 38%." },
+      { kind: "gate", title: "Dua tahap O'Brien-Fleming", what: "Interim dan akhir dengan batas yang ketat di awal, agar tidak terburu-buru menyimpulkan.", rules: ["Gatekeeping", "Aturan keputusan terkunci"], example: "Interim: belum melewati batas, lanjut." },
+      { kind: "output", title: "Keputusan", what: "Scale, redesign, atau stop, dengan proyeksi uang setahun.", rules: ["STOP_IMMATERIAL bila proyeksi hati-hati di bawah batas materialitas"], example: "SCALE_UP_CONTROLLED." },
+    ],
+    outputs: [{ icon: "scale", name: "Efek & interval" }, { icon: "flag", name: "Scale / redesign / stop" }],
+    sleeps: ["Daya uji tidak cukup: maksimal 1 kali percobaan ulang"],
+  },
+  governance: {
+    decides: "Batas yang tidak boleh dilewati mesin, ditetapkan manajemen, dan catatan setiap perubahan serta keputusan.",
+    cadence: "Setiap siklus", outcome: "Pelanggaran governance (target nol)",
+    inputs: [{ icon: "sliders", name: "config/governance.json" }, LOG],
+    steps: [
+      { kind: "rule", title: "Tetapkan batas", what: "Diskon yang diizinkan, margin minimum, batas kontak, holdout, dan lainnya ditetapkan sekali.", rules: ["Diskon 5/10/15%", "Margin setelah diskon ≥ 5%", "Maksimal 2 unit per voucher"], example: "Batas aktif sejak 1 Des." },
+      { kind: "gate", title: "Ubah dengan alasan", what: "Setiap perubahan batas wajib disertai alasan dan tercatat.", rules: ["Riwayat perubahan di UI"], example: "Margin minimum 5% → 6%, alasan: biaya logistik." },
+      { kind: "rule", title: "Mesin di dalam batas", what: "Mesin mengambil keputusan sendiri, tapi selalu di dalam batas.", rules: ["Tanpa tombol persetujuan per keputusan"], example: "Diskon 20% tidak pernah dipilih." },
+      { kind: "output", title: "Audit trail", what: "Setiap keputusan dan alasannya tersimpan.", rules: ["engine_state dan decision log"], example: "Log siklus 8 Des." },
+    ],
+    outputs: [{ icon: "history", name: "Riwayat perubahan batas" }, LOG],
+    sleeps: [],
+  },
+  holdout: {
+    decides: "Siapa yang tidak pernah menerima penawaran personal, sebagai pembanding jangka panjang semua kebijakan.",
+    cadence: "Undian sekali, evaluasi tiap 28 hari", outcome: "Nilai produksi dibanding holdout",
+    inputs: [{ icon: "users", name: "Populasi member" }, IN.sales],
+    steps: [
+      { kind: "random", title: "Satu undian global", what: "Setiap member diundi sekali untuk semua kebijakan.", rules: ["10% populasi", "Dicatat setiap rollout"], example: "Member ini: bukan holdout." },
+      { kind: "gate", title: "Keluarkan dari offer", what: "Member holdout dikeluarkan dari semua eksperimen dan rollout.", rules: [], example: "602 member holdout tidak pernah diberi voucher." },
+      { kind: "model", title: "Evaluasi berkala", what: "Kontribusi total, kontribusi kategori, dan pembelian harga penuh dibandingkan.", rules: ["Setiap 28 hari"], example: "Produksi +3,1% kontribusi vs holdout." },
+      { kind: "gate", title: "Menunggu diskon?", what: "Bila member mulai menunda belanja demi voucher, atau kebijakan terbukti negatif, kebijakan dihentikan otomatis.", rules: [], example: "Tidak terdeteksi.", stop: "Kebijakan produksi dihentikan dan tercatat di registry." },
+      { kind: "output", title: "Nilai kumulatif", what: "Diteruskan ke EXE untuk ringkasan manajemen.", rules: [], example: "Nilai kumulatif semua kebijakan." },
+    ],
+    outputs: [{ icon: "scale", name: "Efek kumulatif" }, { icon: "alert", name: "Indikator menunggu diskon" }],
+    sleeps: [],
+  },
+  exposure: {
+    decides: "Apakah voucher benar-benar sampai, dilihat, dan ditukar, dan apakah hasil eksperimen masih bisa ditafsirkan.",
+    cadence: "Harian", outcome: "Tingkat terkirim, dilihat, ditukar",
+    inputs: [{ icon: "db", name: "Log sinkron voucher", note: "DBWH" }, { icon: "store", name: "Penukaran POS" }, { icon: "phone", name: "Event viewed App" }],
+    steps: [
+      { kind: "data", title: "Baca exposure", what: "Terkirim dari log sinkron loyalty, ditukar dari penjualan dengan promo_id eksperimen.", rules: ["config/activation.json"], example: "1.784 ditetapkan, 1.702 terkirim." },
+      { kind: "data", title: "Susun funnel", what: "Ditetapkan → terkirim → dilihat → ditukar, per cohort dan kelompok.", rules: [], example: "Dilihat 65%, ditukar 18%." },
+      { kind: "gate", title: "Delivery cukup?", what: "Bila terlalu banyak gagal kirim, eksperimen tidak bisa ditafsirkan.", rules: ["Gagal kirim maksimal 20%", "Minimal 30 voucher dikenal"], example: "Gagal 4,6%. Lolos.", stop: "Eksperimen ditandai tidak dapat ditafsirkan; App team mengirim ulang." },
+      { kind: "gate", title: "Kontaminasi pembanding", what: "Pembanding yang ikut menukar voucher eksperimen dideteksi.", rules: [], example: "Tidak ada kontaminasi." },
+      { kind: "output", title: "Funnel & peringatan", what: "Langkah tanpa sumber data dilaporkan tidak terpantau, bukan dianggap aman.", rules: [], example: "Funnel di tab Pemantauan." },
+    ],
+    outputs: [{ icon: "gauge", name: "Funnel exposure" }, { icon: "alert", name: "Peringatan delivery" }],
+    sleeps: [],
+  },
+  guardrail: {
+    decides: "Kapan program dihentikan sementara karena merugikan: stok habis, opt-out, keluhan, atau kontak berlebih.",
+    cadence: "Harian selama eksperimen dan rollout", outcome: "Pelanggaran guardrail",
+    inputs: [IN.stock, { icon: "alert", name: "Opt-out & keluhan" }, IN.contact],
+    steps: [
+      { kind: "data", title: "Pantau harian", what: "Stok SKU uji, opt-out, keluhan, dan ledger kontak dibaca setiap hari.", rules: [], example: "Hari ke-5 eksperimen roti." },
+      { kind: "gate", title: "Stockout SKU uji", what: "Kenaikan stok kosong dibanding baseline 28 hari dan toko lain.", rules: ["Batas +5 poin", "Uji satu sisi 95%"], example: "Toko 003 +2 poin. Aman.", stop: "Toko diblokir dari rollout sampai stok pulih." },
+      { kind: "gate", title: "Opt-out & keluhan", what: "Penerima dibandingkan dengan pembanding.", rules: ["Opt-out maksimal +1 poin", "Keluhan maksimal +0,5 poin"], example: "Selisih opt-out 0,2 poin. Aman.", stop: "SUSPEND_GUARDRAIL: program dihentikan sementara." },
+      { kind: "gate", title: "Batas kontak", what: "Ledger kontak dicek setiap siklus.", rules: ["Maksimal 2 per 28 hari"], example: "Tidak ada pelanggaran.", stop: "Tercatat sebagai CONTACT_CAP_BREACH." },
+      { kind: "output", title: "Status guardrail", what: "Guardrail tanpa data dilaporkan tidak terpantau, bukan aman.", rules: [], example: "Semua hijau." },
+    ],
+    outputs: [{ icon: "gauge", name: "Status harian" }, { icon: "lock", name: "Suspend otomatis" }],
+    sleeps: [],
+  },
+  fairness: {
+    decides: "Apakah manfaat program tersebar adil antarwilayah, format toko, masa member, dan kelompok belanja.",
+    cadence: "Setiap peluncuran dan evaluasi", outcome: "Kesenjangan manfaat antarkelompok",
+    inputs: [{ icon: "users", name: "Penerima offer per kelompok" }, { icon: "sliders", name: "Kedalaman diskon" }],
+    steps: [
+      { kind: "data", title: "Agregasi", what: "Porsi penerima dibanding populasi layak per kelompok.", rules: ["Region, format toko, masa member, kuartil belanja"], example: "Bali Selatan 31%, Bali Utara 27%." },
+      { kind: "gate", title: "Aturan 80%", what: "Porsi kelompok terendah minimal 80% dari tertinggi, diuji signifikansinya.", rules: ["Kelompok minimal 100 member"], example: "27/31 = 87%. Lolos.", stop: "Peringatan untuk pemilik governance." },
+      { kind: "gate", title: "Diskon seragam", what: "Kedalaman diskon diperiksa seragam; harga dasar tidak dipersonalisasi.", rules: [], example: "Seragam." },
+      { kind: "model", title: "Dampak per kelompok", what: "Dampak bersih offer per kelompok dengan uji heterogenitas.", rules: [], example: "Tidak ada kelompok yang dirugikan." },
+      { kind: "output", title: "Laporan fairness", what: "Coverage dilaporkan terpisah dari fairness.", rules: [], example: "Tabel di tab Pemantauan." },
+    ],
+    outputs: [{ icon: "scale", name: "Laporan fairness" }, { icon: "alert", name: "Peringatan ketimpangan" }],
+    sleeps: [],
+  },
+  privacy: {
+    decides: "Data apa yang boleh dipakai untuk tujuan apa, dan memastikan identitas member tidak pernah terbuka.",
+    cadence: "Setiap keputusan", outcome: "Insiden privasi (target nol)",
+    inputs: [{ icon: "lock", name: "Consent per tujuan" }, { icon: "sliders", name: "Kebijakan akses" }],
+    steps: [
+      { kind: "gate", title: "Minimalkan", what: "Hanya data yang perlu untuk keputusan yang diambil.", rules: [], example: "Alamat tidak pernah dibaca mesin." },
+      { kind: "gate", title: "Saring consent", what: "Aktivasi app diterima sebagai consent penawaran; member yang menolak tetap dikecualikan.", rules: ["Sesuai UU PDP"], example: "Member menolak → tidak pernah ditarget." },
+      { kind: "rule", title: "Pseudonim", what: "Semua keluaran memakai pseudonim HMAC.", rules: ["Kunci tidak pernah berubah", "LLM tidak menerima ID member"], example: "M-3F2A1C." },
+      { kind: "output", title: "Akses terbatas", what: "UI hanya menampilkan agregat.", rules: [], example: "Tanpa nama dan nomor HP." },
+    ],
+    outputs: [{ icon: "lock", name: "Data terpseudonimisasi" }, { icon: "users", name: "Filter consent" }],
+    sleeps: [],
+  },
+  mlops: {
+    decides: "Versi kebijakan dan model yang sedang berjalan, dokumentasinya, dan peringatan bila data mulai bergeser.",
+    cadence: "Setiap rollout", outcome: "Drift terdeteksi sebelum berdampak",
+    inputs: [{ icon: "layers", name: "Versi kode & konfigurasi" }, { icon: "spark", name: "Distribusi fitur & skor" }],
+    steps: [
+      { kind: "rule", title: "Versi berbasis hash", what: "Setiap kebijakan diberi versi dari hash kode, konfigurasi, governance, dan snapshot data.", rules: ["Registry dengan rollback"], example: "PRM v4 · a91c3e." },
+      { kind: "output", title: "Model card", what: "Dibuat otomatis saat peluncuran dan diperbarui saat keputusan.", rules: ["Tujuan, data, batasan"], example: "Model card PRM v4." },
+      { kind: "gate", title: "Drift PSI", what: "Distribusi fitur dan skor dibandingkan antarsiklus.", rules: ["PSI ≥ 0,1: waspada", "PSI ≥ 0,25: alert"], example: "PSI 0,06. Aman.", stop: "Alert ke tim data." },
+      { kind: "output", title: "Registry", what: "Registry, model card, dan drift tampil di Pemantauan.", rules: [], example: "Riwayat versi." },
+    ],
+    outputs: [{ icon: "brief", name: "Model card" }, { icon: "alert", name: "Peringatan drift" }],
+    sleeps: [],
+  },
+  operations: {
+    decides: "Apakah run harian berjalan aman, dan kapan mesin harus menahan diri karena data bermasalah.",
+    cadence: "Harian", outcome: "Siklus sukses tanpa intervensi",
+    inputs: [{ icon: "clock", name: "Jadwal harian" }, { icon: "db", name: "Status sumber data" }],
+    steps: [
+      { kind: "data", title: "Sinkron & refresh", what: "Run harian: sinkron member, refresh tabel mesin, lalu langkah mesin.", rules: ["Dikunci agar tidak berjalan ganda", "Mesin tidak dijalankan dua kali untuk tanggal sama"], example: "Run 8 Des 05.30." },
+      { kind: "gate", title: "Data lengkap?", what: "Data terlambat atau hari terakhir tidak lengkap menahan peluncuran, evaluasi, dan rollout.", rules: ["Mesin melanjutkan otomatis saat data lengkap"], example: "Data 7 Des lengkap. Lanjut.", stop: "Fallback tanpa aksi, alert sekali per kejadian." },
+      { kind: "gate", title: "Sumber kosong?", what: "Bila sumber terbaca kosong, refresh dibatalkan sebelum tabel mesin dikosongkan.", rules: [], example: "Sumber normal." },
+      { kind: "output", title: "Cadangan & alert", what: "Status mesin dicadangkan ke PostgreSQL, ringkasan harian dikirim.", rules: ["Webhook chat, email SMTP internal, outbox"], example: "Ringkasan harian terkirim." },
+    ],
+    outputs: [{ icon: "history", name: "Run log" }, { icon: "alert", name: "Alert ke tim data" }],
+    sleeps: [],
+  },
+};

@@ -41,7 +41,10 @@ export async function render(root, ctx) {
   const box = root.querySelector("#page");
   box.innerHTML = loader("Memuat");
   try {
-    if (sim) {
+    if (page === "cara") {
+      const mod = await import("../flow/page.js");
+      mod.renderHow(box, meta, ctx.platform.engines);
+    } else if (sim) {
       const mod = await import("../sim_world/engine_page.js");
       await mod.render(box, { ...ctx, meta, page, world: sim.world, store: sim.store });
     } else if (supports(meta, page)) {

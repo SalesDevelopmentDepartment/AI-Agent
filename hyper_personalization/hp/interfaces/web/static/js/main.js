@@ -86,6 +86,12 @@ async function route() {
       const ctx = { ...base, source: source(), sim };
       const mod = parts[0] === "ringkasan" ? await import("./pages/ringkasan.js") : await import("./pages/mesin.js");
       await mod.render(content, ctx);
+    } else if (parts[0] === "orkestrasi") {
+      const mod = await import("./pages/orkestrasi.js");
+      await mod.render(content, base);
+    } else if (parts[0] === "hub") {
+      const mod = await import("./pages/hub.js");
+      await mod.render(content, base);
     } else if (parts[0] === "platform") {
       const key = { simulasi: "governance", assurance: "pemantauan" }[parts[1]] || parts[1];
       const item = PLATFORM.find((p) => p[0] === key) || PLATFORM[0];

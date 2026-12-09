@@ -1,7 +1,7 @@
 import { api, esc } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { card, pill } from "../core/ui.js";
-import { flowDiagram } from "../core/charts.js";
+import { bindHow, howSection } from "../flow/page.js";
 import { progressCard } from "../team.js";
 import { bindDocs, docButton } from "../core/modal.js";
 import { biaBacktest, contact, events, opsRuns, fairness, fairnessBenefit, freshness, funnel, guardrail, guardStatus, portfolio, production, registry } from "./promotion/assurance_parts.js";
@@ -41,8 +41,6 @@ const NOTE = {
   deferred: "Sesuai kesepakatan, modul ini sengaja ditunda. Ia baru dibangun ketika pemicunya terpenuhi dan terbukti mengalahkan baseline yang lebih sederhana.",
 };
 
-const STEP_TONE = { built: "pos", partial: "warn", planned: "idle", deferred: "idle" };
-
 export async function render(root, ctx) {
   const m = ctx.meta;
   const all = ctx.platform.engines;
@@ -55,22 +53,15 @@ export async function render(root, ctx) {
   const links = (ids) => ids.length ? `<div class="mlinks">${ids.map((id) => byId[id]).filter(Boolean).map((e) =>
     `<a href="#/engine/${e.id}" class="mlink st-${e.status}"><span class="code">${esc(e.code)}</span>${esc(e.name)}</a>`).join("")}</div>` : `<p class="muted small" style="margin:0">Tidak ada</p>`;
   const usedBy = all.filter((e) => e.deps.includes(m.id)).map((e) => e.id);
-  const progress = [
-    m.built.length ? card("Sudah dibangun", list(m.built, "check"), { cls: "st-box built" }) : "",
-    m.pending.length ? card("Yang tersisa", list(m.pending, "clock"), { cls: "st-box pending" }) : "",
-    (m.blocked || []).length ? card("Menunggu pihak luar", list(m.blocked, "lock"), { cls: "st-box trigger" }) : "",
-    m.trigger ? card("Pemicu untuk mulai", `<p style="margin:0">${esc(m.trigger)}</p>`, { cls: "st-box trigger" }) : "",
-  ].filter(Boolean);
   root.innerHTML = `
     <div class="engine-head"><div class="tile ${m.status === "planned" || m.status === "deferred" ? "off" : ""}">${esc(m.code)}</div>
       <div><h1>${esc(m.name)}</h1><p>${esc(m.summary)}</p></div>
       <div class="right"><span class="pill plain idle">${esc(m.phase)}</span>${pill(m.status)}${docButton(`module/${m.id}`, `${m.code} · ${m.name}`)}</div></div>
     <div class="hero"><div class="eyebrow">${esc(layer ? layer.name : "")} · pertanyaan bisnis yang dijawab</div><h2>${esc(m.question)}</h2>
       <p>Ukuran keberhasilan: <b>${esc(m.metric)}</b>. Kanal atau pemakai: <b>${esc(m.channel)}</b>.</p></div>
-    <div class="card mt2"><div class="card-h"><h3>Alur kerja</h3><span class="sub">${esc(m.phase)}${phase ? " · " + esc(phase.name) : ""}</span></div>
-      ${flowDiagram(m.flow.map((f) => ({ name: f.name, desc: esc(f.desc), tone: STEP_TONE[m.status] || "idle" })), { planned: true })}</div>
-    <div class="row cols-2 mt">${card("Data yang dibutuhkan", list(m.inputs, "db"))}${card("Keluaran", list(m.outputs, "send"))}</div>
-    ${progress.length ? `<div class="row mt prog">${progress.join("")}</div>` : ""}
+    ${m.layer === "orchestration" ? `<a class="ox-cta mt2" href="#/orkestrasi"><span>${icon("layers")}</span><div><b>Lihat bagaimana keputusan diambil</b><small>Lab interaktif: ubah kondisi member dan ikuti setiap gerbang orkestrasi.</small></div>${icon("chevron")}</a>` : ""}
+    <div class="mt2">${howSection(m, all)}</div>
+    ${m.trigger ? `<div class="mt">${card("Pemicu untuk mulai", `<p style="margin:0">${esc(m.trigger)}</p>`, { cls: "st-box trigger" })}</div>` : ""}
     ${LIVE[m.id] ? `<div class="mt" id="live"></div>` : ""}
     ${progressCard(m)}
     <div class="row cols-2 mt">
@@ -80,5 +71,6 @@ export async function render(root, ctx) {
       ${card("Dasar", list(m.source, "brief"), { help: "Bagian dokumen strategi dan kesepakatan diskusi yang menjadi dasar modul ini." })}
       ${card("Status pengembangan", `<p class="muted" style="margin:0">${NOTE[m.status] || ""}</p>${phase ? `<div class="formula mt" style="white-space:normal;font-family:var(--font)"><em>Tahap ${phase.no} selesai jika:</em> ${esc(phase.exit)}</div>` : ""}`)}</div>`;
   bindDocs(root);
+  bindHow(root, m);
   if (LIVE[m.id]) liveCard(root, m.id);
 }
