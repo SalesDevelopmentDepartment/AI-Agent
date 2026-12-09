@@ -101,5 +101,7 @@ def test_planner_is_registered_and_engine_launches(world, tmp_path):
     assert "anchor_sku" in mp and (mp["anchor_sku"] != mp["sku"]).all()
     pay = pd.read_csv(run / "app_team__offer_payload_RESTRICTED.csv", dtype=str)
     assert "anchor_sku" in pay and (pay["source"] == recovery.SOURCE).all()
-    tiny = DecisionEngine(FileEngineStorage(tmp_path / "tiny"), copy.deepcopy(CFG), gov, b"av-test")
+    app_only = copy.deepcopy(CFG)
+    app_only["eligibility"]["require_app_active"] = True
+    tiny = DecisionEngine(FileEngineStorage(tmp_path / "tiny"), app_only, gov, b"av-test")
     assert tiny.step(ds, lines, info, T0)["action"] == "NO_GO"

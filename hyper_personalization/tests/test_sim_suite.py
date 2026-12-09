@@ -36,6 +36,23 @@ def test_stock_follows_the_simulated_day():
     assert stock_days.for_day({k: v for k, v in ds.items() if k != stock_days.HISTORY}, "2026-03-02", None) is not None
 
 
+def test_projected_days_carry_the_latest_real_stock_forward():
+    hist = pd.DataFrame({"store_id": ["S1", "S1"], "sku": ["A", "C"], "date": pd.to_datetime(["2026-03-02", "2026-03-09"])})
+    ds = {"store_sku": pd.DataFrame({"store_id": ["S1", "S1"], "sku": ["A", "B"]}),
+          "stockout": pd.DataFrame({"store_id": ["S1"], "sku": ["B"]}), "stock_date": pd.Timestamp("2026-12-08"),
+          stock_days.HISTORY: hist}
+    pairs = stock_days.ranged(ds)
+    future = stock_days.for_day(ds, "2027-01-05", pairs)
+    assert future["stock_date"] == pd.Timestamp("2027-01-05")
+    assert future["stock_source_date"] == pd.Timestamp("2026-12-08")
+    assert future["stockout"]["sku"].tolist() == ["B"] and sorted(future["store_sku"]["sku"]) == ["A", "C"]
+    loaded_only = {k: v for k, v in ds.items() if k not in ("stockout", "stock_date")}
+    after_hist = stock_days.for_day(loaded_only, "2026-04-06", stock_days.ranged(loaded_only))
+    assert after_hist["stock_source_date"] == pd.Timestamp("2026-03-09") and after_hist["stockout"]["sku"].tolist() == ["C"]
+    empty = {**loaded_only, stock_days.HISTORY: hist.iloc[0:0]}
+    assert "stockout" not in stock_days.for_day(empty, "2027-01-05", stock_days.ranged(empty))
+
+
 def _summary(**kw):
     s = {"finished": True, "engines": [{"code": "PRM"}], "launches": 2, "scale_up": 0, "suspended": 0,
          "guard_events": 0, "wake": {"nbo_active": False, "nbo_reason": "x", "nbo_value": None, "avr_cycles": 3,

@@ -34,6 +34,9 @@
     "replenishment",
     "discovery"
   ],
+  "member_population": {
+    "non_app_permille": 1000
+  },
   "prm_ml": {
     "enabled": true,
     "horizon_days": 14,
@@ -147,6 +150,11 @@
         "window_days": 28
       },
       "in_app_offer": {
+        "cost_rp": 0,
+        "max_per_window": null,
+        "window_days": 28
+      },
+      "pos_voucher": {
         "cost_rp": 0,
         "max_per_window": null,
         "window_days": 28

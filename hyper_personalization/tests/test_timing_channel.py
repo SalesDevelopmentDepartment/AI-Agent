@@ -48,6 +48,18 @@ def test_schedule_splits_arms_and_keeps_send_date_inside_validity():
     assert "Waktu & kanal" in tch.summary_line(out)
 
 
+def test_members_without_app_get_a_till_voucher():
+    ids = ["p", "i", "n"]
+    pay = pd.DataFrame({"account_id": ids, "voucher_id": ["V1", "V2", "V3"],
+                        "valid_from": "2026-06-01", "valid_to": "2026-06-14", "channel": "in_app_offer"})
+    accounts = pd.DataFrame({"account_id": ids, "push_opt_in": [True, False, False], "valid_device_token": True,
+                             "app_active": [True, True, False]})
+    out = tch.schedule(pay, accounts, _lines(), AS_OF, "EXP-1", b"tch", R)
+    assert out.set_index("account_id")["channel"].to_dict() == {"p": tch.PUSH, "i": tch.IN_APP, "n": tch.POS}
+    assert "1 sebagai voucher kasir" in tch.summary_line(out)
+    assert tch.POS in R["channels"]
+
+
 def test_arm_effect_compares_redemption_rates():
     pay = pd.DataFrame({"account_id": [f"m{i}" for i in range(200)],
                         "timing_arm": [tch.PERSONAL] * 100 + [tch.FIXED] * 100})
@@ -90,3 +102,12 @@ def test_push_cap_and_channel_cost():
     c = tch.channel_cost(out, r)
     assert c["total_rp"] == 150 and c["counts"][tch.IN_APP] == 2
     assert "batas push" in tch.summary_line(out)
+
+
+def test_population_scope_follows_the_non_app_sample():
+    from hp.application.explain_service import population_label
+    from hp.infrastructure.db import pg_dataset_repository as repo
+    assert [repo.population(n) for n in (0, 300, 1000)] == ["app_members", "members_sample", "all_members"]
+    assert population_label({"population": "all_members"}) == "Semua member aktif"
+    assert "%(non_app)s" in repo.ACCOUNTS_SQL and "%(non_app)s" in repo.LINES_SQL
+    assert ">= %(non_app)s" in repo.TRAIN_LINES_SQL

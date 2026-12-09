@@ -5,7 +5,7 @@ import copy
 import pandas as pd
 
 from hp.application.dataset_service import account_profile, build_targeting
-from hp.application.explain_service import REASON_LABELS, to_builtin
+from hp.application.explain_service import REASON_LABELS, population_label, to_builtin
 from hp.application.planners import planner_for
 from hp.domain.planning.rules import data_gates
 
@@ -50,7 +50,7 @@ def audience(ds: dict, lines: pd.DataFrame, info: dict, as_of, cfg: dict, gov: d
                 "available": False}
     scored, meta = build_targeting(ds, lines, c, as_of, secret)
     reasons = scored.loc[~scored["eligible"], "ineligible_reason"].value_counts()
-    population = "Member app aktif (populasi kanal)" if info.get("population") == "app_members" else "Member dalam data"
+    population = population_label(info)
     labels = {**REASON_LABELS, **EXTRA_LABELS}
     funnel = [{"step": population, "count": int(len(ds["accounts"]))}]
     funnel += [{"step": f"Gugur: {labels.get(code, code)}", "count": -int(n)} for code, n in reasons.items() if n]

@@ -1,0 +1,447 @@
+{
+ "sumber": "PostgreSQL: transaksi 365 hari s.d. 2026-12-08 (core.fact_sales, dim_member). Gate dan konteks mesin: run simulasi Dasar di server (populasi member App), 9 Des 2026.",
+ "data_end": "2026-12-08",
+ "members_active": 261245,
+ "members_app": 26574,
+ "pools": {
+  "buyers": {
+   "non_app": 167104,
+   "app": 26444
+  },
+  "active": {
+   "non_app": 55348,
+   "app": 17079
+  },
+  "lapsed": {
+   "non_app": 21051,
+   "app": 3729
+  }
+ },
+ "sales_365": {
+  "non_app": 538595130832.0,
+  "app": 246723755767.0
+ },
+ "trips_365": {
+  "non_app": 1814602,
+  "app": 738381
+ },
+ "margin": 0.3281,
+ "store_sales_365": 2303525690539.0,
+ "store_trips_365": 9751287,
+ "gate_threshold": 1.0,
+ "gate": {
+  "PRM": {
+   "date": "2027-06-16",
+   "rows": [
+    {
+     "category": "sku_personal",
+     "discount_pct": 5.0,
+     "n_eligible": 6476.0,
+     "plausible_effect": 34690.58955586498,
+     "MDE_theta_H": 68590.99703723978,
+     "detectability_ratio": 0.5057601005133455,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "sku_personal",
+     "discount_pct": 10.0,
+     "n_eligible": 6283.0,
+     "plausible_effect": 34807.95481592689,
+     "MDE_theta_H": 67855.65291443674,
+     "detectability_ratio": 0.5129705974507139,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "sku_personal",
+     "discount_pct": 15.0,
+     "n_eligible": 5949.0,
+     "plausible_effect": 35237.21743919414,
+     "MDE_theta_H": 70012.14292885592,
+     "detectability_ratio": 0.5033015126390441,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    }
+   ]
+  },
+  "WBK": {
+   "date": "2027-06-16",
+   "rows": [
+    {
+     "category": "semua_kategori",
+     "discount_pct": 10.0,
+     "n_eligible": 986.0,
+     "plausible_effect": 101019.6559249084,
+     "MDE_theta_H": 399308.61362840177,
+     "detectability_ratio": 0.2529864182166571,
+     "status": "batas atas efek di bawah MDE"
+    },
+    {
+     "category": "semua_kategori",
+     "discount_pct": 15.0,
+     "n_eligible": 986.0,
+     "plausible_effect": 97586.48557520285,
+     "MDE_theta_H": 399308.61362840177,
+     "detectability_ratio": 0.24438863136074804,
+     "status": "batas atas efek di bawah MDE"
+    }
+   ]
+  },
+  "CMP": {
+   "date": "2027-06-16",
+   "rows": [
+    {
+     "category": "produk_baru",
+     "discount_pct": 5.0,
+     "n_eligible": 5156.0,
+     "plausible_effect": 110052.4075869212,
+     "MDE_theta_H": 125711.00320205091,
+     "detectability_ratio": 0.8754397370454343,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "produk_baru",
+     "discount_pct": 10.0,
+     "n_eligible": 5148.0,
+     "plausible_effect": 108492.74414202524,
+     "MDE_theta_H": 125808.64283090828,
+     "detectability_ratio": 0.8623632025650553,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "produk_baru",
+     "discount_pct": 15.0,
+     "n_eligible": 5144.0,
+     "plausible_effect": 107462.9655661694,
+     "MDE_theta_H": 125857.5480389093,
+     "detectability_ratio": 0.8538460127393142,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    }
+   ]
+  },
+  "BND": {
+   "date": "2027-06-16",
+   "rows": [
+    {
+     "category": "021-SEAFOOD",
+     "anchor": "016-BEEF",
+     "discount_pct": 5.0,
+     "n_eligible": 535.0,
+     "plausible_effect": 27824.63241283783,
+     "MDE_theta_H": 408245.13932967145,
+     "detectability_ratio": 0.06815667777092263,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "016-BEEF",
+     "anchor": "021-SEAFOOD",
+     "discount_pct": 5.0,
+     "n_eligible": 470.0,
+     "plausible_effect": 26602.459964442383,
+     "MDE_theta_H": 447291.79728770227,
+     "detectability_ratio": 0.05947450886815935,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "015-POULTRY",
+     "anchor": "016-BEEF",
+     "discount_pct": 5.0,
+     "n_eligible": 1236.0,
+     "plausible_effect": 6403.385388021278,
+     "MDE_theta_H": 140964.20651382784,
+     "detectability_ratio": 0.04542561226273522,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "020-WHOLE CHEESE DELICATESSEN",
+     "anchor": "016-BEEF",
+     "discount_pct": 5.0,
+     "n_eligible": 476.0,
+     "plausible_effect": 24840.100238375893,
+     "MDE_theta_H": 466191.64633217786,
+     "detectability_ratio": 0.05328302305244752,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "001-CONFECTIONARY",
+     "anchor": "002-BISCUIT&SNACKS",
+     "discount_pct": 5.0,
+     "n_eligible": 2276.0,
+     "plausible_effect": 16007.247620299398,
+     "MDE_theta_H": 201158.46735505358,
+     "detectability_ratio": 0.07957531110060558,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "002-BISCUIT&SNACKS",
+     "anchor": "001-CONFECTIONARY",
+     "discount_pct": 5.0,
+     "n_eligible": 2272.0,
+     "plausible_effect": 13876.402930403205,
+     "MDE_theta_H": 131213.89593749781,
+     "detectability_ratio": 0.10575406538506459,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "006-COMMODITIES",
+     "anchor": "005-STAPLE FOOD",
+     "discount_pct": 5.0,
+     "n_eligible": 2452.0,
+     "plausible_effect": 15484.816667448866,
+     "MDE_theta_H": 120399.5095912568,
+     "detectability_ratio": 0.12861195797240477,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "005-STAPLE FOOD",
+     "anchor": "006-COMMODITIES",
+     "discount_pct": 5.0,
+     "n_eligible": 2457.0,
+     "plausible_effect": 14390.83032922749,
+     "MDE_theta_H": 85884.3266413301,
+     "detectability_ratio": 0.1675606119534061,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    }
+   ]
+  },
+  "LOY": {
+   "date": "2027-06-16",
+   "rows": [
+    {
+     "category": "poin_sku_favorit",
+     "discount_pct": 3.0,
+     "n_eligible": 143.0,
+     "plausible_effect": 59296.203914347134,
+     "MDE_theta_H": 1285536.8116459926,
+     "detectability_ratio": 0.04612563668124344,
+     "status": "batas atas efek di bawah MDE"
+    },
+    {
+     "category": "poin_sku_favorit",
+     "discount_pct": 5.0,
+     "n_eligible": 143.0,
+     "plausible_effect": 58953.074263229435,
+     "MDE_theta_H": 1285536.8116459926,
+     "detectability_ratio": 0.0458587212199286,
+     "status": "batas atas efek di bawah MDE"
+    }
+   ]
+  },
+  "SUP": {
+   "date": null,
+   "rows": []
+  },
+  "AVR": {
+   "date": "2026-12-02",
+   "rows": [
+    {
+     "category": "pemulihan_stok",
+     "discount_pct": 5.0,
+     "n_eligible": 615.0,
+     "plausible_effect": 113086.97066103946,
+     "MDE_theta_H": 493296.8434593457,
+     "detectability_ratio": 0.22924730243152133,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "pemulihan_stok",
+     "discount_pct": 10.0,
+     "n_eligible": 613.0,
+     "plausible_effect": 110587.45982935568,
+     "MDE_theta_H": 494100.913827479,
+     "detectability_ratio": 0.223815533901175,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    },
+    {
+     "category": "pemulihan_stok",
+     "discount_pct": 15.0,
+     "n_eligible": 603.0,
+     "plausible_effect": 106756.71219001224,
+     "MDE_theta_H": 446671.90147001774,
+     "detectability_ratio": 0.23900476353822794,
+     "status": "efek realistis tidak terdeteksi (rasio < batas)"
+    }
+   ]
+  }
+ },
+ "context": {
+  "ppi": {
+   "pack": {
+    "awake": true,
+    "coverage": 0.9971,
+    "min": 0.8,
+    "checked": "2027-06-16"
+   }
+  },
+  "sow": {
+   "features": {
+    "awake": true,
+    "checked": "2027-06-16",
+    "min_members": 200,
+    "members": 21844,
+    "peers": 50,
+    "top": [
+     {
+      "category": "011-DAIRY PRODUCT",
+      "members": 16250
+     },
+     {
+      "category": "023-FRUIT",
+      "members": 16464
+     },
+     {
+      "category": "005-STAPLE FOOD",
+      "members": 15588
+     },
+     {
+      "category": "022-VEGETABLE",
+      "members": 15722
+     },
+     {
+      "category": "002-BISCUIT&SNACKS",
+      "members": 15690
+     }
+    ]
+   }
+  },
+  "lco": {
+   "summary": {
+    "available": true,
+    "as_of": "2027-06-16",
+    "distribution": {
+     "baru": 0,
+     "tumbuh": 4624,
+     "matang": 4544,
+     "menurun": 9732,
+     "hilang": 7528
+    },
+    "validity": {
+     "return_rate": {
+      "tumbuh": 0.9499788940481215,
+      "matang": 0.9353369763205829,
+      "menurun": 0.9271649375396993,
+      "hilang": 0.2789098318899643
+     },
+     "ordered": true
+    },
+    "days": 91
+   }
+  },
+  "mom": {
+   "summary": {
+    "available": true,
+    "as_of": "2027-06-16",
+    "k": 6,
+    "silhouette": 0.153,
+    "trips": 397162,
+    "missions": [
+     {
+      "mission": "isi ulang cepat",
+      "trips": 116846,
+      "share": 0.29420236578524633,
+      "spend_median": 95000.0,
+      "items_median": 2.0,
+      "peak_hour": 20,
+      "weekend": 0.27567909898498877,
+      "top": [
+       "015-POULTRY",
+       "022-VEGETABLE",
+       "080-BAKERS CORNER"
+      ]
+     },
+     {
+      "mission": "belanja besar",
+      "trips": 93007,
+      "share": 0.23417900000503572,
+      "spend_median": 594690.0,
+      "items_median": 13.0,
+      "peak_hour": 16,
+      "weekend": 0.2944402034255486,
+      "top": [
+       "011-DAIRY PRODUCT",
+       "023-FRUIT",
+       "022-VEGETABLE"
+      ]
+     },
+     {
+      "mission": "fokus 011-DAIRY PRODUCT",
+      "trips": 65976,
+      "share": 0.16611861154893973,
+      "spend_median": 181706.5,
+      "items_median": 4.0,
+      "peak_hour": 17,
+      "weekend": 0.26376258033224204,
+      "top": [
+       "011-DAIRY PRODUCT",
+       "023-FRUIT",
+       "022-VEGETABLE"
+      ]
+     },
+     {
+      "mission": "fokus 023-FRUIT",
+      "trips": 58161,
+      "share": 0.14644150245995338,
+      "spend_median": 130750.0,
+      "items_median": 4.0,
+      "peak_hour": 20,
+      "weekend": 0.27576898609033546,
+      "top": [
+       "023-FRUIT",
+       "022-VEGETABLE",
+       "002-BISCUIT&SNACKS"
+      ]
+     },
+     {
+      "mission": "fokus 005-STAPLE FOOD",
+      "trips": 38703,
+      "share": 0.09744889994511056,
+      "spend_median": 169350.0,
+      "items_median": 5.0,
+      "peak_hour": 17,
+      "weekend": 0.26010903547528613,
+      "top": [
+       "005-STAPLE FOOD",
+       "022-VEGETABLE",
+       "015-POULTRY"
+      ]
+     },
+     {
+      "mission": "fokus 010-ALCOHOL",
+      "trips": 24469,
+      "share": 0.061609620255714294,
+      "spend_median": 331000.0,
+      "items_median": 4.0,
+      "peak_hour": 18,
+      "weekend": 0.3142343373247783,
+      "top": [
+       "010-ALCOHOL",
+       "011-DAIRY PRODUCT",
+       "002-BISCUIT&SNACKS"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "calibration": {
+  "as_of": "2026-12-02",
+  "pooled_slope": 0.3233778746482624,
+  "categories": 65
+ },
+ "assumptions_dasar": {
+  "slope_multiplier": 1.0,
+  "delivery_failure_rate": 0.05,
+  "view_rate": 0.5,
+  "redeem_if_buying": 0.6,
+  "new_trip_share": 0.25,
+  "pull_forward_share": 0.15,
+  "reminder_log_odds": 0.15,
+  "points_perceived_value": 0.6,
+  "points_cost_ratio": 0.7,
+  "bundle_attach": 0.5,
+  "personal_timing_view_boost": 0.08,
+  "fatigue_view_decay": 0.08,
+  "optout_base": 0.002,
+  "optout_per_contact": 0.004,
+  "promo_awareness": 0.3,
+  "discovery_trial": 0.02
+ }
+}

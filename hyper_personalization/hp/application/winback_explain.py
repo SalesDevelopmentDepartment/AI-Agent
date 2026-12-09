@@ -7,7 +7,7 @@ import pandas as pd
 
 from hp.application import winback_planning
 from hp.application.dataset_service import account_profile, build_targeting
-from hp.application.explain_service import REASON_LABELS, to_builtin
+from hp.application.explain_service import REASON_LABELS, population_label, to_builtin
 from hp.domain.planning.rules import data_gates
 from hp.domain.winback import segments
 from hp.domain.winback.policy import STILL_ACTIVE
@@ -36,7 +36,7 @@ def audience(ds: dict, lines: pd.DataFrame, info: dict, as_of, cfg: dict, gov: d
     c = targeting_cfg(cfg, gov)
     scored, meta = build_targeting(ds, lines, c, as_of, secret)
     reasons = scored.loc[~scored["eligible"], "ineligible_reason"].value_counts()
-    population = "Member app aktif (populasi kanal)" if info.get("population") == "app_members" else "Member dalam data"
+    population = population_label(info)
     funnel = [{"step": population, "count": int(len(ds["accounts"]))}]
     for code, label in _labels(c).items():
         n = int(reasons.get(code, 0))

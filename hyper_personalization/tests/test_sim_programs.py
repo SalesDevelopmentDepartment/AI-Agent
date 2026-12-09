@@ -23,6 +23,13 @@ def test_program_terms():
     assert abs(t.loc[4, "view_rate"] - 0.55) < 1e-9 and t.loc[0, "view_rate"] == 0.5
 
 
+def test_till_vouchers_use_their_own_view_rate_without_timing_boost():
+    v = _v().assign(channel=["in_app_offer", "pos_voucher", "push", "pos_voucher", "pos_voucher"])
+    t = programs.terms(v, {**SCEN, "pos_view_rate": 0.2})
+    assert t.loc[0, "view_rate"] == 0.5 and t.loc[1, "view_rate"] == 0.2 and t.loc[4, "view_rate"] == 0.2
+    assert programs.terms(v, SCEN).loc[1, "view_rate"] == 0.5
+
+
 def test_lifts_by_program():
     l = lifts(_v(), CAL, SCEN)
     assert l[0] > l[1] > 1.0

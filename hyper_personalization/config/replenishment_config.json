@@ -22,7 +22,7 @@
   },
   "eligibility": {
     "require_marketing_consent": true,
-    "require_app_active": true,
+    "require_app_active": false,
     "require_push_reachable": false,
     "min_trips_365": 4,
     "active_recency_days": 60,
