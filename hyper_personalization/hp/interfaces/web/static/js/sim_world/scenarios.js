@@ -1,6 +1,6 @@
 import { esc, fmtDate, num, pct, rpShort } from "../core/dom.js";
-import { card, table } from "../core/ui.js";
-import { hbars } from "./charts.js";
+import { card } from "../core/ui.js";
+import { hbars, multiLine } from "./charts.js";
 
 const PARAMS = {
   adoption_factor: ["Basis member App", (v) => `${num(v)}× member nyata (rekaan)`],
@@ -26,27 +26,27 @@ const STRAT = { tanpa_promo: "Tanpa promosi", massal: "Promo massal ke semua", a
 
 function assumptions(a) {
   const rows = Object.entries(PARAMS).filter(([k]) => a[k] !== undefined).map(([k, [label, f]]) => ({ label, value: f(a[k]) }));
-  return table(rows, [{ label: "Asumsi", render: (r) => esc(r.label) }, { label: "Nilai", num: true, render: (r) => esc(r.value) }]);
+  return `<dl class="rk-kv">${rows.map((r) => `<div><dt>${esc(r.label)}</dt><dd>${esc(r.value)}</dd></div>`).join("")}</dl>`;
 }
 
 function comparison(c, scenario) {
   const s = c && c.scenarios && c.scenarios[scenario];
-  if (!s || !s.strategies) return `<div class="empty">Belum ada data</div>`;
+  if (!s || !s.strategies) return "";
   const rows = Object.entries(s.strategies).map(([k, v]) => ({ label: STRAT[k] || k, v: v.mean, hl: k === "mesin" }));
-  return `${hbars(rows)}<p class="small muted">Rata-rata margin bersih per periode · ${num(c.starts?.length || 0)} tanggal mulai × ${num(c.seeds)} ulangan · data s.d. ${esc(fmtDate(c.data_through))} · mesin unggul atas promo massal ${pct(s.machine_beats_mass || 0, 0)}</p>`;
+  return `${hbars(rows)}<p class="rk-foot">Rata-rata margin bersih per periode · ${num(c.starts?.length || 0)} tanggal mulai × ${num(c.seeds)} ulangan · data s.d. ${esc(fmtDate(c.data_through))} · mesin unggul atas promo massal ${pct(s.machine_beats_mass || 0, 0)}</p>`;
+}
+
+function results(rows, chosen) {
+  return `<div class="rk-scen"><div class="hd"><span class="nm">Skenario</span><span class="c">Biaya</span><span>Margin bersih</span></div>${rows.map((r) => `<div class="${r.name === chosen ? "on" : ""}"><span class="nm"><i></i>${esc(r.label)}${r.name === chosen ? "<em>Dipilih</em>" : ""}</span>
+    <span class="c">${esc(rpShort(r.cost))}</span><b class="${r.net < 0 ? "rk-neg" : ""}">${esc(rpShort(r.net))}</b></div>`).join("")}</div>`;
 }
 
 export async function render(root, ctx) {
   const w = ctx.world;
   const rows = ctx.scenarios.scenarios.map((s) => { const last = s.series[s.series.length - 1] || {}; return { ...s, net: last.net, cost: last.cost }; });
-  root.innerHTML = `<h2 class="page-title">Skenario</h2>
-    <div class="row cols-2">
-      ${card("Hasil per skenario", table(rows, [
-        { label: "Skenario", render: (r) => `${r.name === ctx.scenario ? "<b>" : ""}${esc(r.label)}${r.name === ctx.scenario ? "</b>" : ""}` },
-        { label: "Biaya", num: true, render: (r) => esc(rpShort(r.cost)) },
-        { label: "Margin bersih", num: true, render: (r) => esc(rpShort(r.net)) },
-      ]))}
-      ${card(`Asumsi · ${w.scenario_label}`, `${assumptions(w.assumptions)}<p class="small muted">Kalibrasi ${num(w.calibration.categories)} kategori · ${esc(fmtDate(w.calibration.as_of))}</p>`)}
-    </div>
-    ${card(`Perbandingan strategi · ${w.scenario_label}`, comparison(w.comparison, ctx.scenario), { cls: "mt" })}`;
+  const lines = ctx.scenarios.scenarios.map((s) => ({ name: s.name, label: s.label, points: s.series.map((p) => ({ d: p.date, v: p.net })) }));
+  const cmp = comparison(w.comparison, ctx.scenario);
+  const main = card("Margin bersih kumulatif per skenario", `<div class="rk-scen-body">${multiLine(lines, ctx.scenario)}${results(rows, ctx.scenario)}</div>`, { cls: cmp ? "" : "rk-wide" });
+  root.innerHTML = `${cmp ? `<div class="rk-grid rk-main">${main}${card("Perbandingan strategi", cmp, { sub: esc(w.scenario_label) })}</div>` : main}
+    ${card(`Asumsi · ${w.scenario_label}`, `${assumptions(w.assumptions)}<p class="rk-foot">Kalibrasi ${num(w.calibration.categories)} kategori · ${esc(fmtDate(w.calibration.as_of))}</p>`, { cls: "mt" })}`;
 }

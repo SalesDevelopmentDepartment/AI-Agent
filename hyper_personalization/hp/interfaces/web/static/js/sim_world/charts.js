@@ -1,44 +1,78 @@
 import { esc, fmtDate, rpShort } from "../core/dom.js";
 
-const W = 620, H = 270, L = 64, R = 84, T = 18, B = 34;
+const W = 640, H = 280, L = 58, R = 92, T = 22, B = 34;
+
+function scale(values, n) {
+  let lo = Math.min(0, ...values), hi = Math.max(0, ...values);
+  if (hi === lo) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.08;
+  lo -= pad; hi += pad;
+  const X = (i) => L + (n <= 1 ? (W - L - R) / 2 : (i / (n - 1)) * (W - L - R));
+  const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  return { lo, hi, pad, X, Y };
+}
+
+const line = (arr, X, Y) => arr.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+
+function axes(s, pts, n) {
+  const ticks = [s.lo + s.pad, (s.lo + s.hi) / 2, s.hi - s.pad];
+  const xt = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+  return `${ticks.map((t) => `<line class="gl" x1="${L}" x2="${W - R}" y1="${s.Y(t)}" y2="${s.Y(t)}"/>
+      <text class="ax" x="${L - 10}" y="${s.Y(t) + 4}" text-anchor="end">${esc(rpShort(t))}</text>`).join("")}
+    ${xt.map((i) => `<text class="ax" x="${s.X(i)}" y="${H - 10}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(fmtDate(pts[i].d))}</text>`).join("")}`;
+}
+
+function projection(s, pts, split) {
+  if (!split) return "";
+  const i = pts.findIndex((p) => p.d > split);
+  if (i <= 0) return "";
+  const x = s.X(i - 0.5);
+  return `<rect class="proj" x="${x}" y="${T}" width="${W - R - x}" height="${H - T - B}"/>
+    <text class="ax strong" x="${x + 8}" y="${T + 14}">Proyeksi</text>${x - L > 90 ? `<text class="ax" x="${x - 8}" y="${T + 14}" text-anchor="end">Data nyata</text>` : ""}`;
+}
 
 export function cumulative(series, opts = {}) {
   const pts = series.main || [];
   if (!pts.length) return `<div class="empty">Belum ada data.</div>`;
   const low = series.low || [], high = series.high || [];
-  const all = [...pts, ...low, ...high].map((p) => p.v).concat([0]);
-  let lo = Math.min(...all), hi = Math.max(...all);
-  if (hi === lo) { hi += 1; lo -= 1; }
-  const pad = (hi - lo) * 0.08;
-  lo -= pad; hi += pad;
   const n = pts.length;
-  const X = (i) => L + (n === 1 ? (W - L - R) / 2 : (i / (n - 1)) * (W - L - R));
-  const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const path = (arr) => arr.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  const s = scale([...pts, ...low, ...high].map((p) => p.v), n);
+  const { X, Y } = s;
   const band = low.length === n && high.length === n
-    ? `<path d="${path(high)}${low.slice().reverse().map((p, k) => `L${X(n - 1 - k).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")}Z" fill="var(--brand)" opacity=".13"/>` : "";
-  const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
-  const xt = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+    ? `<path class="band" d="${line(high, X, Y)}${low.slice().reverse().map((p, k) => `L${X(n - 1 - k).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")}Z"/>` : "";
+  const area = `<path class="area" d="${line(pts, X, Y)}L${X(n - 1).toFixed(1)},${Y(0).toFixed(1)}L${X(0).toFixed(1)},${Y(0).toFixed(1)}Z"/>`;
   const last = pts[n - 1];
   const data = esc(JSON.stringify(pts.map((p, i) => ({ d: p.d, v: p.v, lo: low[i]?.v, hi: high[i]?.v }))));
-  return `<div class="sim-chart" data-line="${data}" data-x0="${L}" data-x1="${W - R}" data-w="${W}">
+  return `<div class="sim-chart rk-chart" data-line="${data}" data-x0="${L}" data-x1="${W - R}" data-w="${W}">
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || "")}">
-      ${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/>
-        <text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${esc(rpShort(t))}</text>`).join("")}
-      <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="4 4"/>
-      ${band}
-      <text x="${L + 6}" y="${Y(0) - 6}" font-size="11" fill="var(--ink-3)">Tanpa mesin</text>
-      ${opts.split ? (() => { const i = pts.findIndex((p) => p.d > opts.split); if (i <= 0) return ""; const x = X(i - 0.5);
-        return `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--line-2)"/>${x - L > 80 ? `<text x="${x - 6}" y="${T + 10}" text-anchor="end" font-size="11" fill="var(--ink-3)">Data nyata</text>` : ""}<text x="${x + 6}" y="${T + 10}" font-size="11" fill="var(--ink-3)">Proyeksi</text>`; })() : ""}
-      <path d="${path(pts)}" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>
-      <circle cx="${X(n - 1)}" cy="${Y(last.v)}" r="4.5" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="${X(n - 1) + 8}" y="${Y(last.v) - 6}" font-size="12" font-weight="650" fill="var(--ink)">${esc(rpShort(last.v))}</text>
-      <text x="${X(n - 1) + 8}" y="${Y(last.v) + 9}" font-size="11" fill="var(--ink-3)">${esc(opts.mainLabel || "Mesin")}</text>
-      ${xt.map((i) => `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--ink-3)">${esc(fmtDate(pts[i].d))}</text>`).join("")}
-      <line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="var(--ink-3)" visibility="hidden"/>
+      ${projection(s, pts, opts.split)}${axes(s, pts, n)}
+      <line class="zl" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/>
+      <text class="ax" x="${L + 6}" y="${Y(0) - 7}">Tanpa mesin</text>
+      ${band}${area}
+      <path class="ln draw" pathLength="1" d="${line(pts, X, Y)}"/>
+      <g class="end"><circle class="halo" cx="${X(n - 1)}" cy="${Y(last.v)}" r="9"/><circle class="dot" cx="${X(n - 1)}" cy="${Y(last.v)}" r="4.5"/>
+        <text class="val" x="${X(n - 1) + 12}" y="${Y(last.v) - 3}">${esc(rpShort(last.v))}</text>
+        <text class="ax" x="${X(n - 1) + 12}" y="${Y(last.v) + 12}">${esc(opts.mainLabel || "Mesin")}</text></g>
+      <line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>
       <rect class="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>
     </svg><div class="tipbox"></div></div>
-    ${band ? `<div class="legend mt"><span><i style="background:var(--brand)"></i>${esc(opts.mainLabel || "Mesin")}</span><span><i style="background:var(--brand);opacity:.2"></i>${esc(opts.bandLabel || "Rentang skenario")}</span></div>` : ""}`;
+    ${band ? `<div class="rk-legend"><span><i class="ln"></i>${esc(opts.mainLabel || "Mesin")}</span><span><i class="band"></i>${esc(opts.bandLabel || "Rentang skenario")}</span></div>` : ""}`;
+}
+
+export function multiLine(all, chosen) {
+  const n = Math.max(0, ...all.map((s) => s.points.length));
+  const list = all.filter((s) => s.points.length === n);
+  if (n < 2) return `<div class="empty">Belum ada data.</div>`;
+  const s = scale(list.flatMap((x) => x.points.map((p) => p.v)), n);
+  const ref = list.find((x) => x.points.length === n).points;
+  const order = list.slice().sort((a, b) => (a.name === chosen) - (b.name === chosen));
+  return `<div class="rk-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Margin bersih kumulatif per skenario">
+    ${axes(s, ref, n)}<line class="zl" x1="${L}" x2="${W - R}" y1="${s.Y(0)}" y2="${s.Y(0)}"/>
+    ${order.map((x) => { const k = x.points.length - 1, on = x.name === chosen;
+      return `<path class="ln ${on ? "draw" : "alt"}" pathLength="1" d="${line(x.points, s.X, s.Y)}"/>
+        <circle class="${on ? "dot" : "dot alt"}" cx="${s.X(k)}" cy="${s.Y(x.points[k].v)}" r="${on ? 4.5 : 3}"/>
+        <text class="${on ? "val" : "ax"}" x="${s.X(k) + 10}" y="${s.Y(x.points[k].v) + 4}">${esc(x.label)}</text>`; }).join("")}
+  </svg></div>`;
 }
 
 export function bindCharts(root) {
@@ -71,14 +105,20 @@ export function hbars(rows, opts = {}) {
   const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
   const span = hi - lo || 1;
   const z = (-lo / span) * 100;
-  return `<div>${rows.map((r) => {
+  return `<div class="rk-bars">${rows.map((r, i) => {
     const w = (Math.abs(r.v) / span) * 100;
     const left = r.v >= 0 ? z : z - w;
-    return `<div class="hbar ${r.hl ? "hl" : ""}" title="${esc(r.label)}: ${esc(rpShort(r.v))}">
-      <div class="small" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.label)}</div>
+    return `<div class="hbar ${r.hl ? "hl" : ""}" title="${esc(r.label)}: ${esc(rpShort(r.v))}" style="--i:${i}">
+      <div class="lb">${r.code ? `<span class="rk-code">${esc(r.code)}</span>` : ""}<span>${esc(r.label)}</span></div>
       <div class="trk"><div class="zero" style="left:${z}%"></div><div class="fill ${r.v < 0 ? "neg" : ""}" style="left:${left}%;width:${Math.max(w, 0.6)}%"></div></div>
-      <div class="v">${esc(opts.fmt ? opts.fmt(r.v) : rpShort(r.v))}</div></div>`;
+      <div class="v ${r.v < 0 ? "neg" : ""}">${esc(opts.fmt ? opts.fmt(r.v) : rpShort(r.v))}</div></div>`;
   }).join("")}</div>`;
+}
+
+export function ring(value, label) {
+  const v = value === null || value === undefined ? 0 : Math.max(0, Math.min(1, value));
+  return `<svg class="rk-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="18"/>
+    <circle class="fg" cx="22" cy="22" r="18" pathLength="100" style="--v:${(v * 100).toFixed(1)}"/></svg><span class="sr-only">${esc(label)}</span>`;
 }
 
 export function ciRow(r, lo, hi) {

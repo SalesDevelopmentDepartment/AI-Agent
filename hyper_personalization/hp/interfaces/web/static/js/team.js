@@ -23,7 +23,7 @@ export function activityCard(p) {
   const byId = Object.fromEntries(p.engines.map((e) => [e.id, e]));
   const feed = (t.feed || []).map((x) => `<a class="act" href="#/engine/${x.module}"><span class="code">${esc(x.code)}</span>
     <span class="act-t"><b>${esc(x.text)}</b><span>${esc(byId[x.module]?.name || "")} · ${esc(x.by)} · ${fmtDate(x.at)}</span></span>
-    <span class="act-w ${x.where === "main" ? "main" : ""}">${where(x)}</span></a>`).join("");
+    <span class="act-w ${x.where === "main" ? "on-main" : ""}">${where(x)}</span></a>`).join("");
   const empty = t.git ? "Belum ada commit yang diberi kode modul. Awali pesan commit dengan kode modul, misalnya [HLD], agar muncul di sini."
     : "Riwayat git tidak terbaca dari server ini.";
   const wip = active.length ? active.map((e) => `<a class="mlink st-${e.status}" href="#/engine/${e.id}"><span class="code">${esc(e.code)}</span>${esc(e.name)}</a>`).join("")
@@ -39,7 +39,7 @@ export function progressCard(m) {
   if (!pr) return "";
   const who = people(pr);
   const hist = pr.history.map((x) => `<div class="act"><span class="act-t"><b>${esc(x.text)}</b><span>${esc(x.by)} · ${fmtDate(x.at)}</span></span>
-    <span class="act-w main">${where(x)}</span></div>`).join("");
+    <span class="act-w on-main">${where(x)}</span></div>`).join("");
   const state = pr.active ? `Sedang dikerjakan · ${pr.ahead} commit belum digabung` : hist ? "Tidak ada pekerjaan terbuka" : "Belum dimulai";
   return `<div class="card mt"><div class="card-h"><h3>Tim & progres</h3>${tip("Diperbarui otomatis dari repo git. Pekerjaan modul ini dilakukan di branch-nya sendiri dan digabung ke main melalui pull request.")}
     <span class="sub">${esc(state)}</span></div>
